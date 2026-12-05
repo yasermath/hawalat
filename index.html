@@ -11,7 +11,6 @@
   <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
   <title>نظام إدارة الحوالات والأرباح الشامل</title>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" defer></script>
   <style>
     :root {
       --bg: #f1f5f9;
@@ -319,6 +318,101 @@
     .flex-between { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     .flex-gap { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
     .empty-state { text-align: center; padding: 28px 12px; color: var(--muted); font-size: 13px; }
+
+    /* Print Preview & Native Print Engine */
+    #printArea { display: none; }
+    .print-sheet {
+      background: #ffffff;
+      color: #0f172a;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 16px;
+      direction: rtl;
+      text-align: right;
+      font-size: 13px;
+      line-height: 1.65;
+    }
+    .print-sheet h2 {
+      color: #0d9488;
+      margin: 0 0 6px;
+      font-size: 18px;
+      border-bottom: 2px solid #0d9488;
+      padding-bottom: 6px;
+    }
+    .print-sheet .p-meta {
+      color: #475569;
+      font-size: 12px;
+      margin-bottom: 10px;
+    }
+    .print-sheet .p-summary {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin: 10px 0 12px;
+      font-size: 12.5px;
+    }
+    .print-sheet table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      font-size: 12px;
+    }
+    .print-sheet th, .print-sheet td {
+      border: 1px solid #cbd5e1;
+      padding: 7px 8px;
+      text-align: right;
+      color: #0f172a;
+    }
+    .print-sheet th {
+      background: #f1f5f9;
+      font-weight: 800;
+    }
+    .print-sheet tr:nth-child(even) td {
+      background: #f8fafc;
+    }
+    .print-sheet .p-footer {
+      margin-top: 14px;
+      padding-top: 8px;
+      border-top: 1px dashed #cbd5e1;
+      font-size: 11px;
+      color: #64748b;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    @media print {
+      @page { size: A4 portrait; margin: 12mm; }
+      html, body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        min-height: auto !important;
+        height: auto !important;
+        overflow: visible !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      body > *:not(#printArea) {
+        display: none !important;
+      }
+      #printArea {
+        display: block !important;
+        position: static !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #ffffff !important;
+        color: #0f172a !important;
+      }
+      #printArea .print-sheet {
+        border: none !important;
+        border-radius: 0 !important;
+        padding: 0 !important;
+      }
+      #printArea tr {
+        page-break-inside: avoid;
+      }
+    }
   </style>
 </head>
 <body>
@@ -991,6 +1085,27 @@
       </div>
     </div>
   </div>
+
+  <!-- MODAL: Print / PDF Preview -->
+  <div class="modal-backdrop" id="printPreviewModal">
+    <div class="modal" style="max-width:680px;">
+      <div class="modal-header">
+        <span id="printPreviewTitle">📄 معاينة التقرير والطباعة</span>
+        <button class="banner-close" onclick="closeModal('printPreviewModal')">✕</button>
+      </div>
+      <div class="modal-body" style="background:var(--bg);">
+        <div id="printPreviewContent"></div>
+      </div>
+      <div class="modal-footer" style="flex-wrap:wrap;">
+        <button class="btn btn-primary" style="flex:1;min-width:160px;" onclick="triggerNativePrint()">🖨️ طباعة / حفظ كـ PDF</button>
+        <button class="btn" onclick="downloadReportHTML()">📥 تنزيل ملف التقرير</button>
+        <button class="btn" onclick="closeModal('printPreviewModal')">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dedicated Native Print Container -->
+  <div id="printArea"></div>
 
   <div class="toast" id="toast"></div>
 
@@ -2502,44 +2617,85 @@ function shareClientWA() {
   openWA(state.clients[name] || '', `كشف حساب العميل: ${name}\nالتاريخ: ${todayStr()}\n${lines || 'لا توجد حوالات'}`);
 }
 
+let _currentReport = { filename: 'تقرير', html: '' };
+
 function generatePDF(filename, innerHtml) {
-  const fullHtml = `
-    <div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;padding:18px;color:#0f172a;background:#fff;font-size:13px;">
-      <style>
-        table { width:100%; border-collapse:collapse; margin-top:12px; font-size:12px; }
-        th, td { border:1px solid #cbd5e1; padding:6px 8px; text-align:right; }
-        th { background:#f1f5f9; }
-        h2 { color:#0d9488; margin:0 0 8px; }
-      </style>
-      ${toEnDigits(innerHtml)}
+  const cleanHtml = toEnDigits(innerHtml);
+  const sheetHtml = `
+    <div class="print-sheet" dir="rtl">
+      ${cleanHtml}
+      <div class="p-footer">
+        <span>نظام إدارة الحوالات والأرباح الشامل</span>
+        <span class="num">${todayStr()} ${nowTimeStr()}</span>
+      </div>
     </div>`;
 
-  if (typeof html2pdf !== 'undefined') {
-    const el = document.createElement('div');
-    el.innerHTML = fullHtml;
-    html2pdf().set({
-      margin: 10,
-      filename: `${filename}_${todayStr()}.pdf`,
-      image: { type: 'jpeg', quality: 0.98 },
-      html2canvas: { scale: 2 },
-      jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
-    }).from(el).save().then(() => showToast('تم تحميل ملف PDF'));
-  } else {
-    // Offline fallback: downloadable printable HTML file
-    const blob = new Blob([`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>${filename}</title></head><body>${fullHtml}<script>window.print();<\/script></body></html>`], { type: 'text/html;charset=utf-8' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `${filename}_${todayStr()}.html`;
-    a.click();
-    showToast('تم تحميل ملف التقرير (وضع عدم الاتصال)');
-  }
+  _currentReport = {
+    filename: toEnDigits(`${filename}_${todayStr()}`),
+    html: sheetHtml
+  };
+
+  document.getElementById('printArea').innerHTML = sheetHtml;
+  document.getElementById('printPreviewContent').innerHTML = sheetHtml;
+  document.getElementById('printPreviewTitle').textContent = '📄 معاينة: ' + filename.replace(/_/g, ' ');
+  openModal('printPreviewModal');
+}
+
+function triggerNativePrint() {
+  if (!_currentReport.html) return;
+  const origTitle = document.title;
+  document.title = _currentReport.filename;
+  setTimeout(() => {
+    window.print();
+    setTimeout(() => { document.title = origTitle; }, 600);
+  }, 120);
+}
+
+function downloadReportHTML() {
+  if (!_currentReport.html) return;
+  const doc = `<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${escHtml(_currentReport.filename)}</title>
+  <style>
+    body { font-family: Tahoma, Arial, sans-serif; margin: 16px; background: #fff; color: #0f172a; font-variant-numeric: tabular-nums; }
+    .print-sheet h2 { color: #0d9488; margin: 0 0 8px; border-bottom: 2px solid #0d9488; padding-bottom: 6px; }
+    .print-sheet table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 13px; }
+    .print-sheet th, .print-sheet td { border: 1px solid #cbd5e1; padding: 7px 8px; text-align: right; }
+    .print-sheet th { background: #f1f5f9; font-weight: bold; }
+    .print-sheet .p-footer { margin-top: 16px; padding-top: 8px; border-top: 1px dashed #cbd5e1; font-size: 11px; color: #64748b; display: flex; justify-content: space-between; }
+    .no-print { margin-bottom: 14px; }
+    .no-print button { background: #0d9488; color: #fff; border: none; padding: 8px 16px; border-radius: 8px; font-size: 14px; font-weight: bold; cursor: pointer; }
+    @media print { .no-print { display: none; } }
+  </style>
+</head>
+<body>
+  <div class="no-print"><button onclick="window.print()">🖨️ طباعة / حفظ كـ PDF</button></div>
+  ${_currentReport.html}
+</body>
+</html>`;
+  const blob = new Blob([doc], { type: 'text/html;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = _currentReport.filename + '.html';
+  a.click();
+  showToast('تم تنزيل ملف التقرير بنجاح');
 }
 
 function exportDailyPDF() {
   const today = todayStr();
   const d = calcReportRange(today, today);
-  const rows = d.txs.map(t => `<tr><td>#${t.id}</td><td>${escHtml(t.client)}</td><td>${fmtCur(t.inAmount, getBox(t.inBoxId)?.currency||'USD')}</td><td>$${fmt(t.profitUSD,2)}</td></tr>`).join('');
-  generatePDF('تقرير_اغلاق_اليوم', `<h2>تقرير إغلاق اليوم - ${today}</h2><p>عدد الحوالات: ${d.txs.length} | الأرباح: $${fmt(d.grossProfit,2)} | المصاريف: $${fmt(d.totalExpUSD,2)} | صافي الصافي: <b>$${fmt(d.netNet,2)}</b></p><table><thead><tr><th>الرقم</th><th>العميل</th><th>الوارد</th><th>الربح</th></tr></thead><tbody>${rows || '<tr><td colspan="4">لا توجد حوالات اليوم</td></tr>'}</tbody></table>`);
+  const rows = d.txs.map(t => `<tr><td class="num">#${t.id}</td><td>${escHtml(t.client)}</td><td class="num">${fmtCur(t.inAmount, getBox(t.inBoxId)?.currency||'USD')}</td><td class="num">$${fmt(t.profitUSD,2)}</td></tr>`).join('');
+  const boxRows = state.boxes.map(b => `<tr><td>${escHtml(b.name)}</td><td class="num"><b>${fmtCur(b.balance, b.currency)}</b></td></tr>`).join('');
+  generatePDF('تقرير_اغلاق_اليوم', `
+    <h2>تقرير إغلاق اليوم - ${today}</h2>
+    <div class="p-summary">عدد الحوالات: <b class="num">${d.txs.length}</b> &nbsp;|&nbsp; الأرباح: <b class="num">$${fmt(d.grossProfit,2)}</b> &nbsp;|&nbsp; المصاريف: <b class="num">$${fmt(d.totalExpUSD,2)}</b> &nbsp;|&nbsp; صافي الصافي: <b class="num">$${fmt(d.netNet,2)}</b></div>
+    <table><thead><tr><th>الرقم</th><th>العميل</th><th>الوارد</th><th>الربح</th></tr></thead><tbody>${rows || '<tr><td colspan="4">لا توجد حوالات اليوم</td></tr>'}</tbody></table>
+    <h3 style="margin:14px 0 4px;font-size:14px;color:#0f172a;">أرصدة الصناديق الحالية</h3>
+    <table><thead><tr><th>الصندوق</th><th>الرصيد</th></tr></thead><tbody>${boxRows}</tbody></table>
+  `);
 }
 
 function exportPeriodPDF() {
