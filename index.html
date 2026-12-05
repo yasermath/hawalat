@@ -1,0 +1,2660 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0d9488" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="الحوالات" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <title>نظام إدارة الحوالات والأرباح الشامل</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" defer></script>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --card2: #f8fafc;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #0d9488;
+      --primary-dark: #0f766e;
+      --primary-soft: rgba(13, 148, 136, 0.12);
+      --danger: #ef4444;
+      --danger-soft: rgba(239, 68, 68, 0.12);
+      --warn: #f59e0b;
+      --warn-soft: rgba(245, 158, 11, 0.15);
+      --success: #10b981;
+      --success-soft: rgba(16, 185, 129, 0.12);
+      --info: #3b82f6;
+      --info-soft: rgba(59, 130, 246, 0.12);
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+      --radius: 14px;
+    }
+    body.dark {
+      --bg: #0b1120;
+      --card: #111827;
+      --card2: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #1f2937;
+      --primary: #14b8a6;
+      --primary-dark: #0d9488;
+      --primary-soft: rgba(20, 184, 166, 0.16);
+      --shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Tahoma, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+      min-height: 100vh;
+    }
+    button, input, select, textarea {
+      font-family: inherit;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+    }
+    .num { direction: ltr; unicode-bidi: embed; display: inline-block; font-variant-numeric: tabular-nums; }
+
+    /* Header */
+    .app-header {
+      position: sticky; top: 0; z-index: 50;
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: calc(env(safe-area-inset-top, 0px) + 8px) 12px 8px;
+      box-shadow: var(--shadow);
+    }
+    .header-top {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      margin-bottom: 8px;
+    }
+    .brand {
+      display: flex; align-items: center; gap: 7px; font-weight: 800; font-size: 15px;
+      color: var(--primary);
+    }
+    .header-actions {
+      display: flex; align-items: center; gap: 5px; flex-wrap: nowrap;
+    }
+    .icon-btn {
+      position: relative;
+      background: var(--card2); border: 1px solid var(--border);
+      border-radius: 10px; width: 34px; height: 34px;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 16px; cursor: pointer; padding: 0;
+    }
+    .icon-btn:active { transform: scale(0.95); }
+    .badge {
+      position: absolute; top: -4px; left: -4px;
+      background: var(--danger); color: #fff;
+      font-size: 10px; font-weight: 700; min-width: 16px; height: 16px;
+      border-radius: 99px; display: inline-flex; align-items: center; justify-content: center;
+      padding: 0 4px;
+    }
+
+    /* Compact Header Rates Bar */
+    .rates-bar {
+      display: flex; align-items: center; gap: 6px;
+      background: var(--card2); border: 1px solid var(--border);
+      border-radius: 10px; padding: 5px 8px; font-size: 12px;
+    }
+    .rates-bar .r-label { font-weight: 700; color: var(--muted); white-space: nowrap; font-size: 11px; }
+    .rate-chip {
+      display: flex; align-items: center; gap: 4px; flex: 1; min-width: 0;
+      background: var(--card); border: 1px solid var(--border); border-radius: 8px;
+      padding: 3px 6px;
+    }
+    .rate-chip span { font-size: 11px; font-weight: 700; color: var(--primary); white-space: nowrap; }
+    .rate-chip input {
+      width: 100%; min-width: 45px; border: none; background: transparent;
+      font-size: 13px; font-weight: 700; outline: none; text-align: center; padding: 2px 0;
+    }
+    .rate-save-btn {
+      background: var(--primary); color: #fff; border: none; border-radius: 8px;
+      padding: 5px 10px; font-size: 11px; font-weight: 700; cursor: pointer; white-space: nowrap;
+    }
+
+    /* Main Content */
+    .container {
+      max-width: 780px; margin: 0 auto;
+      padding: 12px 12px calc(env(safe-area-inset-bottom, 0px) + 82px);
+    }
+    .tab-view { display: none; }
+    .tab-view.active { display: block; }
+
+    /* Alerts */
+    .banner {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 10px 12px; border-radius: 12px; margin-bottom: 10px; font-size: 12.5px;
+      border: 1px solid transparent;
+    }
+    .banner.warn { background: var(--warn-soft); border-color: rgba(245,158,11,0.35); color: var(--text); }
+    .banner.info { background: var(--info-soft); border-color: rgba(59,130,246,0.35); color: var(--text); }
+    .banner.danger { background: var(--danger-soft); border-color: rgba(239,68,68,0.35); color: var(--text); }
+    .banner-close {
+      background: transparent; border: none; font-size: 16px; cursor: pointer;
+      color: var(--muted); padding: 2px 6px; border-radius: 6px; font-weight: 700;
+    }
+
+    /* Cards & Grids */
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 14px; margin-bottom: 12px;
+      box-shadow: var(--shadow);
+    }
+    .card-title {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      font-weight: 800; font-size: 14.5px; margin: 0 0 10px;
+    }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    @media (max-width: 420px) { .grid-3 { grid-template-columns: repeat(2, 1fr); } }
+
+    .stat-box {
+      background: var(--card2); border: 1px solid var(--border);
+      border-radius: 12px; padding: 10px; text-align: center;
+    }
+    .stat-label { font-size: 11px; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
+    .stat-val { font-size: 16px; font-weight: 800; }
+    .text-success { color: var(--success); }
+    .text-danger { color: var(--danger); }
+    .text-warn { color: var(--warn); }
+    .text-primary { color: var(--primary); }
+    .text-muted { color: var(--muted); }
+
+    /* Net Capital Card */
+    .capital-card {
+      background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%);
+      color: #fff; border: none;
+    }
+    .capital-card .muted-w { color: rgba(255,255,255,0.82); font-size: 12px; }
+    .capital-val { font-size: 26px; font-weight: 900; margin: 4px 0; }
+    .capital-details {
+      margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.2);
+      font-size: 12px; display: none;
+    }
+    .capital-details.open { display: block; }
+    .cap-row { display: flex; justify-content: space-between; padding: 3px 0; }
+
+    /* Box Cards */
+    .box-card {
+      position: relative;
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 12px;
+      box-shadow: var(--shadow); transition: transform 0.15s;
+      overflow: hidden;
+    }
+    .box-card.colored { border-right-width: 5px; }
+    .box-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px; margin-bottom: 8px; }
+    .box-name { font-weight: 800; font-size: 13.5px; line-height: 1.3; }
+    .box-cur {
+      font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 99px;
+      background: var(--card2); border: 1px solid var(--border); color: var(--muted);
+    }
+    .box-bal { font-size: 18px; font-weight: 900; margin: 4px 0; }
+    .box-meta { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 11px; color: var(--muted); margin-top: 6px; }
+    .low-tag {
+      background: var(--danger-soft); color: var(--danger); font-weight: 700;
+      padding: 2px 6px; border-radius: 6px; font-size: 10px;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+      border: 1px solid var(--border); background: var(--card2); color: var(--text);
+      padding: 8px 12px; border-radius: 10px; font-size: 13px; font-weight: 700;
+      cursor: pointer; text-decoration: none;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .btn-success { background: var(--success); color: #fff; border-color: var(--success); }
+    .btn-danger { background: var(--danger); color: #fff; border-color: var(--danger); }
+    .btn-warn { background: var(--warn); color: #fff; border-color: var(--warn); }
+    .btn-wa { background: #16a34a; color: #fff; border-color: #16a34a; }
+    .btn-sm { padding: 5px 9px; font-size: 11.5px; border-radius: 8px; }
+    .btn-block { width: 100%; }
+
+    /* Forms */
+    .form-group { margin-bottom: 10px; }
+    .form-label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+    .form-control {
+      width: 100%; padding: 9px 11px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--card2);
+      font-size: 14px; outline: none;
+    }
+    .form-control:focus { border-color: var(--primary); }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+    /* Transfer / List items */
+    .tx-item {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 12px; margin-bottom: 9px;
+      box-shadow: var(--shadow);
+    }
+    .tx-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 6px; }
+    .tx-client { font-weight: 800; font-size: 14px; }
+    .pill {
+      font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 99px;
+    }
+    .pill-done { background: var(--success-soft); color: var(--success); }
+    .pill-pending { background: var(--warn-soft); color: #b45309; }
+    body.dark .pill-pending { color: #fbbf24; }
+    .tx-body { font-size: 12.5px; line-height: 1.65; color: var(--text); }
+    .tx-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--border); }
+
+    /* Bottom Nav */
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 60;
+      background: var(--card); border-top: 1px solid var(--border);
+      display: grid; grid-template-columns: repeat(5, 1fr);
+      padding: 6px 4px calc(env(safe-area-inset-bottom, 0px) + 6px);
+      box-shadow: 0 -2px 12px rgba(0,0,0,0.06);
+    }
+    .nav-btn {
+      background: transparent; border: none; color: var(--muted);
+      display: flex; flex-direction: column; align-items: center; gap: 2px;
+      font-size: 10.5px; font-weight: 700; cursor: pointer; padding: 4px 2px;
+    }
+    .nav-btn .ico { font-size: 19px; line-height: 1.1; }
+    .nav-btn.active { color: var(--primary); }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 100;
+      background: rgba(15, 23, 42, 0.58);
+      display: none; align-items: flex-end; justify-content: center;
+      padding: 0;
+    }
+    .modal-backdrop.open { display: flex; }
+    @media (min-width: 600px) {
+      .modal-backdrop { align-items: center; padding: 16px; }
+    }
+    .modal {
+      background: var(--card); color: var(--text);
+      width: 100%; max-width: 560px; max-height: 90vh;
+      border-radius: 18px 18px 0 0; overflow: hidden;
+      display: flex; flex-direction: column;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.3);
+    }
+    @media (min-width: 600px) { .modal { border-radius: 18px; } }
+    .modal-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 13px 16px; border-bottom: 1px solid var(--border);
+      font-weight: 800; font-size: 15px;
+    }
+    .modal-body { padding: 14px 16px; overflow-y: auto; flex: 1; }
+    .modal-footer {
+      padding: 10px 16px calc(env(safe-area-inset-bottom, 0px) + 10px);
+      border-top: 1px solid var(--border); display: flex; gap: 8px;
+    }
+
+    /* Color Swatches */
+    .swatches { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 6px; }
+    .swatch {
+      width: 30px; height: 30px; border-radius: 50%; cursor: pointer;
+      border: 2px solid var(--border); display: inline-flex; align-items: center; justify-content: center;
+      font-size: 12px;
+    }
+    .swatch.selected { border-color: var(--text); transform: scale(1.12); box-shadow: 0 0 0 2px var(--primary-soft); }
+
+    /* Tables in reports */
+    .rep-table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 8px; }
+    .rep-table th, .rep-table td { border: 1px solid var(--border); padding: 6px 7px; text-align: right; }
+    .rep-table th { background: var(--card2); font-weight: 800; }
+
+    /* Toast */
+    .toast {
+      position: fixed; top: 75px; left: 50%; transform: translateX(-50%);
+      background: #0f172a; color: #fff; padding: 9px 16px; border-radius: 99px;
+      font-size: 12.5px; font-weight: 700; z-index: 200; opacity: 0; pointer-events: none;
+      transition: opacity 0.25s; box-shadow: 0 4px 16px rgba(0,0,0,0.25);
+    }
+    .toast.show { opacity: 1; }
+    .divider { height: 1px; background: var(--border); margin: 10px 0; }
+    .flex-between { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .flex-gap { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .empty-state { text-align: center; padding: 28px 12px; color: var(--muted); font-size: 13px; }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="app-header">
+    <div class="header-top">
+      <div class="brand">
+        <span>💸</span>
+        <span>إدارة الحوالات</span>
+      </div>
+      <div class="header-actions">
+        <button class="icon-btn" title="حاسبة التسعير السريعة" onclick="openCalcModal()">🧮</button>
+        <button class="icon-btn" title="نسخ سريع لحساباتي" onclick="openAccountsModal()">💳</button>
+        <button class="icon-btn" title="المطابقة والجرد" onclick="openAuditModal()">⚖️</button>
+        <button class="icon-btn" title="الذمم" onclick="openDebtsModal()">
+          📒<span class="badge" id="debtsBadge" style="display:none">0</span>
+        </button>
+        <button class="icon-btn" title="تبديل المظهر" id="themeBtn" onclick="toggleTheme()">🌙</button>
+        <button class="icon-btn" title="الإعدادات والنسخ الاحتياطي" onclick="openSettingsModal()">⚙️</button>
+      </div>
+    </div>
+    <!-- Compact Base Rates Bar -->
+    <div class="rates-bar">
+      <span class="r-label">1$ =</span>
+      <div class="rate-chip">
+        <span>₺</span>
+        <input type="text" inputmode="decimal" id="hdrRateTRY" placeholder="34.5" />
+      </div>
+      <div class="rate-chip">
+        <span>ل.س</span>
+        <input type="text" inputmode="decimal" id="hdrRateSYP" placeholder="14500" />
+      </div>
+      <button class="rate-save-btn" onclick="saveHeaderRates()">تحديث</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- TAB 1: HOME -->
+    <section id="tab-home" class="tab-view active">
+      <div id="homeAlerts"></div>
+
+      <!-- Net Capital Card -->
+      <div class="card capital-card">
+        <div class="flex-between">
+          <span class="muted-w">💎 صافي رأس المال الفوري (بالدولار)</span>
+          <button class="btn btn-sm" style="background:rgba(255,255,255,0.18);color:#fff;border-color:rgba(255,255,255,0.25)" onclick="toggleCapitalDetails()">تفاصيل ▼</button>
+        </div>
+        <div class="capital-val num" id="netCapitalVal">$0.00</div>
+        <div class="muted-w" id="capitalSub">إجمالي السيولة + الذمم - المعلّق - مستحقات الشركاء</div>
+        <div class="capital-details" id="capitalDetails"></div>
+      </div>
+
+      <!-- Quick KPIs -->
+      <div class="grid-3" style="margin-bottom:12px;">
+        <div class="stat-box">
+          <div class="stat-label">أرباح اليوم</div>
+          <div class="stat-val text-success num" id="kpiTodayProfit">$0.00</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">حوالات معلّقة</div>
+          <div class="stat-val text-warn num" id="kpiPendingCount">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">صافي الشهر</div>
+          <div class="stat-val text-primary num" id="kpiMonthNet">$0.00</div>
+        </div>
+      </div>
+
+      <!-- Quick Actions -->
+      <div class="grid-2" style="margin-bottom:12px;">
+        <button class="btn btn-primary" onclick="openTransferModal()">➕ حوالة جديدة</button>
+        <button class="btn" onclick="openFundMoveModal('transfer')">🔄 تحويل بين الصناديق</button>
+      </div>
+
+      <!-- Quick Boxes Overview -->
+      <div class="card-title">
+        <span>💼 ملخص الصناديق</span>
+        <button class="btn btn-sm" onclick="openOpeningModal()">🏁 الرصيد الافتتاحي</button>
+      </div>
+      <div class="grid-2" id="homeBoxesGrid"></div>
+    </section>
+
+    <!-- TAB 2: TRANSFERS -->
+    <section id="tab-transfers" class="tab-view">
+      <div class="card">
+        <div class="flex-between" style="margin-bottom:8px;">
+          <span style="font-weight:800;font-size:15px;">📑 سجل الحوالات</span>
+          <button class="btn btn-primary btn-sm" onclick="openTransferModal()">➕ حوالة جديدة</button>
+        </div>
+        <div class="form-row">
+          <input type="text" class="form-control" id="txSearch" placeholder="🔍 بحث بالاسم، الرقم، المبلغ، #..." oninput="renderTransfers()" />
+          <select class="form-control" id="txFilterStatus" onchange="renderTransfers()">
+            <option value="all">الكل</option>
+            <option value="pending">معلّقة فقط</option>
+            <option value="delivered">تم تسليمها</option>
+          </select>
+        </div>
+      </div>
+      <div id="transfersList"></div>
+    </section>
+
+    <!-- TAB 3: BOXES -->
+    <section id="tab-boxes" class="tab-view">
+      <div class="card">
+        <div class="flex-between" style="margin-bottom:10px;">
+          <span style="font-weight:800;font-size:15px;">💼 إدارة الصناديق</span>
+          <button class="btn btn-sm" onclick="openOpeningModal()">🏁 الرصيد الافتتاحي</button>
+        </div>
+        <div class="flex-gap">
+          <button class="btn btn-primary btn-sm" onclick="openFundMoveModal('transfer')">🔄 تحويل</button>
+          <button class="btn btn-success btn-sm" onclick="openFundMoveModal('deposit')">📥 إيداع</button>
+          <button class="btn btn-danger btn-sm" onclick="openFundMoveModal('expense')">📤 مصروف/سحب</button>
+          <button class="btn btn-sm" onclick="openBoxModal()">➕ صندوق جديد</button>
+        </div>
+      </div>
+
+      <div class="grid-2" id="boxesGrid" style="margin-bottom:14px;"></div>
+
+      <div class="card">
+        <div class="card-title"><span>📜 سجل حركات الصناديق</span></div>
+        <div id="fundMovesList"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: PARTNERS -->
+    <section id="tab-partners" class="tab-view">
+      <!-- Abdul Jalil -->
+      <div class="card">
+        <div class="card-title">
+          <span>🤝 الشريك: عبد الجليل (البنك التركي 4%)</span>
+          <span class="pill pill-pending num" id="ajBalBadge">0 TRY</span>
+        </div>
+        <div class="flex-gap" style="margin-bottom:10px;">
+          <button class="btn btn-primary btn-sm" onclick="openPartnerPayModal('abduljalil','TRY')">💸 تسديد دفعة (TRY)</button>
+          <button class="btn btn-wa btn-sm" onclick="sharePartnerWA('abduljalil')">💬 واتساب</button>
+          <button class="btn btn-sm" onclick="exportPartnerPDF('abduljalil')">📄 تحميل PDF</button>
+        </div>
+        <div id="ajLedger"></div>
+      </div>
+
+      <!-- Abu Bassam -->
+      <div class="card">
+        <div class="card-title">
+          <span>🤝 الشريك: أبو بسام (شام كاش 2%)</span>
+        </div>
+        <div class="grid-2" style="margin-bottom:10px;">
+          <div class="stat-box">
+            <div class="stat-label">رصيده بالدولار</div>
+            <div class="stat-val text-primary num" id="abBalUSD">$0.00</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">رصيده بالسوري</div>
+            <div class="stat-val text-primary num" id="abBalSYP">0 ل.س</div>
+          </div>
+        </div>
+        <div class="flex-gap" style="margin-bottom:10px;">
+          <button class="btn btn-primary btn-sm" onclick="openPartnerPayModal('abubassam','USD')">💸 تسديد (USD)</button>
+          <button class="btn btn-primary btn-sm" onclick="openPartnerPayModal('abubassam','SYP')">💸 تسديد (SYP)</button>
+          <button class="btn btn-wa btn-sm" onclick="sharePartnerWA('abubassam')">💬 واتساب</button>
+          <button class="btn btn-sm" onclick="exportPartnerPDF('abubassam')">📄 تحميل PDF</button>
+        </div>
+        <div id="abLedger"></div>
+      </div>
+    </section>
+
+    <!-- TAB 5: REPORTS -->
+    <section id="tab-reports" class="tab-view">
+      <!-- Daily Closing -->
+      <div class="card">
+        <div class="card-title">
+          <span>📅 تقرير إغلاق اليوم (<span class="num" id="repTodayDate"></span>)</span>
+        </div>
+        <div id="dailyReportBox"></div>
+        <div class="flex-gap" style="margin-top:10px;">
+          <button class="btn btn-wa btn-sm" onclick="shareDailyWA()">💬 إرسال واتساب</button>
+          <button class="btn btn-primary btn-sm" onclick="exportDailyPDF()">📄 تحميل PDF</button>
+        </div>
+      </div>
+
+      <!-- Period Report -->
+      <div class="card">
+        <div class="card-title"><span>📊 التقرير الدوري وصافي الصافي</span></div>
+        <div class="form-row" style="margin-bottom:8px;">
+          <div>
+            <label class="form-label">من تاريخ</label>
+            <input type="date" class="form-control" id="repFrom" onchange="renderPeriodReport()" />
+          </div>
+          <div>
+            <label class="form-label">إلى تاريخ</label>
+            <input type="date" class="form-control" id="repTo" onchange="renderPeriodReport()" />
+          </div>
+        </div>
+        <div id="periodReportBox"></div>
+        <div class="flex-gap" style="margin-top:10px;">
+          <button class="btn btn-primary btn-sm" onclick="exportPeriodPDF()">📄 تحميل PDF</button>
+          <button class="btn btn-success btn-sm" onclick="exportPeriodCSV()">📥 تصدير Excel (CSV)</button>
+        </div>
+      </div>
+
+      <!-- Client Statement -->
+      <div class="card">
+        <div class="card-title"><span>👤 كشف حساب عميل</span></div>
+        <div class="form-group">
+          <input type="text" class="form-control" id="repClientInput" list="clientsDatalist" placeholder="اكتب أو اختر اسم العميل..." oninput="renderClientStatement()" />
+        </div>
+        <div id="clientStatementBox"></div>
+        <div class="flex-gap" style="margin-top:10px;">
+          <button class="btn btn-wa btn-sm" onclick="shareClientWA()">💬 واتساب</button>
+          <button class="btn btn-primary btn-sm" onclick="exportClientPDF()">📄 تحميل PDF</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Datalist for Client Autocomplete -->
+  <datalist id="clientsDatalist"></datalist>
+
+  <!-- Bottom Navigation -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-tab="home" onclick="switchTab('home')"><span class="ico">🏠</span><span>الرئيسية</span></button>
+    <button class="nav-btn" data-tab="transfers" onclick="switchTab('transfers')"><span class="ico">📑</span><span>الحوالات</span></button>
+    <button class="nav-btn" data-tab="boxes" onclick="switchTab('boxes')"><span class="ico">💼</span><span>الصناديق</span></button>
+    <button class="nav-btn" data-tab="partners" onclick="switchTab('partners')"><span class="ico">🤝</span><span>الشركاء</span></button>
+    <button class="nav-btn" data-tab="reports" onclick="switchTab('reports')"><span class="ico">📊</span><span>التقارير</span></button>
+  </nav>
+
+  <!-- MODAL: Add / Edit Transfer -->
+  <div class="modal-backdrop" id="transferModal">
+    <div class="modal">
+      <div class="modal-header">
+        <span id="txModalTitle">➕ حوالة جديدة</span>
+        <button class="banner-close" onclick="closeModal('transferModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="txEditId" />
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">اسم العميل</label>
+            <input type="text" class="form-control" id="txClient" list="clientsDatalist" placeholder="اسم العميل" oninput="onClientNameInput('txClient','txPhone')" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">رقم الواتساب (اختياري)</label>
+            <input type="tel" class="form-control" id="txPhone" placeholder="9639..." />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">صندوق الوارد (الدخل)</label>
+            <select class="form-control" id="txInBox" onchange="recalcTransferPreview()"></select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">مبلغ الوارد</label>
+            <input type="text" inputmode="decimal" class="form-control" id="txInAmount" placeholder="0" oninput="onTxInAmountChange()" />
+          </div>
+        </div>
+
+        <div id="txCommissionHint" style="font-size:11.5px;color:var(--primary);margin:-4px 0 8px;font-weight:700;"></div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">الحالة</label>
+            <select class="form-control" id="txStatus" onchange="toggleTxDeliveryFields()">
+              <option value="delivered">تم التسليم فوراً</option>
+              <option value="pending">معلّقة (لم تُسلّم بعد)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">تاريخ الحوالة</label>
+            <input type="date" class="form-control" id="txDate" />
+          </div>
+        </div>
+
+        <div id="txDeliverySection">
+          <div class="divider"></div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">صندوق التسليم (1)</label>
+              <select class="form-control" id="txOutBox1" onchange="suggestOut1Amount()"></select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">المبلغ المسلّم (1)</label>
+              <input type="text" inputmode="decimal" class="form-control" id="txOutAmount1" placeholder="0" oninput="recalcTransferPreview()" />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label style="display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;cursor:pointer;">
+              <input type="checkbox" id="txMixedToggle" onchange="toggleMixedSection()" />
+              <span>📤 تسليم مختلط من صندوق ثانٍ</span>
+            </label>
+          </div>
+
+          <div id="txMixedSection" style="display:none;background:var(--card2);padding:10px;border-radius:10px;border:1px solid var(--border);margin-bottom:10px;">
+            <div class="form-row">
+              <div class="form-group" style="margin-bottom:6px;">
+                <label class="form-label">صندوق التسليم (2)</label>
+                <select class="form-control" id="txOutBox2" onchange="recalcTransferPreview()"></select>
+              </div>
+              <div class="form-group" style="margin-bottom:6px;">
+                <label class="form-label">المبلغ المسلّم (2)</label>
+                <input type="text" inputmode="decimal" class="form-control" id="txOutAmount2" placeholder="0" oninput="recalcTransferPreview()" />
+              </div>
+            </div>
+            <button type="button" class="btn btn-sm btn-block" onclick="calcMixedRemainder()">✨ حساب المتبقي تلقائياً بعملة الصندوق الثاني</button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">ملاحظة (اختياري)</label>
+          <input type="text" class="form-control" id="txNote" placeholder="تفاصيل إضافية..." />
+        </div>
+
+        <!-- Live Profit Preview -->
+        <div class="stat-box" id="txProfitPreview" style="text-align:right;font-size:12.5px;"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-primary btn-block" onclick="saveTransfer()">💾 حفظ الحوالة</button>
+        <button class="btn" onclick="closeModal('transferModal')">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Deliver Pending Transfer -->
+  <div class="modal-backdrop" id="deliverModal">
+    <div class="modal">
+      <div class="modal-header">
+        <span>✅ تسليم حوالة معلّقة</span>
+        <button class="banner-close" onclick="closeModal('deliverModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="delTxId" />
+        <div id="delTxSummary" class="stat-box" style="text-align:right;margin-bottom:10px;font-size:12.5px;"></div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">صندوق التسليم (1)</label>
+            <select class="form-control" id="delOutBox1" onchange="suggestDeliverOut1()"></select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">المبلغ المسلّم (1)</label>
+            <input type="text" inputmode="decimal" class="form-control" id="delOutAmount1" oninput="updateDeliverPreview()" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label style="display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;cursor:pointer;">
+            <input type="checkbox" id="delMixedToggle" onchange="document.getElementById('delMixedSection').style.display=this.checked?'block':'none';updateDeliverPreview();" />
+            <span>📤 تسليم مختلط من صندوق ثانٍ</span>
+          </label>
+        </div>
+        <div id="delMixedSection" style="display:none;background:var(--card2);padding:10px;border-radius:10px;border:1px solid var(--border);margin-bottom:10px;">
+          <div class="form-row">
+            <div class="form-group" style="margin-bottom:6px;">
+              <label class="form-label">صندوق التسليم (2)</label>
+              <select class="form-control" id="delOutBox2" onchange="updateDeliverPreview()"></select>
+            </div>
+            <div class="form-group" style="margin-bottom:6px;">
+              <label class="form-label">المبلغ المسلّم (2)</label>
+              <input type="text" inputmode="decimal" class="form-control" id="delOutAmount2" oninput="updateDeliverPreview()" />
+            </div>
+          </div>
+          <button type="button" class="btn btn-sm btn-block" onclick="calcDeliverRemainder()">✨ حساب المتبقي تلقائياً</button>
+        </div>
+        <div id="delProfitPreview" class="stat-box" style="text-align:right;font-size:12.5px;"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-success btn-block" onclick="confirmDeliverTransfer()">✅ تأكيد التسليم</button>
+        <button class="btn" onclick="closeModal('deliverModal')">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Fund Movement (Transfer / Deposit / Expense) -->
+  <div class="modal-backdrop" id="fundMoveModal">
+    <div class="modal">
+      <div class="modal-header">
+        <span id="fmTitle">🔄 حركة صندوق</span>
+        <button class="banner-close" onclick="closeModal('fundMoveModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="fmType" />
+        <div class="form-group" id="fmFromGroup">
+          <label class="form-label" id="fmFromLabel">من صندوق</label>
+          <select class="form-control" id="fmFromBox" onchange="updateFundMoveCalc()"></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" id="fmAmountLabel">المبلغ</label>
+          <input type="text" inputmode="decimal" class="form-control" id="fmAmount" placeholder="0" oninput="updateFundMoveCalc()" />
+        </div>
+        <div id="fmToSection">
+          <div class="form-group">
+            <label class="form-label">إلى صندوق</label>
+            <select class="form-control" id="fmToBox" onchange="updateFundMoveCalc()"></select>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">سعر الصرف للتحويل</label>
+              <input type="text" inputmode="decimal" class="form-control" id="fmRate" placeholder="1" oninput="updateFundMoveCalc(true)" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">المبلغ المودَع</label>
+              <input type="text" inputmode="decimal" class="form-control" id="fmToAmount" placeholder="0" />
+            </div>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">ملاحظة / البيان</label>
+          <input type="text" class="form-control" id="fmNote" placeholder="مثال: تغذية صندوق، مصروف كهرباء..." />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-primary btn-block" onclick="saveFundMove()">💾 تنفيذ العملية</button>
+        <button class="btn" onclick="closeModal('fundMoveModal')">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Box Settings / Add Box -->
+  <div class="modal-backdrop" id="boxModal">
+    <div class="modal">
+      <div class="modal-header">
+        <span id="boxModalTitle">⚙️ إعدادات الصندوق</span>
+        <button class="banner-close" onclick="closeModal('boxModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="boxEditId" />
+        <div class="form-group">
+          <label class="form-label">اسم الصندوق</label>
+          <input type="text" class="form-control" id="boxNameInput" placeholder="مثال: كاش يورو" />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">العملة</label>
+            <select class="form-control" id="boxCurInput">
+              <option value="USD">دولار (USD)</option>
+              <option value="TRY">تركي (TRY)</option>
+              <option value="SYP">سوري (SYP)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">تنبيه انخفاض الرصيد تحت</label>
+            <input type="text" inputmode="decimal" class="form-control" id="boxMinAlertInput" placeholder="0" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">🎨 لون بطاقة الصندوق</label>
+          <input type="hidden" id="boxColorInput" value="" />
+          <div class="swatches" id="boxColorSwatches"></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-primary btn-block" onclick="saveBoxSettings()">💾 حفظ</button>
+        <button class="btn btn-danger" id="boxDeleteBtn" style="display:none" onclick="deleteCustomBox()">🗑️</button>
+        <button class="btn" onclick="closeModal('boxModal')">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Opening Balances -->
+  <div class="modal-backdrop" id="openingModal">
+    <div class="modal">
+      <div class="modal-header">
+        <span>🏁 الأرصدة الافتتاحية (نقل من الورق)</span>
+        <button class="banner-close" onclick="closeModal('openingModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <p style="font-size:12px;color:var(--muted);margin-top:0;">
+          أدخل رصيد كل صندوق عند بداية العمل على البرنامج. تعديل الرصيد الافتتاحي يعدّل الرصيد الحالي بالفرق فقط ولا يؤثر على الأرباح أو المصاريف.
+        </p>
+        <div id="openingBoxesList"></div>
+        <div class="divider"></div>
+        <div style="font-weight:800;font-size:13px;margin-bottom:8px;">🤝 رصيد افتتاحي للشركاء (اختياري)</div>
+        <div class="form-group">
+          <label class="form-label">عبد الجليل (ليرة تركية TRY)</label>
+          <input type="text" inputmode="decimal" class="form-control" id="opPartnerAJ" placeholder="0" />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">أبو بسام (دولار USD)</label>
+            <input type="text" inputmode="decimal" class="form-control" id="opPartnerAB_USD" placeholder="0" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">أبو بسام (سوري SYP)</label>
+            <input type="text" inputmode="decimal" class="form-control" id="opPartnerAB_SYP" placeholder="0" />
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-primary btn-block" onclick="saveOpeningBalances()">💾 حفظ الأرصدة الافتتاحية</button>
+        <button class="btn" onclick="closeModal('openingModal')">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Partner Payment -->
+  <div class="modal-backdrop" id="partnerPayModal">
+    <div class="modal">
+      <div class="modal-header">
+        <span id="ppTitle">💸 تسديد دفعة شريك</span>
+        <button class="banner-close" onclick="closeModal('partnerPayModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="ppPartner" />
+        <input type="hidden" id="ppCurrency" />
+        <div class="form-group">
+          <label class="form-label">المبلغ المسدّد</label>
+          <input type="text" inputmode="decimal" class="form-control" id="ppAmount" placeholder="0" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">يُخصم من صندوق</label>
+          <select class="form-control" id="ppBox"></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">ملاحظة</label>
+          <input type="text" class="form-control" id="ppNote" placeholder="تسديد دفعة" />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-primary btn-block" onclick="savePartnerPay()">💾 تأكيد التسديد</button>
+        <button class="btn" onclick="closeModal('partnerPayModal')">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Debts -->
+  <div class="modal-backdrop" id="debtsModal">
+    <div class="modal">
+      <div class="modal-header">
+        <span>📒 إدارة الذمم</span>
+        <button class="banner-close" onclick="closeModal('debtsModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="card" style="background:var(--card2);padding:10px;margin-bottom:12px;">
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">الاسم</label>
+              <input type="text" class="form-control" id="debtName" list="clientsDatalist" placeholder="اسم العميل" oninput="onClientNameInput('debtName','debtPhone')" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">رقم الواتساب</label>
+              <input type="tel" class="form-control" id="debtPhone" placeholder="9639..." />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">النوع</label>
+              <select class="form-control" id="debtType">
+                <option value="for_me">لنا بذمته (دين لنا)</option>
+                <option value="on_me">له بذمتنا (دين علينا)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">المبلغ والعملة</label>
+              <div style="display:flex;gap:4px;">
+                <input type="text" inputmode="decimal" class="form-control" id="debtAmount" placeholder="0" />
+                <select class="form-control" id="debtCur" style="width:85px;">
+                  <option value="USD">USD</option>
+                  <option value="TRY">TRY</option>
+                  <option value="SYP">SYP</option>
+                </select>
+              </div>
+            </div>
+          </div>
+          <div class="form-group">
+            <input type="text" class="form-control" id="debtNote" placeholder="ملاحظة (اختياري)" />
+          </div>
+          <button class="btn btn-primary btn-sm btn-block" onclick="addDebt()">➕ تسجيل ذمة</button>
+        </div>
+        <div id="debtsList"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Quick Pricing Calculator -->
+  <div class="modal-backdrop" id="calcModal">
+    <div class="modal">
+      <div class="modal-header">
+        <span>🧮 حاسبة التسعير السريعة</span>
+        <button class="banner-close" onclick="closeModal('calcModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">صندوق الوارد</label>
+            <select class="form-control" id="calcInBox" onchange="runQuickCalc()"></select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">المبلغ الوارد</label>
+            <input type="text" inputmode="decimal" class="form-control" id="calcInAmount" placeholder="1000" oninput="runQuickCalc()" />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">صندوق التسليم</label>
+            <select class="form-control" id="calcOutBox" onchange="runQuickCalc()"></select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">سعر الصرف للعميل (اختياري)</label>
+            <input type="text" inputmode="decimal" class="form-control" id="calcCustomRate" placeholder="تلقائي" oninput="runQuickCalc()" />
+          </div>
+        </div>
+        <div id="calcResult" class="stat-box" style="text-align:right;font-size:13px;line-height:1.7;"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-wa btn-block" onclick="copyCalcQuote()">📋 نسخ التسعيرة</button>
+        <button class="btn btn-primary btn-block" onclick="promoteCalcToTransfer()">➕ اعتماد كحوالة</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: My Accounts Quick Copy -->
+  <div class="modal-backdrop" id="accountsModal">
+    <div class="modal">
+      <div class="modal-header">
+        <span>💳 حساباتي (نسخ سريع)</span>
+        <button class="banner-close" onclick="closeModal('accountsModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="accountsList" style="margin-bottom:12px;"></div>
+        <div class="divider"></div>
+        <div style="font-weight:800;font-size:13px;margin-bottom:6px;">➕ إضافة حساب جديد</div>
+        <div class="form-group">
+          <input type="text" class="form-control" id="accTitle" placeholder="الاسم (مثال: IBAN كويت ترك / بينانس / شام كاش)" />
+        </div>
+        <div class="form-group">
+          <textarea class="form-control" id="accValue" rows="2" placeholder="رقم الحساب أو العنوان..."></textarea>
+        </div>
+        <button class="btn btn-primary btn-sm btn-block" onclick="addAccount()">💾 حفظ الحساب</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Audit / Reconciliation -->
+  <div class="modal-backdrop" id="auditModal">
+    <div class="modal">
+      <div class="modal-header">
+        <span>⚖️ المطابقة والجرد (كشف العجز والزيادة)</span>
+        <button class="banner-close" onclick="closeModal('auditModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <p style="font-size:12px;color:var(--muted);margin-top:0;">
+          أدخل الرصيد الفعلي الموجود في الدرج أو التطبيق لكل صندوق لمقارنته مع رصيد النظام فوراً.
+        </p>
+        <div id="auditList"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Settings & Backup -->
+  <div class="modal-backdrop" id="settingsModal">
+    <div class="modal">
+      <div class="modal-header">
+        <span>⚙️ الإعدادات والنسخ الاحتياطي</span>
+        <button class="banner-close" onclick="closeModal('settingsModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <button class="btn btn-block" onclick="closeModal('settingsModal');openOpeningModal();">🏁 تعديل الأرصدة الافتتاحية</button>
+        </div>
+        <div class="divider"></div>
+        <div style="font-weight:800;font-size:13.5px;margin-bottom:8px;">💾 النسخ الاحتياطي للبيانات</div>
+        <div class="form-group" style="font-size:12px;color:var(--muted);" id="lastBackupInfo"></div>
+        <div class="grid-2" style="margin-bottom:12px;">
+          <button class="btn btn-primary" onclick="exportBackupJSON()">📥 تنزيل نسخة احتياطية</button>
+          <button class="btn" onclick="document.getElementById('importFile').click()">📤 استعادة نسخة</button>
+          <input type="file" id="importFile" accept=".json" style="display:none" onchange="importBackupJSON(event)" />
+        </div>
+        <div class="divider"></div>
+        <button class="btn btn-danger btn-block" onclick="resetAllData()">🗑️ تصفير كافة البيانات</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+<script>
+// ================= CORE UTILITIES (STANDARD 0-9 NUMERALS) =================
+const STORAGE_KEY = 'hawalat_pro_pwa_v1';
+
+function toEnDigits(str) {
+  if (str === null || str === undefined) return '';
+  return String(str)
+    .replace(/[٠-٩]/g, d => '0123456789'['٠١٢٣٤٥٦٧٨٩'.indexOf(d)])
+    .replace(/[۰-۹]/g, d => '0123456789'['۰۱۲۳۴۵۶۷۸۹'.indexOf(d)])
+    .replace(/٫/g, '.')
+    .replace(/٬/g, '');
+}
+
+function parseNum(val) {
+  const cleaned = toEnDigits(val).replace(/[^0-9.-]/g, '');
+  const n = parseFloat(cleaned);
+  return isNaN(n) ? 0 : n;
+}
+
+function fmt(num, dec = 2) {
+  const n = Number(num) || 0;
+  const fixed = Math.abs(n) < 0.00001 ? 0 : n;
+  return fixed.toLocaleString('en-US', {
+    minimumFractionDigits: dec,
+    maximumFractionDigits: dec
+  });
+}
+
+function fmtCur(num, cur) {
+  if (cur === 'SYP') return fmt(num, 0) + ' ل.س';
+  if (cur === 'TRY') return fmt(num, 2) + ' TRY';
+  return '$' + fmt(num, 2);
+}
+
+function todayStr() {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function nowTimeStr() {
+  const d = new Date();
+  return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+}
+
+function escHtml(s) {
+  return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = toEnDigits(msg);
+  t.classList.add('show');
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+// Auto-convert Arabic-Indic digits on all text/decimal inputs
+document.addEventListener('input', (e) => {
+  if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) {
+    if (e.target.type === 'text' || e.target.type === 'tel') {
+      const orig = e.target.value;
+      const conv = toEnDigits(orig);
+      if (orig !== conv) {
+        const pos = e.target.selectionStart;
+        e.target.value = conv;
+        try { e.target.setSelectionRange(pos, pos); } catch(_) {}
+      }
+    }
+  }
+});
+
+// ================= DEFAULT STATE =================
+const BOX_COLORS = [
+  { id: '', label: 'شفاف', bg: '', border: '' },
+  { id: '#0d9488', label: 'تركواز' },
+  { id: '#2563eb', label: 'أزرق' },
+  { id: '#7c3aed', label: 'بنفسجي' },
+  { id: '#d97706', label: 'عنبر' },
+  { id: '#dc2626', label: 'أحمر' },
+  { id: '#16a34a', label: 'أخضر' },
+  { id: '#db2777', label: 'وردي' }
+];
+
+function createDefaultState() {
+  return {
+    theme: 'light',
+    rates: { TRY: 34.5, SYP: 14500 },
+    lastBackupAt: null,
+    nextTxId: 1,
+    boxes: [
+      { id: 'tr_bank', name: 'البنك التركي (كويت ترك)', currency: 'TRY', balance: 0, opening: 0, minAlert: 0, color: '', system: true, partnerRule: 'abduljalil_4' },
+      { id: 'binance', name: 'بينانس (USDT)', currency: 'USD', balance: 0, opening: 0, minAlert: 0, color: '', system: true, partnerRule: 'none' },
+      { id: 'cash_usd', name: 'كاش دولار', currency: 'USD', balance: 0, opening: 0, minAlert: 500, color: '', system: true, partnerRule: 'none' },
+      { id: 'cash_syp', name: 'كاش سوري', currency: 'SYP', balance: 0, opening: 0, minAlert: 0, color: '', system: true, partnerRule: 'none' },
+      { id: 'sham_me_usd', name: 'شام كاش - حسابي ($)', currency: 'USD', balance: 0, opening: 0, minAlert: 0, color: '#0d9488', system: true, partnerRule: 'sham_me_2_5' },
+      { id: 'sham_me_syp', name: 'شام كاش - حسابي (ل.س)', currency: 'SYP', balance: 0, opening: 0, minAlert: 0, color: '#0d9488', system: true, partnerRule: 'sham_me_2_5' },
+      { id: 'sham_ab_usd', name: 'شام كاش - أبو بسام ($)', currency: 'USD', balance: 0, opening: 0, minAlert: 0, color: '#7c3aed', system: true, partnerRule: 'sham_ab_2_0_5' },
+      { id: 'sham_ab_syp', name: 'شام كاش - أبو بسام (ل.س)', currency: 'SYP', balance: 0, opening: 0, minAlert: 0, color: '#7c3aed', system: true, partnerRule: 'sham_ab_2_0_5' }
+    ],
+    transfers: [],
+    fundMoves: [],
+    debts: [],
+    clients: {}, // { name: phone }
+    accounts: [
+      { id: 'acc1', title: 'حساب البنك التركي (IBAN)', value: 'TR00 0000 0000 0000 0000 0000 00' },
+      { id: 'acc2', title: 'محفظة بينانس (USDT TRC20)', value: 'اضغط تعديل لإدخال عنوانك' }
+    ],
+    partners: {
+      abduljalil: { openingTRY: 0, payments: [] },
+      abubassam: { openingUSD: 0, openingSYP: 0, payments: [] }
+    }
+  };
+}
+
+let state = loadState();
+let sessionDismissedLowAlert = false;
+let sessionDismissedBackupAlert = false;
+let sessionDismissedOpeningHint = false;
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return createDefaultState();
+    const parsed = JSON.parse(raw);
+    const def = createDefaultState();
+    return Object.assign(def, parsed, {
+      rates: Object.assign(def.rates, parsed.rates || {}),
+      partners: Object.assign(def.partners, parsed.partners || {}),
+      clients: parsed.clients || {}
+    });
+  } catch (e) {
+    return createDefaultState();
+  }
+}
+
+function saveState() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+// ================= CURRENCY CONVERSION HELPERS =================
+function toUSD(amount, cur) {
+  const a = Number(amount) || 0;
+  if (cur === 'USD') return a;
+  if (cur === 'TRY') return state.rates.TRY > 0 ? a / state.rates.TRY : 0;
+  if (cur === 'SYP') return state.rates.SYP > 0 ? a / state.rates.SYP : 0;
+  return a;
+}
+
+function fromUSD(usdAmount, cur) {
+  const u = Number(usdAmount) || 0;
+  if (cur === 'USD') return u;
+  if (cur === 'TRY') return u * (state.rates.TRY || 1);
+  if (cur === 'SYP') return u * (state.rates.SYP || 1);
+  return u;
+}
+
+function getBox(id) {
+  return state.boxes.find(b => b.id === id);
+}
+
+// ================= COMMISSION & PROFIT ENGINE =================
+function computeTransferMetrics(inBoxId, inAmount, outBox1Id, outAmount1, outBox2Id, outAmount2, status) {
+  const inBox = getBox(inBoxId);
+  if (!inBox) return { partner: null, partnerComm: 0, partnerCur: 'USD', myComm: 0, netToClientInCur: 0, profitUSD: 0, inUSD: 0, outUSD: 0 };
+  const inAmt = Number(inAmount) || 0;
+  const cur = inBox.currency;
+
+  let partner = null;
+  let partnerComm = 0;
+  let myComm = 0;
+  let totalCommRate = 0;
+
+  if (inBox.partnerRule === 'abduljalil_4') {
+    partner = 'abduljalil';
+    partnerComm = inAmt * 0.04;
+    totalCommRate = 0.04;
+  } else if (inBox.partnerRule === 'sham_me_2_5') {
+    myComm = inAmt * 0.025;
+    totalCommRate = 0.025;
+  } else if (inBox.partnerRule === 'sham_ab_2_0_5') {
+    partner = 'abubassam';
+    partnerComm = inAmt * 0.02;
+    myComm = inAmt * 0.005;
+    totalCommRate = 0.025;
+  }
+
+  const netToClientInCur = inAmt * (1 - totalCommRate);
+  const inUSD = toUSD(inAmt, cur);
+  const partnerCommUSD = toUSD(partnerComm, cur);
+  const myCommUSD = toUSD(myComm, cur);
+
+  let outUSD = 0;
+  if (status === 'delivered') {
+    const b1 = getBox(outBox1Id);
+    if (b1 && outAmount1 > 0) outUSD += toUSD(outAmount1, b1.currency);
+    const b2 = getBox(outBox2Id);
+    if (b2 && outAmount2 > 0) outUSD += toUSD(outAmount2, b2.currency);
+  }
+
+  // Real profit = (Inflow USD - Partner Commission USD) - Total Payout USD
+  // Note: For sham_me_2_5, partnerComm=0, if client receives 97.5% at base rate, profitUSD = 2.5% USD + any rate spread!
+  // For sham_ab_2_0_5, partnerComm=2%, if client receives 97.5% at base rate, profitUSD = 0.5% USD + any rate spread!
+  // For pending transfers, expected profit is myCommUSD until delivered.
+  const profitUSD = status === 'delivered'
+    ? (inUSD - partnerCommUSD - outUSD)
+    : myCommUSD;
+
+  return {
+    partner,
+    partnerComm,
+    partnerCur: cur,
+    myComm,
+    totalCommRate,
+    netToClientInCur,
+    inUSD,
+    outUSD,
+    partnerCommUSD,
+    profitUSD
+  };
+}
+
+// ================= PARTNER BALANCES =================
+function getPartnerBalances() {
+  // Abdul Jalil (TRY)
+  let ajEarned = Number(state.partners.abduljalil.openingTRY) || 0;
+  let ajPaid = 0;
+  state.transfers.forEach(t => {
+    if (t.partner === 'abduljalil') ajEarned += Number(t.partnerComm) || 0;
+  });
+  (state.partners.abduljalil.payments || []).forEach(p => ajPaid += Number(p.amount) || 0);
+
+  // Abu Bassam (USD & SYP)
+  let abEarnedUSD = Number(state.partners.abubassam.openingUSD) || 0;
+  let abEarnedSYP = Number(state.partners.abubassam.openingSYP) || 0;
+  let abPaidUSD = 0, abPaidSYP = 0;
+  state.transfers.forEach(t => {
+    if (t.partner === 'abubassam') {
+      if (t.partnerCur === 'USD') abEarnedUSD += Number(t.partnerComm) || 0;
+      if (t.partnerCur === 'SYP') abEarnedSYP += Number(t.partnerComm) || 0;
+    }
+  });
+  (state.partners.abubassam.payments || []).forEach(p => {
+    if (p.currency === 'USD') abPaidUSD += Number(p.amount) || 0;
+    if (p.currency === 'SYP') abPaidSYP += Number(p.amount) || 0;
+  });
+
+  return {
+    ajBalanceTRY: ajEarned - ajPaid,
+    abBalanceUSD: abEarnedUSD - abPaidUSD,
+    abBalanceSYP: abEarnedSYP - abPaidSYP
+  };
+}
+
+// ================= NAVIGATION & THEME =================
+function switchTab(tab) {
+  document.querySelectorAll('.tab-view').forEach(el => el.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  renderAll();
+}
+
+function toggleTheme() {
+  state.theme = state.theme === 'dark' ? 'light' : 'dark';
+  applyTheme();
+  saveState();
+}
+
+function applyTheme() {
+  document.body.classList.toggle('dark', state.theme === 'dark');
+  document.getElementById('themeBtn').textContent = state.theme === 'dark' ? '☀️' : '🌙';
+}
+
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+// ================= HEADER RATES =================
+function renderHeaderRates() {
+  document.getElementById('hdrRateTRY').value = state.rates.TRY;
+  document.getElementById('hdrRateSYP').value = state.rates.SYP;
+}
+
+function saveHeaderRates() {
+  const t = parseNum(document.getElementById('hdrRateTRY').value);
+  const s = parseNum(document.getElementById('hdrRateSYP').value);
+  if (t <= 0 || s <= 0) return showToast('أدخل أسعار صرف صحيحة أكبر من 0');
+  state.rates.TRY = t;
+  state.rates.SYP = s;
+  saveState();
+  renderAll();
+  showToast(`تم تحديث الأسعار: 1$ = ${t} TRY | ${fmt(s,0)} ل.س`);
+}
+
+// ================= HOME RENDER =================
+function renderHome() {
+  // Alerts
+  const alertsEl = document.getElementById('homeAlerts');
+  let alertsHtml = '';
+
+  // Low balance alerts (dismissible)
+  const lowBoxes = state.boxes.filter(b => b.minAlert > 0 && b.balance < b.minAlert);
+  if (lowBoxes.length > 0 && !sessionDismissedLowAlert) {
+    const names = lowBoxes.map(b => `${b.name} (${fmtCur(b.balance, b.currency)})`).join(' • ');
+    alertsHtml += `
+      <div class="banner danger">
+        <div>⚠️ <b>رصيد منخفض:</b> ${escHtml(names)}</div>
+        <button class="banner-close" onclick="sessionDismissedLowAlert=true;renderHome();" title="إغلاق">✕</button>
+      </div>`;
+  }
+
+  // Backup reminder (>7 days)
+  const daysSinceBackup = state.lastBackupAt ? (Date.now() - state.lastBackupAt) / 86400000 : 999;
+  if (state.transfers.length >= 3 && daysSinceBackup > 7 && !sessionDismissedBackupAlert) {
+    alertsHtml += `
+      <div class="banner warn">
+        <div>💾 لم تقم بأخذ نسخة احتياطية منذ أكثر من 7 أيام. <a href="javascript:void(0)" onclick="exportBackupJSON()" style="color:var(--primary);font-weight:800;">خذ نسخة الآن</a></div>
+        <button class="banner-close" onclick="sessionDismissedBackupAlert=true;renderHome();">✕</button>
+      </div>`;
+  }
+
+  // Opening balance hint if all zero
+  const allZero = state.boxes.every(b => b.balance === 0 && b.opening === 0);
+  if (allZero && state.transfers.length === 0 && !sessionDismissedOpeningHint) {
+    alertsHtml += `
+      <div class="banner info">
+        <div>🏁 هل تنقل شغلك من الورق؟ <a href="javascript:void(0)" onclick="openOpeningModal()" style="color:var(--primary);font-weight:800;">أدخل الأرصدة الافتتاحية الآن</a></div>
+        <button class="banner-close" onclick="sessionDismissedOpeningHint=true;renderHome();">✕</button>
+      </div>`;
+  }
+  alertsEl.innerHTML = alertsHtml;
+
+  // Net Capital Calculation
+  let boxesTotalUSD = 0;
+  state.boxes.forEach(b => boxesTotalUSD += toUSD(b.balance, b.currency));
+
+  let debtsForMeUSD = 0, debtsOnMeUSD = 0;
+  state.debts.filter(d => !d.settled).forEach(d => {
+    const u = toUSD(d.amount, d.currency);
+    if (d.type === 'for_me') debtsForMeUSD += u;
+    else debtsOnMeUSD += u;
+  });
+
+  let pendingClientLiabilityUSD = 0;
+  const pendingTxs = state.transfers.filter(t => t.status === 'pending');
+  pendingTxs.forEach(t => {
+    const inBox = getBox(t.inBoxId);
+    const cur = inBox ? inBox.currency : 'USD';
+    const m = computeTransferMetrics(t.inBoxId, t.inAmount, null, 0, null, 0, 'pending');
+    pendingClientLiabilityUSD += toUSD(m.netToClientInCur, cur);
+  });
+
+  const pBal = getPartnerBalances();
+  const partnersDuesUSD = toUSD(pBal.ajBalanceTRY, 'TRY') + pBal.abBalanceUSD + toUSD(pBal.abBalanceSYP, 'SYP');
+
+  const netCapital = boxesTotalUSD + debtsForMeUSD - debtsOnMeUSD - pendingClientLiabilityUSD - partnersDuesUSD;
+  document.getElementById('netCapitalVal').textContent = '$' + fmt(netCapital, 2);
+
+  document.getElementById('capitalDetails').innerHTML = `
+    <div class="cap-row"><span>إجمالي الصناديق (مقوّم بالدولار)</span><span class="num">+$${fmt(boxesTotalUSD,2)}</span></div>
+    <div class="cap-row"><span>ذمم لنا عند العملاء</span><span class="num">+$${fmt(debtsForMeUSD,2)}</span></div>
+    <div class="cap-row"><span>ذمم علينا للعملاء</span><span class="num">-$${fmt(debtsOnMeUSD,2)}</span></div>
+    <div class="cap-row"><span>حوالات معلّقة (بانتظار التسليم)</span><span class="num">-$${fmt(pendingClientLiabilityUSD,2)}</span></div>
+    <div class="cap-row"><span>مستحقات الشركاء (عبد الجليل + أبو بسام)</span><span class="num">-$${fmt(partnersDuesUSD,2)}</span></div>
+  `;
+
+  // KPIs
+  const today = todayStr();
+  const monthPrefix = today.slice(0, 7);
+  let todayProfit = 0, monthProfit = 0, monthExpense = 0;
+  state.transfers.forEach(t => {
+    if (t.date === today) todayProfit += Number(t.profitUSD) || 0;
+    if ((t.date || '').startsWith(monthPrefix)) monthProfit += Number(t.profitUSD) || 0;
+  });
+  state.fundMoves.forEach(m => {
+    if (m.type === 'expense' && (m.date || '').startsWith(monthPrefix)) {
+      const b = getBox(m.fromBoxId);
+      monthExpense += toUSD(m.amount, b ? b.currency : 'USD');
+    }
+  });
+  document.getElementById('kpiTodayProfit').textContent = '$' + fmt(todayProfit, 2);
+  document.getElementById('kpiPendingCount').textContent = String(pendingTxs.length);
+  document.getElementById('kpiMonthNet').textContent = '$' + fmt(monthProfit - monthExpense, 2);
+
+  // Home Boxes Grid
+  renderBoxesInto('homeBoxesGrid', true);
+}
+
+function toggleCapitalDetails() {
+  document.getElementById('capitalDetails').classList.toggle('open');
+}
+
+// ================= BOXES RENDER & SETTINGS =================
+function hexToSoftBg(hex) {
+  if (!hex || !hex.startsWith('#') || hex.length !== 7) return '';
+  const r = parseInt(hex.slice(1, 3), 16);
+  const g = parseInt(hex.slice(3, 5), 16);
+  const b = parseInt(hex.slice(5, 7), 16);
+  return `rgba(${r}, ${g}, ${b}, ${state.theme === 'dark' ? '0.16' : '0.09'})`;
+}
+
+function renderBoxesInto(containerId, compact = false) {
+  const el = document.getElementById(containerId);
+  if (!el) return;
+  el.innerHTML = state.boxes.map(b => {
+    const isLow = b.minAlert > 0 && b.balance < b.minAlert;
+    const styleStr = b.color
+      ? `background:${hexToSoftBg(b.color)};border-right-color:${b.color};`
+      : '';
+    const usdEq = b.currency !== 'USD' ? `<span class="num">≈ $${fmt(toUSD(b.balance, b.currency), 2)}</span>` : '<span>دولار أمريكي</span>';
+    return `
+      <div class="box-card ${b.color ? 'colored' : ''}" style="${styleStr}">
+        <div class="box-head">
+          <div class="box-name">${escHtml(b.name)}</div>
+          <div style="display:flex;align-items:center;gap:4px;">
+            <span class="box-cur">${b.currency}</span>
+            ${!compact ? `<button class="btn btn-sm" style="padding:2px 6px;" onclick="openBoxModal('${b.id}')">⚙️</button>` : ''}
+          </div>
+        </div>
+        <div class="box-bal num">${fmtCur(b.balance, b.currency)}</div>
+        <div class="box-meta">
+          ${usdEq}
+          ${isLow ? '<span class="low-tag">⚠️ منخفض</span>' : ''}
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function renderBoxesTab() {
+  renderBoxesInto('boxesGrid', false);
+  const listEl = document.getElementById('fundMovesList');
+  if (!state.fundMoves.length) {
+    listEl.innerHTML = '<div class="empty-state">لا توجد حركات صناديق مسجّلة بعد</div>';
+    return;
+  }
+  const sorted = [...state.fundMoves].reverse();
+  listEl.innerHTML = sorted.map(m => {
+    const fb = getBox(m.fromBoxId);
+    const tb = getBox(m.toBoxId);
+    let desc = '';
+    if (m.type === 'transfer') {
+      desc = `🔄 سحب <b class="num">${fmtCur(m.amount, fb?.currency||'USD')}</b> (${escHtml(fb?.name||'')}) ⬅️ إيداع <b class="num">${fmtCur(m.toAmount, tb?.currency||'USD')}</b> (${escHtml(tb?.name||'')}) <span class="text-muted num">(صرف: ${fmt(m.rate, 4)})</span>`;
+    } else if (m.type === 'deposit') {
+      desc = `📥 إيداع <b class="text-success num">${fmtCur(m.amount, fb?.currency||'USD')}</b> في ${escHtml(fb?.name||'')}`;
+    } else {
+      desc = `📤 مصروف/سحب <b class="text-danger num">${fmtCur(m.amount, fb?.currency||'USD')}</b> من ${escHtml(fb?.name||'')}`;
+    }
+    return `
+      <div class="tx-item" style="margin-bottom:8px;">
+        <div class="flex-between">
+          <span class="text-muted num" style="font-size:11px;">${m.date} ${m.time || ''}</span>
+          <button class="btn btn-sm" onclick="reverseFundMove('${m.id}')">🗑️ عكس</button>
+        </div>
+        <div style="font-size:12.5px;margin-top:4px;">${desc}</div>
+        ${m.note ? `<div class="text-muted" style="font-size:11.5px;margin-top:3px;">📝 ${escHtml(m.note)}</div>` : ''}
+      </div>`;
+  }).join('');
+}
+
+function openBoxModal(boxId = '') {
+  document.getElementById('boxEditId').value = boxId;
+  const b = boxId ? getBox(boxId) : null;
+  document.getElementById('boxModalTitle').textContent = b ? '⚙️ إعدادات الصندوق' : '➕ إضافة صندوق جديد';
+  document.getElementById('boxNameInput').value = b ? b.name : '';
+  document.getElementById('boxCurInput').value = b ? b.currency : 'USD';
+  document.getElementById('boxCurInput').disabled = !!b;
+  document.getElementById('boxMinAlertInput').value = b ? (b.minAlert || 0) : 0;
+  document.getElementById('boxColorInput').value = b ? (b.color || '') : '';
+  document.getElementById('boxDeleteBtn').style.display = (b && !b.system) ? 'inline-flex' : 'none';
+  renderColorSwatches(b ? (b.color || '') : '');
+  openModal('boxModal');
+}
+
+function renderColorSwatches(selectedColor) {
+  const el = document.getElementById('boxColorSwatches');
+  let html = BOX_COLORS.map(c => {
+    const sel = selectedColor === c.id ? 'selected' : '';
+    const bg = c.id ? c.id : 'transparent';
+    const content = c.id ? '' : '✕';
+    return `<div class="swatch ${sel}" style="background:${bg}" title="${c.label}" onclick="selectBoxColor('${c.id}')">${content}</div>`;
+  }).join('');
+  html += `<input type="color" value="${selectedColor || '#0d9488'}" title="لون مخصص" style="width:32px;height:32px;border:none;background:transparent;cursor:pointer;" onchange="selectBoxColor(this.value)" />`;
+  el.innerHTML = html;
+}
+
+function selectBoxColor(color) {
+  document.getElementById('boxColorInput').value = color;
+  renderColorSwatches(color);
+}
+
+function saveBoxSettings() {
+  const id = document.getElementById('boxEditId').value;
+  const name = document.getElementById('boxNameInput').value.trim();
+  const cur = document.getElementById('boxCurInput').value;
+  const minAlert = parseNum(document.getElementById('boxMinAlertInput').value);
+  const color = document.getElementById('boxColorInput').value;
+  if (!name) return showToast('أدخل اسم الصندوق');
+
+  if (id) {
+    const b = getBox(id);
+    if (b) { b.name = name; b.minAlert = minAlert; b.color = color; }
+  } else {
+    state.boxes.push({
+      id: 'box_' + Date.now(),
+      name, currency: cur, balance: 0, opening: 0,
+      minAlert, color, system: false, partnerRule: 'none'
+    });
+  }
+  saveState();
+  closeModal('boxModal');
+  renderAll();
+  showToast('تم حفظ إعدادات الصندوق');
+}
+
+function deleteCustomBox() {
+  const id = document.getElementById('boxEditId').value;
+  const b = getBox(id);
+  if (!b || b.system) return;
+  if (!confirm(`هل تريد حذف صندوق "${b.name}"؟`)) return;
+  state.boxes = state.boxes.filter(x => x.id !== id);
+  saveState();
+  closeModal('boxModal');
+  renderAll();
+  showToast('تم حذف الصندوق');
+}
+
+// ================= OPENING BALANCES =================
+function openOpeningModal() {
+  const el = document.getElementById('openingBoxesList');
+  el.innerHTML = state.boxes.map(b => `
+    <div class="form-group">
+      <label class="form-label">${escHtml(b.name)} (${b.currency})</label>
+      <input type="text" inputmode="decimal" class="form-control op-box-input" data-box-id="${b.id}" value="${b.opening || 0}" />
+    </div>
+  `).join('');
+  document.getElementById('opPartnerAJ').value = state.partners.abduljalil.openingTRY || 0;
+  document.getElementById('opPartnerAB_USD').value = state.partners.abubassam.openingUSD || 0;
+  document.getElementById('opPartnerAB_SYP').value = state.partners.abubassam.openingSYP || 0;
+  openModal('openingModal');
+}
+
+function saveOpeningBalances() {
+  document.querySelectorAll('.op-box-input').forEach(inp => {
+    const b = getBox(inp.dataset.boxId);
+    if (!b) return;
+    const newOp = parseNum(inp.value);
+    const oldOp = Number(b.opening) || 0;
+    const delta = newOp - oldOp;
+    b.opening = newOp;
+    b.balance = (Number(b.balance) || 0) + delta;
+  });
+  state.partners.abduljalil.openingTRY = parseNum(document.getElementById('opPartnerAJ').value);
+  state.partners.abubassam.openingUSD = parseNum(document.getElementById('opPartnerAB_USD').value);
+  state.partners.abubassam.openingSYP = parseNum(document.getElementById('opPartnerAB_SYP').value);
+  saveState();
+  closeModal('openingModal');
+  renderAll();
+  showToast('تم حفظ الأرصدة الافتتاحية بدقة');
+}
+
+// ================= FUND MOVEMENTS =================
+function populateBoxSelect(selectId, selectedId = '') {
+  const sel = document.getElementById(selectId);
+  if (!sel) return;
+  sel.innerHTML = state.boxes.map(b =>
+    `<option value="${b.id}" ${b.id === selectedId ? 'selected' : ''}>${escHtml(b.name)} (${b.currency})</option>`
+  ).join('');
+}
+
+function openFundMoveModal(type) {
+  document.getElementById('fmType').value = type;
+  document.getElementById('fmAmount').value = '';
+  document.getElementById('fmToAmount').value = '';
+  document.getElementById('fmNote').value = '';
+  populateBoxSelect('fmFromBox');
+  populateBoxSelect('fmToBox', state.boxes[2]?.id || '');
+
+  const toSec = document.getElementById('fmToSection');
+  const fromLbl = document.getElementById('fmFromLabel');
+  if (type === 'transfer') {
+    document.getElementById('fmTitle').textContent = '🔄 تحويل بين الصناديق';
+    fromLbl.textContent = 'من صندوق (سحب)';
+    toSec.style.display = 'block';
+    updateFundMoveCalc();
+  } else if (type === 'deposit') {
+    document.getElementById('fmTitle').textContent = '📥 إيداع في صندوق';
+    fromLbl.textContent = 'إلى صندوق';
+    toSec.style.display = 'none';
+  } else {
+    document.getElementById('fmTitle').textContent = '📤 مصروف / سحب من صندوق';
+    fromLbl.textContent = 'من صندوق';
+    toSec.style.display = 'none';
+  }
+  openModal('fundMoveModal');
+}
+
+function getDefaultPairRate(fromCur, toCur) {
+  if (fromCur === toCur) return 1;
+  // Rate expressed as: how many units of fromCur per 1 unit of toCur, or direct multiplier?
+  // Let's use intuitive human rate:
+  // TRY -> USD: rate = state.rates.TRY (divide)
+  // USD -> TRY: rate = state.rates.TRY (multiply)
+  // SYP -> USD: rate = state.rates.SYP (divide)
+  // USD -> SYP: rate = state.rates.SYP (multiply)
+  if ((fromCur === 'TRY' && toCur === 'USD') || (fromCur === 'USD' && toCur === 'TRY')) return state.rates.TRY;
+  if ((fromCur === 'SYP' && toCur === 'USD') || (fromCur === 'USD' && toCur === 'SYP')) return state.rates.SYP;
+  if (fromCur === 'TRY' && toCur === 'SYP') return Number((state.rates.SYP / state.rates.TRY).toFixed(2));
+  if (fromCur === 'SYP' && toCur === 'TRY') return Number((state.rates.SYP / state.rates.TRY).toFixed(2));
+  return 1;
+}
+
+function convertByHumanRate(amount, fromCur, toCur, rate) {
+  if (fromCur === toCur || rate <= 0) return amount;
+  if (fromCur === 'TRY' && toCur === 'USD') return amount / rate;
+  if (fromCur === 'USD' && toCur === 'TRY') return amount * rate;
+  if (fromCur === 'SYP' && toCur === 'USD') return amount / rate;
+  if (fromCur === 'USD' && toCur === 'SYP') return amount * rate;
+  if (fromCur === 'TRY' && toCur === 'SYP') return amount * rate;
+  if (fromCur === 'SYP' && toCur === 'TRY') return amount / rate;
+  return amount;
+}
+
+function updateFundMoveCalc(keepCustomRate = false) {
+  if (document.getElementById('fmType').value !== 'transfer') return;
+  const fb = getBox(document.getElementById('fmFromBox').value);
+  const tb = getBox(document.getElementById('fmToBox').value);
+  if (!fb || !tb) return;
+  if (!keepCustomRate) {
+    document.getElementById('fmRate').value = getDefaultPairRate(fb.currency, tb.currency);
+  }
+  const amt = parseNum(document.getElementById('fmAmount').value);
+  const rate = parseNum(document.getElementById('fmRate').value) || 1;
+  const outAmt = convertByHumanRate(amt, fb.currency, tb.currency, rate);
+  document.getElementById('fmToAmount').value = tb.currency === 'SYP' ? Math.round(outAmt) : Number(outAmt.toFixed(2));
+}
+
+function saveFundMove() {
+  const type = document.getElementById('fmType').value;
+  const fromBoxId = document.getElementById('fmFromBox').value;
+  const amount = parseNum(document.getElementById('fmAmount').value);
+  const note = document.getElementById('fmNote').value.trim();
+  const fb = getBox(fromBoxId);
+  if (!fb || amount <= 0) return showToast('أدخل مبلغاً صحيحاً');
+
+  if (type === 'transfer') {
+    const toBoxId = document.getElementById('fmToBox').value;
+    const tb = getBox(toBoxId);
+    if (!tb || toBoxId === fromBoxId) return showToast('اختر صندوقين مختلفين');
+    const toAmount = parseNum(document.getElementById('fmToAmount').value);
+    const rate = parseNum(document.getElementById('fmRate').value) || 1;
+    if (toAmount <= 0) return showToast('المبلغ المودَع غير صحيح');
+
+    fb.balance -= amount;
+    tb.balance += toAmount;
+    state.fundMoves.push({
+      id: 'fm_' + Date.now(), type, fromBoxId, toBoxId, amount, toAmount, rate,
+      note, date: todayStr(), time: nowTimeStr()
+    });
+  } else if (type === 'deposit') {
+    fb.balance += amount;
+    state.fundMoves.push({
+      id: 'fm_' + Date.now(), type, fromBoxId, amount,
+      note, date: todayStr(), time: nowTimeStr()
+    });
+  } else {
+    fb.balance -= amount;
+    state.fundMoves.push({
+      id: 'fm_' + Date.now(), type, fromBoxId, amount,
+      note, date: todayStr(), time: nowTimeStr()
+    });
+  }
+  saveState();
+  closeModal('fundMoveModal');
+  renderAll();
+  showToast('تم تنفيذ العملية بنجاح');
+}
+
+function reverseFundMove(id) {
+  const idx = state.fundMoves.findIndex(m => m.id === id);
+  if (idx === -1) return;
+  if (!confirm('هل تريد عكس هذه الحركة وإرجاع الأرصدة؟')) return;
+  const m = state.fundMoves[idx];
+  const fb = getBox(m.fromBoxId);
+  const tb = getBox(m.toBoxId);
+  if (m.type === 'transfer') {
+    if (fb) fb.balance += Number(m.amount) || 0;
+    if (tb) tb.balance -= Number(m.toAmount) || 0;
+  } else if (m.type === 'deposit') {
+    if (fb) fb.balance -= Number(m.amount) || 0;
+  } else {
+    if (fb) fb.balance += Number(m.amount) || 0;
+  }
+  state.fundMoves.splice(idx, 1);
+  saveState();
+  renderAll();
+  showToast('تم عكس الحركة وإرجاع الأرصدة');
+}
+
+// ================= TRANSFERS (ADD / EDIT / DELIVER / DELETE) =================
+function onClientNameInput(nameId, phoneId) {
+  const name = document.getElementById(nameId).value.trim();
+  if (name && state.clients[name]) {
+    document.getElementById(phoneId).value = state.clients[name];
+  }
+}
+
+function openTransferModal(editId = '', prefill = null) {
+  document.getElementById('txEditId').value = editId;
+  populateBoxSelect('txInBox');
+  populateBoxSelect('txOutBox1', 'cash_usd');
+  populateBoxSelect('txOutBox2', 'cash_syp');
+
+  if (editId) {
+    const t = state.transfers.find(x => String(x.id) === String(editId));
+    if (!t) return;
+    document.getElementById('txModalTitle').textContent = `✏️ تعديل الحوالة #${t.id}`;
+    document.getElementById('txClient').value = t.client || '';
+    document.getElementById('txPhone').value = t.phone || '';
+    document.getElementById('txInBox').value = t.inBoxId;
+    document.getElementById('txInAmount').value = t.inAmount;
+    document.getElementById('txStatus').value = t.status;
+    document.getElementById('txDate').value = t.date || todayStr();
+    document.getElementById('txOutBox1').value = t.outBox1Id || 'cash_usd';
+    document.getElementById('txOutAmount1').value = t.outAmount1 || '';
+    const hasMixed = !!(t.outBox2Id && t.outAmount2 > 0);
+    document.getElementById('txMixedToggle').checked = hasMixed;
+    document.getElementById('txOutBox2').value = t.outBox2Id || 'cash_syp';
+    document.getElementById('txOutAmount2').value = t.outAmount2 || '';
+    document.getElementById('txNote').value = t.note || '';
+  } else {
+    document.getElementById('txModalTitle').textContent = '➕ حوالة جديدة';
+    document.getElementById('txClient').value = '';
+    document.getElementById('txPhone').value = '';
+    document.getElementById('txInBox').value = prefill?.inBoxId || 'tr_bank';
+    document.getElementById('txInAmount').value = prefill?.inAmount || '';
+    document.getElementById('txStatus').value = 'delivered';
+    document.getElementById('txDate').value = todayStr();
+    document.getElementById('txOutBox1').value = prefill?.outBox1Id || 'cash_usd';
+    document.getElementById('txOutAmount1').value = prefill?.outAmount1 || '';
+    document.getElementById('txMixedToggle').checked = false;
+    document.getElementById('txOutAmount2').value = '';
+    document.getElementById('txNote').value = '';
+  }
+  toggleTxDeliveryFields();
+  toggleMixedSection();
+  recalcTransferPreview();
+  openModal('transferModal');
+}
+
+function toggleTxDeliveryFields() {
+  const st = document.getElementById('txStatus').value;
+  document.getElementById('txDeliverySection').style.display = st === 'delivered' ? 'block' : 'none';
+  recalcTransferPreview();
+}
+
+function toggleMixedSection() {
+  const chk = document.getElementById('txMixedToggle').checked;
+  document.getElementById('txMixedSection').style.display = chk ? 'block' : 'none';
+  if (!chk) document.getElementById('txOutAmount2').value = '';
+  recalcTransferPreview();
+}
+
+function onTxInAmountChange() {
+  suggestOut1Amount();
+}
+
+function suggestOut1Amount() {
+  const inBoxId = document.getElementById('txInBox').value;
+  const inAmt = parseNum(document.getElementById('txInAmount').value);
+  const outBox1 = getBox(document.getElementById('txOutBox1').value);
+  const inBox = getBox(inBoxId);
+  if (!inBox || !outBox1) return;
+  if (inAmt > 0 && !document.getElementById('txMixedToggle').checked) {
+    const m = computeTransferMetrics(inBoxId, inAmt, null, 0, null, 0, 'pending');
+    const netUSD = toUSD(m.netToClientInCur, inBox.currency);
+    const suggested = fromUSD(netUSD, outBox1.currency);
+    document.getElementById('txOutAmount1').value = outBox1.currency === 'SYP' ? Math.round(suggested) : Number(suggested.toFixed(2));
+  }
+  recalcTransferPreview();
+}
+
+function calcMixedRemainder() {
+  const inBox = getBox(document.getElementById('txInBox').value);
+  const out1 = getBox(document.getElementById('txOutBox1').value);
+  const out2 = getBox(document.getElementById('txOutBox2').value);
+  if (!inBox || !out1 || !out2) return;
+  const inAmt = parseNum(document.getElementById('txInAmount').value);
+  const out1Amt = parseNum(document.getElementById('txOutAmount1').value);
+  const m = computeTransferMetrics(inBox.id, inAmt, null, 0, null, 0, 'pending');
+  const netUSD = toUSD(m.netToClientInCur, inBox.currency);
+  const remUSD = Math.max(0, netUSD - toUSD(out1Amt, out1.currency));
+  const remIn2 = fromUSD(remUSD, out2.currency);
+  document.getElementById('txOutAmount2').value = out2.currency === 'SYP' ? Math.round(remIn2) : Number(remIn2.toFixed(2));
+  recalcTransferPreview();
+}
+
+function recalcTransferPreview() {
+  const inBoxId = document.getElementById('txInBox').value;
+  const inBox = getBox(inBoxId);
+  const inAmt = parseNum(document.getElementById('txInAmount').value);
+  const status = document.getElementById('txStatus').value;
+  const outBox1Id = document.getElementById('txOutBox1').value;
+  const outAmt1 = parseNum(document.getElementById('txOutAmount1').value);
+  const mixed = document.getElementById('txMixedToggle').checked;
+  const outBox2Id = mixed ? document.getElementById('txOutBox2').value : null;
+  const outAmt2 = mixed ? parseNum(document.getElementById('txOutAmount2').value) : 0;
+
+  const m = computeTransferMetrics(inBoxId, inAmt, outBox1Id, outAmt1, outBox2Id, outAmt2, status);
+  const hint = document.getElementById('txCommissionHint');
+  if (inBox?.partnerRule === 'abduljalil_4') {
+    hint.textContent = `🤝 عمولة عبد الجليل 4%: ${fmtCur(m.partnerComm, 'TRY')} | صافي العميل المقترح (96%): ${fmtCur(m.netToClientInCur, 'TRY')}`;
+  } else if (inBox?.partnerRule === 'sham_me_2_5') {
+    hint.textContent = `💰 عمولتك 2.5%: ${fmtCur(m.myComm, inBox.currency)} | صافي العميل المقترح (97.5%): ${fmtCur(m.netToClientInCur, inBox.currency)}`;
+  } else if (inBox?.partnerRule === 'sham_ab_2_0_5') {
+    hint.textContent = `🤝 أبو بسام 2%: ${fmtCur(m.partnerComm, inBox.currency)} | عمولتك 0.5%: ${fmtCur(m.myComm, inBox.currency)} | صافي العميل (97.5%): ${fmtCur(m.netToClientInCur, inBox.currency)}`;
+  } else {
+    hint.textContent = '';
+  }
+
+  const prev = document.getElementById('txProfitPreview');
+  const pClass = m.profitUSD >= 0 ? 'text-success' : 'text-danger';
+  prev.innerHTML = `
+    <div class="flex-between"><span>قيمة الوارد بالدولار:</span><b class="num">$${fmt(m.inUSD, 2)}</b></div>
+    ${status === 'delivered' ? `<div class="flex-between"><span>إجمالي المسلّم بالدولار:</span><b class="num">$${fmt(m.outUSD, 2)}</b></div>` : ''}
+    <div class="flex-between"><span>صافي ربحك (عمولة + فرق صرف):</span><b class="${pClass} num">$${fmt(m.profitUSD, 2)}</b></div>
+  `;
+}
+
+function applyTransferToBoxes(tx, sign) {
+  // sign = +1 to apply, -1 to reverse
+  const inBox = getBox(tx.inBoxId);
+  if (inBox) inBox.balance += sign * (Number(tx.inAmount) || 0);
+  if (tx.status === 'delivered') {
+    const b1 = getBox(tx.outBox1Id);
+    if (b1 && tx.outAmount1 > 0) b1.balance -= sign * (Number(tx.outAmount1) || 0);
+    const b2 = getBox(tx.outBox2Id);
+    if (b2 && tx.outAmount2 > 0) b2.balance -= sign * (Number(tx.outAmount2) || 0);
+  }
+}
+
+function saveTransfer() {
+  const editId = document.getElementById('txEditId').value;
+  const client = document.getElementById('txClient').value.trim();
+  const phone = toEnDigits(document.getElementById('txPhone').value.trim());
+  const inBoxId = document.getElementById('txInBox').value;
+  const inAmount = parseNum(document.getElementById('txInAmount').value);
+  const status = document.getElementById('txStatus').value;
+  const date = document.getElementById('txDate').value || todayStr();
+  const outBox1Id = status === 'delivered' ? document.getElementById('txOutBox1').value : null;
+  const outAmount1 = status === 'delivered' ? parseNum(document.getElementById('txOutAmount1').value) : 0;
+  const mixed = status === 'delivered' && document.getElementById('txMixedToggle').checked;
+  const outBox2Id = mixed ? document.getElementById('txOutBox2').value : null;
+  const outAmount2 = mixed ? parseNum(document.getElementById('txOutAmount2').value) : 0;
+  const note = document.getElementById('txNote').value.trim();
+
+  if (!client) return showToast('أدخل اسم العميل');
+  if (inAmount <= 0) return showToast('أدخل مبلغ الوارد');
+  if (status === 'delivered' && outAmount1 <= 0 && outAmount2 <= 0) return showToast('أدخل مبلغ التسليم');
+
+  if (phone) state.clients[client] = phone;
+  else if (!state.clients[client]) state.clients[client] = '';
+
+  const m = computeTransferMetrics(inBoxId, inAmount, outBox1Id, outAmount1, outBox2Id, outAmount2, status);
+
+  if (editId) {
+    const idx = state.transfers.findIndex(x => String(x.id) === String(editId));
+    if (idx !== -1) {
+      // Reverse old effect first
+      applyTransferToBoxes(state.transfers[idx], -1);
+      const updated = {
+        ...state.transfers[idx],
+        client, phone, inBoxId, inAmount, status, date,
+        outBox1Id, outAmount1, outBox2Id, outAmount2, note,
+        partner: m.partner, partnerComm: m.partnerComm, partnerCur: m.partnerCur,
+        myComm: m.myComm, profitUSD: m.profitUSD
+      };
+      state.transfers[idx] = updated;
+      applyTransferToBoxes(updated, +1);
+    }
+  } else {
+    const newTx = {
+      id: state.nextTxId++,
+      client, phone, inBoxId, inAmount, status, date, time: nowTimeStr(),
+      outBox1Id, outAmount1, outBox2Id, outAmount2, note,
+      partner: m.partner, partnerComm: m.partnerComm, partnerCur: m.partnerCur,
+      myComm: m.myComm, profitUSD: m.profitUSD
+    };
+    state.transfers.push(newTx);
+    applyTransferToBoxes(newTx, +1);
+  }
+
+  saveState();
+  closeModal('transferModal');
+  renderAll();
+  showToast(editId ? 'تم تعديل الحوالة وتحديث الأرصدة' : 'تم حفظ الحوالة بنجاح');
+}
+
+function deleteTransfer(id) {
+  const idx = state.transfers.findIndex(x => x.id === id);
+  if (idx === -1) return;
+  if (!confirm(`حذف الحوالة #${id} وعكس أرصدتها وعمولاتها؟`)) return;
+  applyTransferToBoxes(state.transfers[idx], -1);
+  state.transfers.splice(idx, 1);
+  saveState();
+  renderAll();
+  showToast('تم حذف الحوالة وعكس الأرصدة');
+}
+
+// Deliver Pending Modal
+function openDeliverModal(id) {
+  const t = state.transfers.find(x => x.id === id);
+  if (!t) return;
+  document.getElementById('delTxId').value = id;
+  populateBoxSelect('delOutBox1', 'cash_usd');
+  populateBoxSelect('delOutBox2', 'cash_syp');
+  document.getElementById('delMixedToggle').checked = false;
+  document.getElementById('delMixedSection').style.display = 'none';
+  document.getElementById('delOutAmount2').value = '';
+  const inBox = getBox(t.inBoxId);
+  document.getElementById('delTxSummary').innerHTML = `
+    <div><b>الحوالة #${t.id}</b> — ${escHtml(t.client)}</div>
+    <div>الوارد: <b class="num">${fmtCur(t.inAmount, inBox?.currency||'USD')}</b> (${escHtml(inBox?.name||'')})</div>
+  `;
+  suggestDeliverOut1();
+  openModal('deliverModal');
+}
+
+function suggestDeliverOut1() {
+  const t = state.transfers.find(x => x.id === Number(document.getElementById('delTxId').value));
+  if (!t) return;
+  const inBox = getBox(t.inBoxId);
+  const out1 = getBox(document.getElementById('delOutBox1').value);
+  if (!inBox || !out1) return;
+  const m = computeTransferMetrics(t.inBoxId, t.inAmount, null, 0, null, 0, 'pending');
+  const sugg = fromUSD(toUSD(m.netToClientInCur, inBox.currency), out1.currency);
+  document.getElementById('delOutAmount1').value = out1.currency === 'SYP' ? Math.round(sugg) : Number(sugg.toFixed(2));
+  updateDeliverPreview();
+}
+
+function calcDeliverRemainder() {
+  const t = state.transfers.find(x => x.id === Number(document.getElementById('delTxId').value));
+  if (!t) return;
+  const inBox = getBox(t.inBoxId);
+  const out1 = getBox(document.getElementById('delOutBox1').value);
+  const out2 = getBox(document.getElementById('delOutBox2').value);
+  const m = computeTransferMetrics(t.inBoxId, t.inAmount, null, 0, null, 0, 'pending');
+  const remUSD = Math.max(0, toUSD(m.netToClientInCur, inBox.currency) - toUSD(parseNum(document.getElementById('delOutAmount1').value), out1.currency));
+  const rem2 = fromUSD(remUSD, out2.currency);
+  document.getElementById('delOutAmount2').value = out2.currency === 'SYP' ? Math.round(rem2) : Number(rem2.toFixed(2));
+  updateDeliverPreview();
+}
+
+function updateDeliverPreview() {
+  const t = state.transfers.find(x => x.id === Number(document.getElementById('delTxId').value));
+  if (!t) return;
+  const outBox1Id = document.getElementById('delOutBox1').value;
+  const outAmt1 = parseNum(document.getElementById('delOutAmount1').value);
+  const mixed = document.getElementById('delMixedToggle').checked;
+  const outBox2Id = mixed ? document.getElementById('delOutBox2').value : null;
+  const outAmt2 = mixed ? parseNum(document.getElementById('delOutAmount2').value) : 0;
+  const m = computeTransferMetrics(t.inBoxId, t.inAmount, outBox1Id, outAmt1, outBox2Id, outAmt2, 'delivered');
+  document.getElementById('delProfitPreview').innerHTML = `
+    <div class="flex-between"><span>صافي ربحك بعد التسليم:</span><b class="${m.profitUSD>=0?'text-success':'text-danger'} num">$${fmt(m.profitUSD,2)}</b></div>
+  `;
+}
+
+function confirmDeliverTransfer() {
+  const id = Number(document.getElementById('delTxId').value);
+  const t = state.transfers.find(x => x.id === id);
+  if (!t) return;
+  const outBox1Id = document.getElementById('delOutBox1').value;
+  const outAmount1 = parseNum(document.getElementById('delOutAmount1').value);
+  const mixed = document.getElementById('delMixedToggle').checked;
+  const outBox2Id = mixed ? document.getElementById('delOutBox2').value : null;
+  const outAmount2 = mixed ? parseNum(document.getElementById('delOutAmount2').value) : 0;
+  if (outAmount1 <= 0 && outAmount2 <= 0) return showToast('أدخل مبلغ التسليم');
+
+  applyTransferToBoxes(t, -1);
+  const m = computeTransferMetrics(t.inBoxId, t.inAmount, outBox1Id, outAmount1, outBox2Id, outAmount2, 'delivered');
+  t.status = 'delivered';
+  t.outBox1Id = outBox1Id; t.outAmount1 = outAmount1;
+  t.outBox2Id = outBox2Id; t.outAmount2 = outAmount2;
+  t.profitUSD = m.profitUSD;
+  applyTransferToBoxes(t, +1);
+
+  saveState();
+  closeModal('deliverModal');
+  renderAll();
+  showToast('تم تسليم الحوالة بنجاح');
+}
+
+function openWA(phone, text) {
+  const clean = toEnDigits(phone || '').replace(/[^0-9]/g, '');
+  const url = clean
+    ? `https://wa.me/${clean}?text=${encodeURIComponent(toEnDigits(text))}`
+    : `https://wa.me/?text=${encodeURIComponent(toEnDigits(text))}`;
+  window.open(url, '_blank');
+}
+
+function shareTransferWA(id) {
+  const t = state.transfers.find(x => x.id === id);
+  if (!t) return;
+  const inBox = getBox(t.inBoxId);
+  const b1 = getBox(t.outBox1Id);
+  const b2 = getBox(t.outBox2Id);
+  let outLine = 'الحالة: معلّقة (بانتظار التسليم)';
+  if (t.status === 'delivered') {
+    outLine = `المسلّم: ${fmtCur(t.outAmount1, b1?.currency||'USD')}`;
+    if (b2 && t.outAmount2 > 0) outLine += ` + ${fmtCur(t.outAmount2, b2.currency)}`;
+  }
+  const msg = `إيصال حوالة #${t.id}\nالعميل: ${t.client}\nالتاريخ: ${t.date}\nالوارد: ${fmtCur(t.inAmount, inBox?.currency||'USD')} (${inBox?.name||''})\n${outLine}\nشكراً لتعاملكم معنا`;
+  openWA(t.phone || state.clients[t.client], msg);
+}
+
+function renderTransfers() {
+  const q = toEnDigits(document.getElementById('txSearch').value.trim().toLowerCase());
+  const st = document.getElementById('txFilterStatus').value;
+  let list = [...state.transfers].reverse();
+  if (st !== 'all') list = list.filter(t => t.status === st);
+  if (q) {
+    list = list.filter(t => {
+      const inBox = getBox(t.inBoxId);
+      const b1 = getBox(t.outBox1Id);
+      const hay = `#${t.id} ${t.client} ${t.phone||''} ${t.inAmount} ${t.outAmount1||''} ${t.outAmount2||''} ${t.note||''} ${inBox?.name||''} ${b1?.name||''}`.toLowerCase();
+      return hay.includes(q);
+    });
+  }
+  const el = document.getElementById('transfersList');
+  if (!list.length) {
+    el.innerHTML = '<div class="empty-state">لا توجد حوالات مطابقة</div>';
+    return;
+  }
+  el.innerHTML = list.map(t => {
+    const inBox = getBox(t.inBoxId);
+    const b1 = getBox(t.outBox1Id);
+    const b2 = getBox(t.outBox2Id);
+    const outStr = t.status === 'delivered'
+      ? `<b class="num">${fmtCur(t.outAmount1, b1?.currency||'USD')}</b> (${escHtml(b1?.name||'')})` +
+        (b2 && t.outAmount2 > 0 ? ` + <b class="num">${fmtCur(t.outAmount2, b2.currency)}</b> (${escHtml(b2.name)})` : '')
+      : '<span class="text-warn">بانتظار التسليم</span>';
+    return `
+      <div class="tx-item">
+        <div class="tx-head">
+          <div class="tx-client"><span class="text-muted num">#${t.id}</span> ${escHtml(t.client)}</div>
+          <span class="pill ${t.status === 'delivered' ? 'pill-done' : 'pill-pending'}">${t.status === 'delivered' ? 'تم التسليم' : 'معلّقة'}</span>
+        </div>
+        <div class="tx-body">
+          <div>📥 الوارد: <b class="num">${fmtCur(t.inAmount, inBox?.currency||'USD')}</b> <span class="text-muted">(${escHtml(inBox?.name||'')})</span></div>
+          <div>📤 التسليم: ${outStr}</div>
+          <div class="flex-between" style="margin-top:4px;">
+            <span class="text-muted num" style="font-size:11.5px;">📅 ${t.date} ${t.time||''}</span>
+            <span class="${t.profitUSD>=0?'text-success':'text-danger'} num" style="font-weight:800;">ربحك: $${fmt(t.profitUSD,2)}</span>
+          </div>
+          ${t.note ? `<div class="text-muted" style="font-size:11.5px;">📝 ${escHtml(t.note)}</div>` : ''}
+        </div>
+        <div class="tx-actions">
+          ${t.status === 'pending' ? `<button class="btn btn-success btn-sm" onclick="openDeliverModal(${t.id})">✅ تسليم</button>` : ''}
+          <button class="btn btn-sm" onclick="openTransferModal(${t.id})">✏️ تعديل</button>
+          <button class="btn btn-wa btn-sm" onclick="shareTransferWA(${t.id})">💬 واتساب</button>
+          <button class="btn btn-sm" onclick="deleteTransfer(${t.id})">🗑️ حذف</button>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+// ================= PARTNERS =================
+function renderPartners() {
+  const b = getPartnerBalances();
+  document.getElementById('ajBalBadge').textContent = fmtCur(b.ajBalanceTRY, 'TRY');
+  document.getElementById('abBalUSD').textContent = fmtCur(b.abBalanceUSD, 'USD');
+  document.getElementById('abBalSYP').textContent = fmtCur(b.abBalanceSYP, 'SYP');
+
+  // Abdul Jalil Ledger
+  const ajRows = [];
+  if (state.partners.abduljalil.openingTRY) {
+    ajRows.push({ date: '-', desc: 'رصيد افتتاحي منقول', amt: fmtCur(state.partners.abduljalil.openingTRY, 'TRY'), cls: 'text-primary' });
+  }
+  state.transfers.filter(t => t.partner === 'abduljalil').forEach(t => {
+    ajRows.push({ date: t.date, desc: `عمولة 4% حوالة #${t.id} (${t.client})`, amt: '+' + fmtCur(t.partnerComm, 'TRY'), cls: 'text-success' });
+  });
+  (state.partners.abduljalil.payments || []).forEach(p => {
+    ajRows.push({ date: p.date, desc: `تسديد دفعة (${p.note || ''})`, amt: '-' + fmtCur(p.amount, 'TRY'), cls: 'text-danger', delId: p.id, partner: 'abduljalil' });
+  });
+  document.getElementById('ajLedger').innerHTML = renderPartnerRows(ajRows);
+
+  // Abu Bassam Ledger
+  const abRows = [];
+  if (state.partners.abubassam.openingUSD) abRows.push({ date: '-', desc: 'رصيد افتتاحي (USD)', amt: fmtCur(state.partners.abubassam.openingUSD, 'USD'), cls: 'text-primary' });
+  if (state.partners.abubassam.openingSYP) abRows.push({ date: '-', desc: 'رصيد افتتاحي (SYP)', amt: fmtCur(state.partners.abubassam.openingSYP, 'SYP'), cls: 'text-primary' });
+  state.transfers.filter(t => t.partner === 'abubassam').forEach(t => {
+    abRows.push({ date: t.date, desc: `عمولة 2% حوالة #${t.id} (${t.client})`, amt: '+' + fmtCur(t.partnerComm, t.partnerCur), cls: 'text-success' });
+  });
+  (state.partners.abubassam.payments || []).forEach(p => {
+    abRows.push({ date: p.date, desc: `تسديد دفعة (${p.note || ''})`, amt: '-' + fmtCur(p.amount, p.currency), cls: 'text-danger', delId: p.id, partner: 'abubassam' });
+  });
+  document.getElementById('abLedger').innerHTML = renderPartnerRows(abRows);
+}
+
+function renderPartnerRows(rows) {
+  if (!rows.length) return '<div class="empty-state" style="padding:14px;">لا توجد حركات بعد</div>';
+  return [...rows].reverse().slice(0, 25).map(r => `
+    <div class="flex-between" style="padding:6px 0;border-bottom:1px solid var(--border);font-size:12px;">
+      <div>
+        <div>${escHtml(r.desc)}</div>
+        <div class="text-muted num" style="font-size:10.5px;">${r.date}</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <b class="${r.cls} num">${r.amt}</b>
+        ${r.delId ? `<button class="btn btn-sm" style="padding:2px 6px;" onclick="deletePartnerPay('${r.partner}','${r.delId}')">🗑️</button>` : ''}
+      </div>
+    </div>
+  `).join('');
+}
+
+function openPartnerPayModal(partner, cur) {
+  document.getElementById('ppPartner').value = partner;
+  document.getElementById('ppCurrency').value = cur;
+  document.getElementById('ppTitle').textContent = `💸 تسديد دفعة (${partner === 'abduljalil' ? 'عبد الجليل' : 'أبو بسام'} - ${cur})`;
+  document.getElementById('ppAmount').value = '';
+  document.getElementById('ppNote').value = '';
+  const sel = document.getElementById('ppBox');
+  const matching = state.boxes.filter(b => b.currency === cur);
+  sel.innerHTML = (matching.length ? matching : state.boxes).map(b => `<option value="${b.id}">${escHtml(b.name)} (${b.currency})</option>`).join('');
+  openModal('partnerPayModal');
+}
+
+function savePartnerPay() {
+  const partner = document.getElementById('ppPartner').value;
+  const currency = document.getElementById('ppCurrency').value;
+  const amount = parseNum(document.getElementById('ppAmount').value);
+  const boxId = document.getElementById('ppBox').value;
+  const note = document.getElementById('ppNote').value.trim();
+  if (amount <= 0) return showToast('أدخل مبلغ التسديد');
+  const b = getBox(boxId);
+  if (b) b.balance -= amount;
+  state.partners[partner].payments.push({
+    id: 'pp_' + Date.now(), amount, currency, boxId, note, date: todayStr()
+  });
+  saveState();
+  closeModal('partnerPayModal');
+  renderAll();
+  showToast('تم تسجيل الدفعة وخصمها من الصندوق');
+}
+
+function deletePartnerPay(partner, id) {
+  const arr = state.partners[partner].payments;
+  const idx = arr.findIndex(p => p.id === id);
+  if (idx === -1) return;
+  if (!confirm('حذف هذه الدفعة وإرجاع المبلغ للصندوق؟')) return;
+  const p = arr[idx];
+  const b = getBox(p.boxId);
+  if (b) b.balance += Number(p.amount) || 0;
+  arr.splice(idx, 1);
+  saveState();
+  renderAll();
+  showToast('تم إلغاء الدفعة وإرجاع الرصيد');
+}
+
+function sharePartnerWA(partner) {
+  const b = getPartnerBalances();
+  if (partner === 'abduljalil') {
+    openWA('', `كشف حساب الشريك: عبد الجليل\nالتاريخ: ${todayStr()}\nالرصيد المستحق لك: ${fmtCur(b.ajBalanceTRY, 'TRY')}`);
+  } else {
+    openWA('', `كشف حساب الشريك: أبو بسام\nالتاريخ: ${todayStr()}\nالرصيد بالدولار: ${fmtCur(b.abBalanceUSD, 'USD')}\nالرصيد بالسوري: ${fmtCur(b.abBalanceSYP, 'SYP')}`);
+  }
+}
+
+function exportPartnerPDF(partner) {
+  const b = getPartnerBalances();
+  const title = partner === 'abduljalil' ? 'كشف حساب الشريك عبد الجليل' : 'كشف حساب الشريك أبو بسام';
+  const summary = partner === 'abduljalil'
+    ? `<p><b>الرصيد المستحق:</b> ${fmtCur(b.ajBalanceTRY, 'TRY')}</p>`
+    : `<p><b>الرصيد بالدولار:</b> ${fmtCur(b.abBalanceUSD, 'USD')} | <b>الرصيد بالسوري:</b> ${fmtCur(b.abBalanceSYP, 'SYP')}</p>`;
+  const txs = state.transfers.filter(t => t.partner === partner);
+  const pays = state.partners[partner].payments || [];
+  let rows = txs.map(t => `<tr><td>${t.date}</td><td>عمولة حوالة #${t.id} (${escHtml(t.client)})</td><td>+${fmtCur(t.partnerComm, t.partnerCur)}</td></tr>`).join('');
+  rows += pays.map(p => `<tr><td>${p.date}</td><td>تسديد دفعة (${escHtml(p.note||'')})</td><td>-${fmtCur(p.amount, p.currency)}</td></tr>`).join('');
+  generatePDF(title, `<h2>${title}</h2><p>التاريخ: ${todayStr()}</p>${summary}<table><thead><tr><th>التاريخ</th><th>البيان</th><th>المبلغ</th></tr></thead><tbody>${rows || '<tr><td colspan="3">لا توجد حركات</td></tr>'}</tbody></table>`);
+}
+
+// ================= DEBTS =================
+function renderDebtsBadge() {
+  const count = state.debts.filter(d => !d.settled).length;
+  const b = document.getElementById('debtsBadge');
+  b.textContent = String(count);
+  b.style.display = count > 0 ? 'inline-flex' : 'none';
+}
+
+function openDebtsModal() {
+  renderDebtsList();
+  openModal('debtsModal');
+}
+
+function addDebt() {
+  const name = document.getElementById('debtName').value.trim();
+  const phone = toEnDigits(document.getElementById('debtPhone').value.trim());
+  const type = document.getElementById('debtType').value;
+  const amount = parseNum(document.getElementById('debtAmount').value);
+  const currency = document.getElementById('debtCur').value;
+  const note = document.getElementById('debtNote').value.trim();
+  if (!name || amount <= 0) return showToast('أدخل الاسم والمبلغ');
+  if (phone) state.clients[name] = phone;
+  state.debts.push({ id: 'd_' + Date.now(), name, phone, type, amount, currency, note, date: todayStr(), settled: false });
+  document.getElementById('debtName').value = '';
+  document.getElementById('debtPhone').value = '';
+  document.getElementById('debtAmount').value = '';
+  document.getElementById('debtNote').value = '';
+  saveState();
+  renderAll();
+  renderDebtsList();
+  showToast('تم تسجيل الذمة');
+}
+
+function toggleDebtSettled(id) {
+  const d = state.debts.find(x => x.id === id);
+  if (!d) return;
+  d.settled = !d.settled;
+  saveState();
+  renderAll();
+  renderDebtsList();
+}
+
+function deleteDebt(id) {
+  if (!confirm('حذف هذه الذمة؟')) return;
+  state.debts = state.debts.filter(x => x.id !== id);
+  saveState();
+  renderAll();
+  renderDebtsList();
+}
+
+function renderDebtsList() {
+  const el = document.getElementById('debtsList');
+  if (!state.debts.length) {
+    el.innerHTML = '<div class="empty-state">لا توجد ذمم مسجّلة</div>';
+    return;
+  }
+  el.innerHTML = [...state.debts].reverse().map(d => `
+    <div class="tx-item" style="opacity:${d.settled ? '0.55' : '1'}">
+      <div class="flex-between">
+        <b>${escHtml(d.name)}</b>
+        <span class="pill ${d.type === 'for_me' ? 'pill-done' : 'pill-pending'}">${d.type === 'for_me' ? 'لنا بذمته' : 'له بذمتنا'}</span>
+      </div>
+      <div class="flex-between" style="margin-top:4px;">
+        <b class="num">${fmtCur(d.amount, d.currency)}</b>
+        <span class="text-muted num" style="font-size:11px;">${d.date}</span>
+      </div>
+      ${d.note ? `<div class="text-muted" style="font-size:11.5px;">${escHtml(d.note)}</div>` : ''}
+      <div class="tx-actions">
+        <button class="btn btn-sm ${d.settled ? '' : 'btn-success'}" onclick="toggleDebtSettled('${d.id}')">${d.settled ? '↩️ إعادة فتح' : '✅ تسديد'}</button>
+        <button class="btn btn-wa btn-sm" onclick="openWA('${escHtml(d.phone || state.clients[d.name] || '')}','تذكير بالذمة: ${fmtCur(d.amount, d.currency)} (${d.type==='for_me'?'لنا':'لكم'}) - ${d.date}')">💬 واتساب</button>
+        <button class="btn btn-sm" onclick="deleteDebt('${d.id}')">🗑️</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ================= QUICK PRICING CALCULATOR =================
+let lastCalcData = null;
+
+function openCalcModal() {
+  populateBoxSelect('calcInBox', 'tr_bank');
+  populateBoxSelect('calcOutBox', 'cash_usd');
+  document.getElementById('calcInAmount').value = '';
+  document.getElementById('calcCustomRate').value = '';
+  runQuickCalc();
+  openModal('calcModal');
+}
+
+function runQuickCalc() {
+  const inBox = getBox(document.getElementById('calcInBox').value);
+  const outBox = getBox(document.getElementById('calcOutBox').value);
+  const inAmt = parseNum(document.getElementById('calcInAmount').value);
+  const customRate = parseNum(document.getElementById('calcCustomRate').value);
+  const res = document.getElementById('calcResult');
+  if (!inBox || !outBox || inAmt <= 0) {
+    res.innerHTML = '<span class="text-muted">أدخل مبلغ الوارد لعرض التسعيرة والربح فوراً</span>';
+    lastCalcData = null;
+    return;
+  }
+  const m = computeTransferMetrics(inBox.id, inAmt, null, 0, null, 0, 'pending');
+  let outAmt = 0;
+  if (customRate > 0 && inBox.currency !== outBox.currency) {
+    outAmt = convertByHumanRate(m.netToClientInCur, inBox.currency, outBox.currency, customRate);
+  } else {
+    outAmt = fromUSD(toUSD(m.netToClientInCur, inBox.currency), outBox.currency);
+  }
+  outAmt = outBox.currency === 'SYP' ? Math.round(outAmt) : Number(outAmt.toFixed(2));
+  const finalM = computeTransferMetrics(inBox.id, inAmt, outBox.id, outAmt, null, 0, 'delivered');
+
+  lastCalcData = { inBoxId: inBox.id, inAmount: inAmt, outBox1Id: outBox.id, outAmount1: outAmt, inCur: inBox.currency, outCur: outBox.currency, inName: inBox.name, outName: outBox.name };
+  res.innerHTML = `
+    <div>📥 الوارد: <b class="num">${fmtCur(inAmt, inBox.currency)}</b> (${escHtml(inBox.name)})</div>
+    <div>📤 الصافي للعميل: <b class="text-primary num" style="font-size:16px;">${fmtCur(outAmt, outBox.currency)}</b> (${escHtml(outBox.name)})</div>
+    ${finalM.partnerComm > 0 ? `<div>🤝 حصة الشريك: <b class="num">${fmtCur(finalM.partnerComm, finalM.partnerCur)}</b></div>` : ''}
+    <div>💰 صافي ربحك المتوقع: <b class="${finalM.profitUSD>=0?'text-success':'text-danger'} num">$${fmt(finalM.profitUSD, 2)}</b></div>
+  `;
+}
+
+function copyCalcQuote() {
+  if (!lastCalcData) return showToast('أدخل مبلغاً أولاً');
+  const txt = `تسعيرة حوالة:\nالوارد: ${fmtCur(lastCalcData.inAmount, lastCalcData.inCur)}\nالصافي للتسليم: ${fmtCur(lastCalcData.outAmount1, lastCalcData.outCur)}`;
+  navigator.clipboard?.writeText(txt).then(() => showToast('تم نسخ التسعيرة للواتساب')).catch(() => showToast(txt));
+}
+
+function promoteCalcToTransfer() {
+  if (!lastCalcData) return showToast('أدخل مبلغاً أولاً');
+  closeModal('calcModal');
+  openTransferModal('', lastCalcData);
+}
+
+// ================= MY ACCOUNTS QUICK COPY =================
+function openAccountsModal() {
+  renderAccountsList();
+  openModal('accountsModal');
+}
+
+function renderAccountsList() {
+  const el = document.getElementById('accountsList');
+  if (!state.accounts.length) {
+    el.innerHTML = '<div class="empty-state">لا توجد حسابات محفوظة</div>';
+    return;
+  }
+  el.innerHTML = state.accounts.map(a => `
+    <div class="tx-item" style="margin-bottom:8px;">
+      <div class="flex-between">
+        <b>${escHtml(a.title)}</b>
+        <div class="flex-gap">
+          <button class="btn btn-primary btn-sm" onclick="copyText('${escHtml(a.value).replace(/'/g,"\\'")}')">📋 نسخ</button>
+          <button class="btn btn-sm" onclick="deleteAccount('${a.id}')">🗑️</button>
+        </div>
+      </div>
+      <div class="text-muted num" style="font-size:12px;margin-top:4px;word-break:break-all;">${escHtml(a.value)}</div>
+    </div>
+  `).join('');
+}
+
+function copyText(txt) {
+  navigator.clipboard?.writeText(txt).then(() => showToast('تم النسخ بنجاح')).catch(() => showToast('تعذر النسخ التلقائي'));
+}
+
+function addAccount() {
+  const title = document.getElementById('accTitle').value.trim();
+  const value = document.getElementById('accValue').value.trim();
+  if (!title || !value) return showToast('أدخل اسم ورقم الحساب');
+  state.accounts.push({ id: 'acc_' + Date.now(), title, value });
+  document.getElementById('accTitle').value = '';
+  document.getElementById('accValue').value = '';
+  saveState();
+  renderAccountsList();
+  showToast('تم حفظ الحساب');
+}
+
+function deleteAccount(id) {
+  state.accounts = state.accounts.filter(a => a.id !== id);
+  saveState();
+  renderAccountsList();
+}
+
+// ================= AUDIT & RECONCILIATION =================
+function openAuditModal() {
+  const el = document.getElementById('auditList');
+  el.innerHTML = state.boxes.map(b => `
+    <div class="tx-item" style="margin-bottom:8px;">
+      <div class="flex-between" style="margin-bottom:6px;">
+        <b>${escHtml(b.name)}</b>
+        <span class="text-muted num">النظام: <b>${fmtCur(b.balance, b.currency)}</b></span>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center;">
+        <input type="text" inputmode="decimal" class="form-control" id="aud_${b.id}" placeholder="الرصيد الفعلي" oninput="checkAuditDiff('${b.id}')" />
+        <button class="btn btn-sm btn-primary" onclick="adjustAuditBox('${b.id}')">تسوية</button>
+      </div>
+      <div id="aud_res_${b.id}" style="font-size:12px;margin-top:5px;font-weight:700;"></div>
+    </div>
+  `).join('');
+  openModal('auditModal');
+}
+
+function checkAuditDiff(boxId) {
+  const b = getBox(boxId);
+  const valStr = document.getElementById('aud_' + boxId).value.trim();
+  const res = document.getElementById('aud_res_' + boxId);
+  if (!valStr) { res.innerHTML = ''; return; }
+  const actual = parseNum(valStr);
+  const diff = actual - b.balance;
+  if (Math.abs(diff) < 0.01) {
+    res.innerHTML = '<span class="text-success">✅ مطابق 100%</span>';
+  } else if (diff > 0) {
+    res.innerHTML = `<span class="text-primary">📈 زيادة: +${fmtCur(diff, b.currency)}</span>`;
+  } else {
+    res.innerHTML = `<span class="text-danger">📉 عجز: ${fmtCur(diff, b.currency)}</span>`;
+  }
+}
+
+function adjustAuditBox(boxId) {
+  const b = getBox(boxId);
+  const valStr = document.getElementById('aud_' + boxId).value.trim();
+  if (!valStr) return showToast('أدخل الرصيد الفعلي أولاً');
+  const actual = parseNum(valStr);
+  const diff = actual - b.balance;
+  if (Math.abs(diff) < 0.01) return showToast('الصندوق مطابق بالفعل');
+  if (!confirm(`تسوية رصيد "${b.name}" بفرق ${fmtCur(diff, b.currency)}؟`)) return;
+  b.balance = actual;
+  state.fundMoves.push({
+    id: 'fm_' + Date.now(),
+    type: diff > 0 ? 'deposit' : 'expense',
+    fromBoxId: boxId,
+    amount: Math.abs(diff),
+    note: 'تسوية جرد ومطابقة',
+    date: todayStr(), time: nowTimeStr()
+  });
+  saveState();
+  renderAll();
+  openAuditModal();
+  showToast('تمت التسوية بنجاح');
+}
+
+// ================= REPORTS & PDF / CSV EXPORT =================
+function initReportDates() {
+  const today = todayStr();
+  if (!document.getElementById('repFrom').value) document.getElementById('repFrom').value = today.slice(0, 8) + '01';
+  if (!document.getElementById('repTo').value) document.getElementById('repTo').value = today;
+  document.getElementById('repTodayDate').textContent = today;
+}
+
+function calcReportRange(fromDate, toDate) {
+  const txs = state.transfers.filter(t => t.date >= fromDate && t.date <= toDate);
+  const exps = state.fundMoves.filter(m => m.type === 'expense' && m.date >= fromDate && m.date <= toDate);
+  let grossProfit = 0, totalExpUSD = 0, totalInUSD = 0;
+  txs.forEach(t => {
+    grossProfit += Number(t.profitUSD) || 0;
+    const b = getBox(t.inBoxId);
+    totalInUSD += toUSD(t.inAmount, b ? b.currency : 'USD');
+  });
+  exps.forEach(m => {
+    const b = getBox(m.fromBoxId);
+    totalExpUSD += toUSD(m.amount, b ? b.currency : 'USD');
+  });
+  return { txs, exps, grossProfit, totalExpUSD, netNet: grossProfit - totalExpUSD, totalInUSD };
+}
+
+function renderReports() {
+  initReportDates();
+  const today = todayStr();
+  const d = calcReportRange(today, today);
+  document.getElementById('dailyReportBox').innerHTML = `
+    <div class="grid-3">
+      <div class="stat-box"><div class="stat-label">حوالات اليوم</div><div class="stat-val num">${d.txs.length}</div></div>
+      <div class="stat-box"><div class="stat-label">إجمالي الأرباح</div><div class="stat-val text-success num">$${fmt(d.grossProfit,2)}</div></div>
+      <div class="stat-box"><div class="stat-label">صافي الصافي</div><div class="stat-val text-primary num">$${fmt(d.netNet,2)}</div></div>
+    </div>
+  `;
+  renderPeriodReport();
+  renderClientStatement();
+}
+
+function renderPeriodReport() {
+  const from = document.getElementById('repFrom').value || todayStr();
+  const to = document.getElementById('repTo').value || todayStr();
+  const r = calcReportRange(from, to);
+  document.getElementById('periodReportBox').innerHTML = `
+    <div class="grid-2" style="margin-bottom:8px;">
+      <div class="stat-box"><div class="stat-label">عدد الحوالات</div><div class="stat-val num">${r.txs.length}</div></div>
+      <div class="stat-box"><div class="stat-label">حجم الوارد (USD)</div><div class="stat-val num">$${fmt(r.totalInUSD,2)}</div></div>
+      <div class="stat-box"><div class="stat-label">إجمالي الأرباح</div><div class="stat-val text-success num">$${fmt(r.grossProfit,2)}</div></div>
+      <div class="stat-box"><div class="stat-label">المصاريف (USD)</div><div class="stat-val text-danger num">$${fmt(r.totalExpUSD,2)}</div></div>
+    </div>
+    <div class="stat-box" style="background:var(--primary-soft);border-color:var(--primary);">
+      <div class="stat-label">صافي الصافي (الأرباح - المصاريف)</div>
+      <div class="stat-val text-primary num" style="font-size:20px;">$${fmt(r.netNet, 2)}</div>
+    </div>
+  `;
+}
+
+function renderClientStatement() {
+  const name = document.getElementById('repClientInput').value.trim();
+  const box = document.getElementById('clientStatementBox');
+  if (!name) { box.innerHTML = '<div class="text-muted" style="font-size:12px;">اختر عميلاً لعرض كشف حسابه</div>'; return; }
+  const txs = state.transfers.filter(t => t.client === name);
+  const debts = state.debts.filter(d => d.name === name && !d.settled);
+  if (!txs.length && !debts.length) { box.innerHTML = '<div class="empty-state">لا توجد حركات لهذا العميل</div>'; return; }
+  let rows = txs.map(t => {
+    const ib = getBox(t.inBoxId);
+    const b1 = getBox(t.outBox1Id);
+    return `<tr><td class="num">${t.date}</td><td class="num">#${t.id}</td><td class="num">${fmtCur(t.inAmount, ib?.currency||'USD')}</td><td class="num">${t.status==='delivered'?fmtCur(t.outAmount1, b1?.currency||'USD'):'معلّقة'}</td></tr>`;
+  }).join('');
+  box.innerHTML = `
+    <div style="font-size:12px;margin-bottom:6px;">عدد الحوالات: <b class="num">${txs.length}</b> | ذمم مفتوحة: <b class="num">${debts.length}</b></div>
+    <table class="rep-table"><thead><tr><th>التاريخ</th><th>الرقم</th><th>الوارد</th><th>المسلّم</th></tr></thead><tbody>${rows}</tbody></table>
+  `;
+}
+
+function shareDailyWA() {
+  const today = todayStr();
+  const d = calcReportRange(today, today);
+  let boxesTxt = state.boxes.map(b => `- ${b.name}: ${fmtCur(b.balance, b.currency)}`).join('\n');
+  const msg = `تقرير إغلاق اليوم (${today})\nعدد الحوالات: ${d.txs.length}\nإجمالي الأرباح: $${fmt(d.grossProfit,2)}\nالمصاريف: $${fmt(d.totalExpUSD,2)}\nصافي الصافي: $${fmt(d.netNet,2)}\n\nأرصدة الصناديق:\n${boxesTxt}`;
+  openWA('', msg);
+}
+
+function shareClientWA() {
+  const name = document.getElementById('repClientInput').value.trim();
+  if (!name) return showToast('اختر اسم العميل أولاً');
+  const txs = state.transfers.filter(t => t.client === name);
+  let lines = txs.map(t => `#${t.id} (${t.date}): وارد ${fmtCur(t.inAmount, getBox(t.inBoxId)?.currency||'USD')}`).join('\n');
+  openWA(state.clients[name] || '', `كشف حساب العميل: ${name}\nالتاريخ: ${todayStr()}\n${lines || 'لا توجد حوالات'}`);
+}
+
+function generatePDF(filename, innerHtml) {
+  const fullHtml = `
+    <div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;padding:18px;color:#0f172a;background:#fff;font-size:13px;">
+      <style>
+        table { width:100%; border-collapse:collapse; margin-top:12px; font-size:12px; }
+        th, td { border:1px solid #cbd5e1; padding:6px 8px; text-align:right; }
+        th { background:#f1f5f9; }
+        h2 { color:#0d9488; margin:0 0 8px; }
+      </style>
+      ${toEnDigits(innerHtml)}
+    </div>`;
+
+  if (typeof html2pdf !== 'undefined') {
+    const el = document.createElement('div');
+    el.innerHTML = fullHtml;
+    html2pdf().set({
+      margin: 10,
+      filename: `${filename}_${todayStr()}.pdf`,
+      image: { type: 'jpeg', quality: 0.98 },
+      html2canvas: { scale: 2 },
+      jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+    }).from(el).save().then(() => showToast('تم تحميل ملف PDF'));
+  } else {
+    // Offline fallback: downloadable printable HTML file
+    const blob = new Blob([`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>${filename}</title></head><body>${fullHtml}<script>window.print();<\/script></body></html>`], { type: 'text/html;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `${filename}_${todayStr()}.html`;
+    a.click();
+    showToast('تم تحميل ملف التقرير (وضع عدم الاتصال)');
+  }
+}
+
+function exportDailyPDF() {
+  const today = todayStr();
+  const d = calcReportRange(today, today);
+  const rows = d.txs.map(t => `<tr><td>#${t.id}</td><td>${escHtml(t.client)}</td><td>${fmtCur(t.inAmount, getBox(t.inBoxId)?.currency||'USD')}</td><td>$${fmt(t.profitUSD,2)}</td></tr>`).join('');
+  generatePDF('تقرير_اغلاق_اليوم', `<h2>تقرير إغلاق اليوم - ${today}</h2><p>عدد الحوالات: ${d.txs.length} | الأرباح: $${fmt(d.grossProfit,2)} | المصاريف: $${fmt(d.totalExpUSD,2)} | صافي الصافي: <b>$${fmt(d.netNet,2)}</b></p><table><thead><tr><th>الرقم</th><th>العميل</th><th>الوارد</th><th>الربح</th></tr></thead><tbody>${rows || '<tr><td colspan="4">لا توجد حوالات اليوم</td></tr>'}</tbody></table>`);
+}
+
+function exportPeriodPDF() {
+  const from = document.getElementById('repFrom').value;
+  const to = document.getElementById('repTo').value;
+  const r = calcReportRange(from, to);
+  const rows = r.txs.map(t => `<tr><td>${t.date}</td><td>#${t.id}</td><td>${escHtml(t.client)}</td><td>${fmtCur(t.inAmount, getBox(t.inBoxId)?.currency||'USD')}</td><td>$${fmt(t.profitUSD,2)}</td></tr>`).join('');
+  generatePDF('التقرير_الدوري', `<h2>التقرير الدوري (${from} إلى ${to})</h2><p>الحوالات: ${r.txs.length} | الأرباح: $${fmt(r.grossProfit,2)} | المصاريف: $${fmt(r.totalExpUSD,2)} | صافي الصافي: <b>$${fmt(r.netNet,2)}</b></p><table><thead><tr><th>التاريخ</th><th>الرقم</th><th>العميل</th><th>الوارد</th><th>الربح</th></tr></thead><tbody>${rows || '<tr><td colspan="5">لا توجد حوالات</td></tr>'}</tbody></table>`);
+}
+
+function exportClientPDF() {
+  const name = document.getElementById('repClientInput').value.trim();
+  if (!name) return showToast('اختر اسم العميل أولاً');
+  const txs = state.transfers.filter(t => t.client === name);
+  const rows = txs.map(t => `<tr><td>${t.date}</td><td>#${t.id}</td><td>${fmtCur(t.inAmount, getBox(t.inBoxId)?.currency||'USD')}</td><td>${t.status==='delivered'?fmtCur(t.outAmount1, getBox(t.outBox1Id)?.currency||'USD'):'معلّقة'}</td></tr>`).join('');
+  generatePDF('كشف_عميل_' + name, `<h2>كشف حساب العميل: ${escHtml(name)}</h2><p>التاريخ: ${todayStr()}</p><table><thead><tr><th>التاريخ</th><th>الرقم</th><th>الوارد</th><th>المسلّم</th></tr></thead><tbody>${rows || '<tr><td colspan="4">لا توجد حوالات</td></tr>'}</tbody></table>`);
+}
+
+function exportPeriodCSV() {
+  const from = document.getElementById('repFrom').value;
+  const to = document.getElementById('repTo').value;
+  const r = calcReportRange(from, to);
+  let csv = '\uFEFFالرقم,التاريخ,العميل,صندوق الوارد,مبلغ الوارد,العملة,الحالة,الربح USD,ملاحظة\n';
+  r.txs.forEach(t => {
+    const ib = getBox(t.inBoxId);
+    csv += `${t.id},${t.date},"${(t.client||'').replace(/"/g,'""')}","${ib?.name||''}",${t.inAmount},${ib?.currency||''},${t.status==='delivered'?'تم التسليم':'معلقة'},${Number(t.profitUSD).toFixed(2)},"${(t.note||'').replace(/"/g,'""')}"\n`;
+  });
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `hawalat_${from}_to_${to}.csv`;
+  a.click();
+  showToast('تم تصدير ملف Excel (CSV)');
+}
+
+// ================= SETTINGS & BACKUP =================
+function openSettingsModal() {
+  const info = state.lastBackupAt
+    ? `آخر نسخة احتياطية: ${new Date(state.lastBackupAt).toISOString().slice(0,10)}`
+    : 'لم يتم أخذ أي نسخة احتياطية بعد';
+  document.getElementById('lastBackupInfo').textContent = info;
+  openModal('settingsModal');
+}
+
+function exportBackupJSON() {
+  state.lastBackupAt = Date.now();
+  saveState();
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `hawalat_backup_${todayStr()}.json`;
+  a.click();
+  renderHome();
+  showToast('تم تنزيل النسخة الاحتياطية بنجاح');
+}
+
+function importBackupJSON(ev) {
+  const file = ev.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      const parsed = JSON.parse(e.target.result);
+      if (!parsed.boxes || !Array.isArray(parsed.boxes)) throw new Error('invalid');
+      state = Object.assign(createDefaultState(), parsed);
+      saveState();
+      closeModal('settingsModal');
+      renderAll();
+      showToast('تمت استعادة النسخة الاحتياطية بنجاح');
+    } catch (_) {
+      showToast('ملف النسخة الاحتياطية غير صالح');
+    }
+  };
+  reader.readAsText(file);
+  ev.target.value = '';
+}
+
+function resetAllData() {
+  if (!confirm('تحذير: سيتم مسح كافة الحوالات والأرصدة والبيانات نهائياً! هل أنت متأكد؟')) return;
+  state = createDefaultState();
+  saveState();
+  closeModal('settingsModal');
+  renderAll();
+  showToast('تم تصفير كافة البيانات');
+}
+
+// ================= DATALIST & MASTER RENDER =================
+function renderClientsDatalist() {
+  const names = new Set(Object.keys(state.clients));
+  state.transfers.forEach(t => { if (t.client) names.add(t.client); });
+  state.debts.forEach(d => { if (d.name) names.add(d.name); });
+  document.getElementById('clientsDatalist').innerHTML = [...names].sort().map(n => `<option value="${escHtml(n)}"></option>`).join('');
+}
+
+function renderAll() {
+  applyTheme();
+  renderHeaderRates();
+  renderDebtsBadge();
+  renderClientsDatalist();
+  renderHome();
+  renderTransfers();
+  renderBoxesTab();
+  renderPartners();
+  renderReports();
+}
+
+// ================= PWA SERVICE WORKER REGISTRATION =================
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
+
+// Boot
+renderAll();
+</script>
+</body>
+</html>
