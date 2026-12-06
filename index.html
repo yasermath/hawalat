@@ -3880,7 +3880,77 @@ function renderProfitCharts() {
   }
 }
 
+// ================= ANDROID BACK BUTTON & HISTORY GUARD =================
+let _lastBackTime = 0;
+
+function armBackGuard() {
+  try {
+    if (!window.history.state || window.history.state.hawalatSentinel !== 'guard') {
+      window.history.pushState({ hawalatSentinel: 'guard' }, '');
+    }
+  } catch (_) {}
+}
+
+function initBackNavigation() {
+  try {
+    window.history.replaceState({ hawalatSentinel: 'exit' }, '');
+    window.history.pushState({ hawalatSentinel: 'guard' }, '');
+  } catch (_) {}
+  window.addEventListener('pointerdown', armBackGuard, { once: true });
+}
+
+window.addEventListener('popstate', () => {
+  // 1. PIN Overlay check (prevent bypassing unlock via Back button)
+  const pinOv = document.getElementById('pinOverlay');
+  if (pinOv && pinOv.classList.contains('open')) {
+    if (_pinMode === 'setup') {
+      pinOv.classList.remove('open');
+      _pinBuffer = '';
+      _pinTempFirst = '';
+    }
+    armBackGuard();
+    return;
+  }
+
+  // 2. Close topmost open modal if any
+  const openModals = [...document.querySelectorAll('.modal-backdrop.open')];
+  if (openModals.length > 0) {
+    const topModal = openModals[openModals.length - 1];
+    topModal.classList.remove('open');
+    armBackGuard();
+    return;
+  }
+
+  // 3. Close Capital Details drawer on Home if open
+  const capDet = document.getElementById('capitalDetails');
+  if (capDet && capDet.classList.contains('open')) {
+    capDet.classList.remove('open');
+    armBackGuard();
+    return;
+  }
+
+  // 4. If not on Home tab, navigate back to Home tab
+  const activeTabBtn = document.querySelector('.nav-btn.active');
+  const activeTab = activeTabBtn ? activeTabBtn.dataset.tab : 'home';
+  if (activeTab && activeTab !== 'home') {
+    switchTab('home');
+    armBackGuard();
+    return;
+  }
+
+  // 5. On Home tab: require double Back press within 2.2s to exit
+  const now = Date.now();
+  if (now - _lastBackTime < 2200) {
+    try { window.history.back(); } catch (_) {}
+    return;
+  }
+  _lastBackTime = now;
+  showToast('اضغط رجوع مرة أخرى للخروج من البرنامج');
+  armBackGuard();
+});
+
 // Boot
+initBackNavigation();
 renderAll();
 if (state.pinCode && state.pinCode.length === 4) {
   lockAppNow();
