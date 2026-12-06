@@ -319,25 +319,198 @@
     .flex-gap { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
     .empty-state { text-align: center; padding: 28px 12px; color: var(--muted); font-size: 13px; }
 
+
+    /* Privacy Mode */
+    body.privacy-mode .sensitive {
+      filter: blur(7px);
+      user-select: none;
+      pointer-events: none;
+      transition: filter 0.2s;
+    }
+
+    /* PIN Lock Screen */
+    #pinOverlay {
+      position: fixed; inset: 0; z-index: 9999;
+      background: var(--bg);
+      display: none; flex-direction: column; align-items: center; justify-content: center;
+      padding: 24px;
+    }
+    #pinOverlay.open { display: flex; }
+    .pin-card {
+      width: 100%; max-width: 320px; text-align: center;
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 20px; padding: 22px 18px; box-shadow: var(--shadow);
+    }
+    .pin-dots {
+      display: flex; justify-content: center; gap: 14px; margin: 16px 0 20px;
+    }
+    .pin-dot {
+      width: 15px; height: 15px; border-radius: 50%;
+      border: 2px solid var(--primary); background: transparent;
+      transition: background 0.15s, transform 0.15s;
+    }
+    .pin-dot.filled { background: var(--primary); transform: scale(1.1); }
+    .pin-pad {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
+      direction: ltr;
+    }
+    .pin-key {
+      height: 52px; border-radius: 12px; border: 1px solid var(--border);
+      background: var(--card2); font-size: 20px; font-weight: 800;
+      cursor: pointer; display: flex; align-items: center; justify-content: center;
+    }
+    .pin-key:active { background: var(--primary-soft); transform: scale(0.95); }
+
+    /* Charts */
+    .chart-bars {
+      display: flex; align-items: flex-end; justify-content: space-between;
+      gap: 6px; height: 130px; padding: 12px 4px 4px;
+      border-bottom: 1px solid var(--border); direction: ltr;
+    }
+    .chart-col {
+      flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px;
+      height: 100%; justify-content: flex-end;
+    }
+    .chart-val { font-size: 9.5px; font-weight: 700; color: var(--muted); white-space: nowrap; }
+    .chart-bar {
+      width: 100%; max-width: 34px; border-radius: 6px 6px 2px 2px;
+      background: linear-gradient(180deg, #14b8a6 0%, #0d9488 100%);
+      min-height: 4px; transition: height 0.3s;
+    }
+    .chart-bar.neg { background: linear-gradient(180deg, #f87171 0%, #ef4444 100%); }
+    .chart-lbl { font-size: 10px; color: var(--muted); font-weight: 700; }
+    .hbar-row { margin-bottom: 8px; }
+    .hbar-head { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 3px; }
+    .hbar-track { height: 8px; background: var(--card2); border-radius: 99px; overflow: hidden; border: 1px solid var(--border); }
+    .hbar-fill { height: 100%; background: var(--primary); border-radius: 99px; }
+
+    /* Tags & VIP */
+    .vip-badge {
+      background: linear-gradient(135deg, #f59e0b, #d97706); color: #fff;
+      font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 99px;
+    }
+    .cat-pill {
+      font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 6px;
+      background: var(--primary-soft); color: var(--primary);
+    }
+    .due-overdue { color: var(--danger); font-weight: 800; font-size: 11px; }
+    .due-ok { color: var(--muted); font-size: 11px; }
+    .receipt-img-wrap { text-align: center; }
+    .receipt-img-wrap img { max-width: 100%; border-radius: 12px; border: 1px solid var(--border); box-shadow: var(--shadow); }
+
     /* Print Preview & Native Print Engine */
     #printArea { display: none; }
     .print-sheet {
       background: #ffffff;
       color: #0f172a;
       border: 1px solid #cbd5e1;
-      border-radius: 10px;
-      padding: 16px;
+      border-radius: 8px;
+      padding: 20px;
       direction: rtl;
       text-align: right;
-      font-size: 13px;
-      line-height: 1.65;
+      font-size: 12.5px;
+      line-height: 1.6;
     }
     .print-sheet h2 {
-      color: #0d9488;
+      color: #0f172a;
       margin: 0 0 6px;
-      font-size: 18px;
-      border-bottom: 2px solid #0d9488;
+      font-size: 17px;
+      border-bottom: 2px solid #0f766e;
       padding-bottom: 6px;
+    }
+    .print-sheet .acc-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      border-bottom: 2.5px solid #0f172a;
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+      gap: 10px;
+    }
+    .print-sheet .acc-org {
+      font-size: 17px;
+      font-weight: 900;
+      color: #0f172a;
+    }
+    .print-sheet .acc-doc-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: #0f766e;
+      margin-top: 3px;
+    }
+    .print-sheet .acc-meta-box {
+      text-align: left;
+      font-size: 11.5px;
+      color: #334155;
+      line-height: 1.7;
+    }
+    .print-sheet .acc-rates-strip {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 7px 10px;
+      font-size: 11.5px;
+      color: #334155;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .print-sheet .acc-kpis {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .print-sheet .acc-kpi {
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 9px 8px;
+      text-align: center;
+      background: #f8fafc;
+    }
+    .print-sheet .acc-kpi.net {
+      background: #f0fdfa;
+      border-color: #0d9488;
+    }
+    .print-sheet .acc-kpi-lbl {
+      font-size: 11px;
+      color: #475569;
+      font-weight: 700;
+      margin-bottom: 3px;
+    }
+    .print-sheet .acc-kpi-val {
+      font-size: 15px;
+      font-weight: 900;
+    }
+    .print-sheet .acc-sec-title {
+      background: #0f172a;
+      color: #ffffff;
+      padding: 6px 10px;
+      font-size: 13px;
+      font-weight: 800;
+      border-radius: 4px;
+      margin: 16px 0 8px;
+      display: flex;
+      justify-content: space-between;
+    }
+    .print-sheet .acc-sec-title.liab {
+      background: #7f1d1d;
+    }
+    .print-sheet .acc-sec-title.summary {
+      background: #0f766e;
+    }
+    .print-sheet .acc-sub-title {
+      font-size: 12px;
+      font-weight: 800;
+      color: #1e293b;
+      margin: 10px 0 4px;
+      padding-right: 6px;
+      border-right: 3px solid #0d9488;
+    }
+    .print-sheet .acc-sub-title.liab {
+      border-right-color: #b91c1c;
     }
     .print-sheet .p-meta {
       color: #475569;
@@ -355,27 +528,61 @@
     .print-sheet table {
       width: 100%;
       border-collapse: collapse;
-      margin-top: 10px;
-      font-size: 12px;
+      margin-top: 5px;
+      margin-bottom: 8px;
+      font-size: 11.5px;
     }
     .print-sheet th, .print-sheet td {
       border: 1px solid #cbd5e1;
-      padding: 7px 8px;
+      padding: 6px 8px;
       text-align: right;
       color: #0f172a;
     }
     .print-sheet th {
       background: #f1f5f9;
       font-weight: 800;
+      color: #1e293b;
     }
     .print-sheet tr:nth-child(even) td {
-      background: #f8fafc;
+      background: #fcfcfd;
+    }
+    .print-sheet tr.subtotal-row td {
+      background: #f1f5f9 !important;
+      font-weight: 800;
+      border-top: 1.5px solid #64748b;
+    }
+    .print-sheet tr.grand-total-row td {
+      background: #f0fdfa !important;
+      font-weight: 900;
+      font-size: 13px;
+      color: #0f766e;
+      border-top: 2px solid #0f766e;
+      border-bottom: 3px double #0f766e;
+    }
+    .print-sheet .acc-sigs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin-top: 22px;
+      padding-top: 12px;
+      border-top: 1px solid #e2e8f0;
+      font-size: 11.5px;
+      color: #475569;
+      text-align: center;
+    }
+    .print-sheet .acc-sig-line {
+      margin-top: 26px;
+      border-top: 1px dashed #94a3b8;
+      width: 70%;
+      margin-left: auto;
+      margin-right: auto;
+      padding-top: 4px;
     }
     .print-sheet .p-footer {
       margin-top: 14px;
       padding-top: 8px;
       border-top: 1px dashed #cbd5e1;
-      font-size: 11px;
+      font-size: 10.5px;
       color: #64748b;
       display: flex;
       justify-content: space-between;
@@ -425,6 +632,7 @@
         <span>إدارة الحوالات</span>
       </div>
       <div class="header-actions">
+        <button class="icon-btn" id="privacyBtn" title="إخفاء/إظهار الأرصدة" onclick="togglePrivacyMode()">👁️</button>
         <button class="icon-btn" title="حاسبة التسعير السريعة" onclick="openCalcModal()">🧮</button>
         <button class="icon-btn" title="نسخ سريع لحساباتي" onclick="openAccountsModal()">💳</button>
         <button class="icon-btn" title="المطابقة والجرد" onclick="openAuditModal()">⚖️</button>
@@ -461,16 +669,16 @@
           <span class="muted-w">💎 صافي رأس المال الفوري (بالدولار)</span>
           <button class="btn btn-sm" style="background:rgba(255,255,255,0.18);color:#fff;border-color:rgba(255,255,255,0.25)" onclick="toggleCapitalDetails()">تفاصيل ▼</button>
         </div>
-        <div class="capital-val num" id="netCapitalVal">$0.00</div>
+        <div class="capital-val num sensitive" id="netCapitalVal">$0.00</div>
         <div class="muted-w" id="capitalSub">إجمالي السيولة + الذمم - المعلّق - مستحقات الشركاء</div>
-        <div class="capital-details" id="capitalDetails"></div>
+        <div class="capital-details sensitive" id="capitalDetails"></div>
       </div>
 
       <!-- Quick KPIs -->
       <div class="grid-3" style="margin-bottom:12px;">
         <div class="stat-box">
           <div class="stat-label">أرباح اليوم</div>
-          <div class="stat-val text-success num" id="kpiTodayProfit">$0.00</div>
+          <div class="stat-val text-success num sensitive" id="kpiTodayProfit">$0.00</div>
         </div>
         <div class="stat-box">
           <div class="stat-label">حوالات معلّقة</div>
@@ -478,7 +686,7 @@
         </div>
         <div class="stat-box">
           <div class="stat-label">صافي الشهر</div>
-          <div class="stat-val text-primary num" id="kpiMonthNet">$0.00</div>
+          <div class="stat-val text-primary num sensitive" id="kpiMonthNet">$0.00</div>
         </div>
       </div>
 
@@ -501,7 +709,10 @@
       <div class="card">
         <div class="flex-between" style="margin-bottom:8px;">
           <span style="font-weight:800;font-size:15px;">📑 سجل الحوالات</span>
-          <button class="btn btn-primary btn-sm" onclick="openTransferModal()">➕ حوالة جديدة</button>
+          <div class="flex-gap">
+            <button class="btn btn-sm" onclick="openClientsModal()">👥 العملاء</button>
+            <button class="btn btn-primary btn-sm" onclick="openTransferModal()">➕ حوالة جديدة</button>
+          </div>
         </div>
         <div class="form-row">
           <input type="text" class="form-control" id="txSearch" placeholder="🔍 بحث بالاسم، الرقم، المبلغ، #..." oninput="renderTransfers()" />
@@ -544,7 +755,7 @@
       <div class="card">
         <div class="card-title">
           <span>🤝 الشريك: عبد الجليل (البنك التركي 4%)</span>
-          <span class="pill pill-pending num" id="ajBalBadge">0 TRY</span>
+          <span class="pill pill-pending num sensitive" id="ajBalBadge">0 TRY</span>
         </div>
         <div class="flex-gap" style="margin-bottom:10px;">
           <button class="btn btn-primary btn-sm" onclick="openPartnerPayModal('abduljalil','TRY')">💸 تسديد دفعة (TRY)</button>
@@ -562,11 +773,11 @@
         <div class="grid-2" style="margin-bottom:10px;">
           <div class="stat-box">
             <div class="stat-label">رصيده بالدولار</div>
-            <div class="stat-val text-primary num" id="abBalUSD">$0.00</div>
+            <div class="stat-val text-primary num sensitive" id="abBalUSD">$0.00</div>
           </div>
           <div class="stat-box">
             <div class="stat-label">رصيده بالسوري</div>
-            <div class="stat-val text-primary num" id="abBalSYP">0 ل.س</div>
+            <div class="stat-val text-primary num sensitive" id="abBalSYP">0 ل.س</div>
           </div>
         </div>
         <div class="flex-gap" style="margin-bottom:10px;">
@@ -581,6 +792,18 @@
 
     <!-- TAB 5: REPORTS -->
     <section id="tab-reports" class="tab-view">
+      <!-- Statement of Financial Position (Balance Sheet) -->
+      <div class="card" style="border-color:var(--primary);">
+        <div class="card-title">
+          <span>⚖️ قائمة المركز المالي (التقرير المحاسبي الشامل)</span>
+        </div>
+        <div id="compReportSummary"></div>
+        <div class="flex-gap" style="margin-top:10px;">
+          <button class="btn btn-primary btn-sm" onclick="exportComprehensivePDF()">📄 معاينة وطباعة المركز المالي (PDF)</button>
+          <button class="btn btn-wa btn-sm" onclick="shareComprehensiveWA()">💬 مشاركة عبر واتساب</button>
+        </div>
+      </div>
+
       <!-- Daily Closing -->
       <div class="card">
         <div class="card-title">
@@ -611,6 +834,15 @@
           <button class="btn btn-primary btn-sm" onclick="exportPeriodPDF()">📄 تحميل PDF</button>
           <button class="btn btn-success btn-sm" onclick="exportPeriodCSV()">📥 تصدير Excel (CSV)</button>
         </div>
+      </div>
+
+      <!-- Profit Analytics Charts -->
+      <div class="card">
+        <div class="card-title"><span>📈 تحليلات الأرباح (آخر 7 أيام)</span></div>
+        <div id="profitChart7Days" class="sensitive"></div>
+        <div class="divider"></div>
+        <div style="font-weight:800;font-size:13px;margin-bottom:8px;">🏆 أكثر الصناديق تحقيقاً للربح</div>
+        <div id="profitByBoxChart" class="sensitive"></div>
       </div>
 
       <!-- Client Statement -->
@@ -818,6 +1050,15 @@
             </div>
           </div>
         </div>
+        <div class="form-group" id="fmCatGroup" style="display:none;">
+          <label class="form-label">تصنيف المصروف</label>
+          <select class="form-control" id="fmCategory">
+            <option value="مصروف عمل">🏢 مصروف عمل</option>
+            <option value="مصروف شخصي">🏠 مصروف شخصي</option>
+            <option value="عمولات بنكية">🏦 عمولات بنكية</option>
+            <option value="أخرى">📌 أخرى</option>
+          </select>
+        </div>
         <div class="form-group">
           <label class="form-label">ملاحظة / البيان</label>
           <input type="text" class="form-control" id="fmNote" placeholder="مثال: تغذية صندوق، مصروف كهرباء..." />
@@ -976,8 +1217,15 @@
               </div>
             </div>
           </div>
-          <div class="form-group">
-            <input type="text" class="form-control" id="debtNote" placeholder="ملاحظة (اختياري)" />
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">تاريخ الاستحقاق (تذكير اختياري)</label>
+              <input type="date" class="form-control" id="debtDueDate" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">ملاحظة (اختياري)</label>
+              <input type="text" class="form-control" id="debtNote" placeholder="تفاصيل..." />
+            </div>
           </div>
           <button class="btn btn-primary btn-sm btn-block" onclick="addDebt()">➕ تسجيل ذمة</button>
         </div>
@@ -1070,6 +1318,22 @@
       </div>
       <div class="modal-body">
         <div class="form-group">
+          <label class="form-label">🏷️ اسم المكتب (يظهر على صور الإيصالات والتقارير)</label>
+          <div style="display:flex;gap:6px;">
+            <input type="text" class="form-control" id="setOfficeName" placeholder="مكتب إدارة الحوالات" />
+            <button class="btn btn-primary btn-sm" onclick="saveOfficeName()">حفظ</button>
+          </div>
+        </div>
+        <div class="divider"></div>
+        <div style="font-weight:800;font-size:13.5px;margin-bottom:8px;">🔒 قفل التطبيق برمز سري (PIN)</div>
+        <div id="pinStatusText" style="font-size:12px;color:var(--muted);margin-bottom:8px;"></div>
+        <div class="grid-2" style="margin-bottom:10px;">
+          <button class="btn btn-primary btn-sm" onclick="setupPinPrompt()">🔑 تعيين / تغيير الرمز</button>
+          <button class="btn btn-sm" id="disablePinBtn" onclick="disablePin()">🔓 إلغاء القفل</button>
+        </div>
+        <button class="btn btn-sm btn-block" id="lockNowBtn" style="display:none;margin-bottom:8px;" onclick="closeModal('settingsModal');lockAppNow();">🔒 قفل التطبيق الآن</button>
+        <div class="divider"></div>
+        <div class="form-group">
           <button class="btn btn-block" onclick="closeModal('settingsModal');openOpeningModal();">🏁 تعديل الأرصدة الافتتاحية</button>
         </div>
         <div class="divider"></div>
@@ -1082,6 +1346,65 @@
         </div>
         <div class="divider"></div>
         <button class="btn btn-danger btn-block" onclick="resetAllData()">🗑️ تصفير كافة البيانات</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Clients Directory -->
+  <div class="modal-backdrop" id="clientsModal">
+    <div class="modal" style="max-width:600px;">
+      <div class="modal-header">
+        <span>👥 سجل العملاء (VIP والمتكررين)</span>
+        <button class="banner-close" onclick="closeModal('clientsModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <input type="text" class="form-control" id="clientsSearch" placeholder="🔍 بحث باسم العميل أو الرقم..." oninput="renderClientsDirectory()" />
+        </div>
+        <div id="clientsDirectoryList"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Receipt Image Preview -->
+  <div class="modal-backdrop" id="receiptImgModal">
+    <div class="modal" style="max-width:460px;">
+      <div class="modal-header">
+        <span>🖼️ إيصال حوالة (صورة)</span>
+        <button class="banner-close" onclick="closeModal('receiptImgModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="receipt-img-wrap" id="receiptImgWrap"></div>
+      </div>
+      <div class="modal-footer" style="flex-wrap:wrap;">
+        <button class="btn btn-wa" style="flex:1;" onclick="shareReceiptImage()">📤 مشاركة للواتساب</button>
+        <button class="btn btn-primary" style="flex:1;" onclick="downloadReceiptImage()">📥 حفظ الصورة</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PIN Lock Overlay -->
+  <div id="pinOverlay">
+    <div class="pin-card">
+      <div style="font-size:32px;margin-bottom:6px;">🔒</div>
+      <div style="font-weight:800;font-size:16px;" id="pinPromptTitle">أدخل الرمز السري</div>
+      <div style="font-size:12px;color:var(--muted);margin-top:4px;" id="pinPromptSub">لحماية حساباتك وأرصدتك</div>
+      <div class="pin-dots" id="pinDots">
+        <span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span>
+      </div>
+      <div class="pin-pad">
+        <button class="pin-key" onclick="pinPress('1')">1</button>
+        <button class="pin-key" onclick="pinPress('2')">2</button>
+        <button class="pin-key" onclick="pinPress('3')">3</button>
+        <button class="pin-key" onclick="pinPress('4')">4</button>
+        <button class="pin-key" onclick="pinPress('5')">5</button>
+        <button class="pin-key" onclick="pinPress('6')">6</button>
+        <button class="pin-key" onclick="pinPress('7')">7</button>
+        <button class="pin-key" onclick="pinPress('8')">8</button>
+        <button class="pin-key" onclick="pinPress('9')">9</button>
+        <button class="pin-key" style="font-size:14px;" onclick="pinClear()">مسح</button>
+        <button class="pin-key" onclick="pinPress('0')">0</button>
+        <button class="pin-key" onclick="pinBack()">⌫</button>
       </div>
     </div>
   </div>
@@ -1198,6 +1521,9 @@ const BOX_COLORS = [
 function createDefaultState() {
   return {
     theme: 'light',
+    officeName: 'مكتب إدارة الحوالات',
+    pinCode: '',
+    privacyMode: false,
     rates: { TRY: 34.5, SYP: 14500 },
     lastBackupAt: null,
     nextTxId: 1,
@@ -1440,6 +1766,16 @@ function renderHome() {
         <button class="banner-close" onclick="sessionDismissedOpeningHint=true;renderHome();">✕</button>
       </div>`;
   }
+  // Due / Overdue Debts Alert
+  const todayD = todayStr();
+  const dueDebts = state.debts.filter(d => !d.settled && d.dueDate && d.dueDate <= todayD);
+  if (dueDebts.length > 0) {
+    alertsHtml += `
+      <div class="banner warn">
+        <div>📅 لديك <b class="num">${dueDebts.length}</b> ذمة مستحقة السداد اليوم أو متأخرة. <a href="javascript:void(0)" onclick="openDebtsModal()" style="color:var(--primary);font-weight:800;">عرض الذمم</a></div>
+      </div>`;
+  }
+
   alertsEl.innerHTML = alertsHtml;
 
   // Net Capital Calculation
@@ -1529,7 +1865,7 @@ function renderBoxesInto(containerId, compact = false) {
             ${!compact ? `<button class="btn btn-sm" style="padding:2px 6px;" onclick="openBoxModal('${b.id}')">⚙️</button>` : ''}
           </div>
         </div>
-        <div class="box-bal num">${fmtCur(b.balance, b.currency)}</div>
+        <div class="box-bal num sensitive">${fmtCur(b.balance, b.currency)}</div>
         <div class="box-meta">
           ${usdEq}
           ${isLow ? '<span class="low-tag">⚠️ منخفض</span>' : ''}
@@ -1555,7 +1891,8 @@ function renderBoxesTab() {
     } else if (m.type === 'deposit') {
       desc = `📥 إيداع <b class="text-success num">${fmtCur(m.amount, fb?.currency||'USD')}</b> في ${escHtml(fb?.name||'')}`;
     } else {
-      desc = `📤 مصروف/سحب <b class="text-danger num">${fmtCur(m.amount, fb?.currency||'USD')}</b> من ${escHtml(fb?.name||'')}`;
+      const catTag = m.category ? `<span class="cat-pill">${escHtml(m.category)}</span> ` : '';
+      desc = `📤 ${catTag}مصروف/سحب <b class="text-danger num">${fmtCur(m.amount, fb?.currency||'USD')}</b> من ${escHtml(fb?.name||'')}`;
     }
     return `
       <div class="tx-item" style="margin-bottom:8px;">
@@ -1703,6 +2040,7 @@ function openFundMoveModal(type) {
     fromLbl.textContent = 'من صندوق';
     toSec.style.display = 'none';
   }
+  document.getElementById('fmCatGroup').style.display = type === 'expense' ? 'block' : 'none';
   openModal('fundMoveModal');
 }
 
@@ -1775,9 +2113,10 @@ function saveFundMove() {
       note, date: todayStr(), time: nowTimeStr()
     });
   } else {
+    const category = document.getElementById('fmCategory').value || 'مصروف عمل';
     fb.balance -= amount;
     state.fundMoves.push({
-      id: 'fm_' + Date.now(), type, fromBoxId, amount,
+      id: 'fm_' + Date.now(), type, fromBoxId, amount, category,
       note, date: todayStr(), time: nowTimeStr()
     });
   }
@@ -2168,6 +2507,7 @@ function renderTransfers() {
         <div class="tx-actions">
           ${t.status === 'pending' ? `<button class="btn btn-success btn-sm" onclick="openDeliverModal(${t.id})">✅ تسليم</button>` : ''}
           <button class="btn btn-sm" onclick="openTransferModal(${t.id})">✏️ تعديل</button>
+          <button class="btn btn-sm" onclick="openReceiptImage(${t.id})">🖼️ إيصال</button>
           <button class="btn btn-wa btn-sm" onclick="shareTransferWA(${t.id})">💬 واتساب</button>
           <button class="btn btn-sm" onclick="deleteTransfer(${t.id})">🗑️ حذف</button>
         </div>
@@ -2309,13 +2649,15 @@ function addDebt() {
   const type = document.getElementById('debtType').value;
   const amount = parseNum(document.getElementById('debtAmount').value);
   const currency = document.getElementById('debtCur').value;
+  const dueDate = document.getElementById('debtDueDate').value || '';
   const note = document.getElementById('debtNote').value.trim();
   if (!name || amount <= 0) return showToast('أدخل الاسم والمبلغ');
   if (phone) state.clients[name] = phone;
-  state.debts.push({ id: 'd_' + Date.now(), name, phone, type, amount, currency, note, date: todayStr(), settled: false });
+  state.debts.push({ id: 'd_' + Date.now(), name, phone, type, amount, currency, dueDate, note, date: todayStr(), settled: false });
   document.getElementById('debtName').value = '';
   document.getElementById('debtPhone').value = '';
   document.getElementById('debtAmount').value = '';
+  document.getElementById('debtDueDate').value = '';
   document.getElementById('debtNote').value = '';
   saveState();
   renderAll();
@@ -2356,6 +2698,7 @@ function renderDebtsList() {
         <b class="num">${fmtCur(d.amount, d.currency)}</b>
         <span class="text-muted num" style="font-size:11px;">${d.date}</span>
       </div>
+      ${d.dueDate ? `<div class="${(!d.settled && d.dueDate <= todayStr()) ? 'due-overdue' : 'due-ok'} num">📅 موعد الاستحقاق: ${d.dueDate}${(!d.settled && d.dueDate <= todayStr()) ? ' (مستحق!)' : ''}</div>` : ''}
       ${d.note ? `<div class="text-muted" style="font-size:11.5px;">${escHtml(d.note)}</div>` : ''}
       <div class="tx-actions">
         <button class="btn btn-sm ${d.settled ? '' : 'btn-success'}" onclick="toggleDebtSettled('${d.id}')">${d.settled ? '↩️ إعادة فتح' : '✅ تسديد'}</button>
@@ -2561,7 +2904,9 @@ function renderReports() {
       <div class="stat-box"><div class="stat-label">صافي الصافي</div><div class="stat-val text-primary num">$${fmt(d.netNet,2)}</div></div>
     </div>
   `;
+  renderComprehensiveSummary();
   renderPeriodReport();
+  renderProfitCharts();
   renderClientStatement();
 }
 
@@ -2576,10 +2921,11 @@ function renderPeriodReport() {
       <div class="stat-box"><div class="stat-label">إجمالي الأرباح</div><div class="stat-val text-success num">$${fmt(r.grossProfit,2)}</div></div>
       <div class="stat-box"><div class="stat-label">المصاريف (USD)</div><div class="stat-val text-danger num">$${fmt(r.totalExpUSD,2)}</div></div>
     </div>
-    <div class="stat-box" style="background:var(--primary-soft);border-color:var(--primary);">
+    <div class="stat-box" style="background:var(--primary-soft);border-color:var(--primary);margin-bottom:8px;">
       <div class="stat-label">صافي الصافي (الأرباح - المصاريف)</div>
-      <div class="stat-val text-primary num" style="font-size:20px;">$${fmt(r.netNet, 2)}</div>
+      <div class="stat-val text-primary num sensitive" style="font-size:20px;">$${fmt(r.netNet, 2)}</div>
     </div>
+    ${renderExpenseCategoryBreakdown(r.exps)}
   `;
 }
 
@@ -2661,14 +3007,35 @@ function downloadReportHTML() {
   <title>${escHtml(_currentReport.filename)}</title>
   <style>
     body { font-family: Tahoma, Arial, sans-serif; margin: 16px; background: #fff; color: #0f172a; font-variant-numeric: tabular-nums; }
-    .print-sheet h2 { color: #0d9488; margin: 0 0 8px; border-bottom: 2px solid #0d9488; padding-bottom: 6px; }
-    .print-sheet table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 13px; }
-    .print-sheet th, .print-sheet td { border: 1px solid #cbd5e1; padding: 7px 8px; text-align: right; }
+    .num { direction: ltr; unicode-bidi: embed; display: inline-block; }
+    .print-sheet { direction: rtl; text-align: right; font-size: 12.5px; line-height: 1.6; }
+    .print-sheet h2 { color: #0f172a; margin: 0 0 8px; border-bottom: 2px solid #0f766e; padding-bottom: 6px; }
+    .print-sheet .acc-header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2.5px solid #0f172a; padding-bottom: 12px; margin-bottom: 14px; }
+    .print-sheet .acc-org { font-size: 18px; font-weight: bold; }
+    .print-sheet .acc-doc-title { font-size: 14px; font-weight: bold; color: #0f766e; margin-top: 3px; }
+    .print-sheet .acc-meta-box { text-align: left; font-size: 12px; color: #334155; line-height: 1.7; }
+    .print-sheet .acc-rates-strip { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 6px; padding: 7px 10px; font-size: 12px; margin-bottom: 14px; display: flex; justify-content: space-between; }
+    .print-sheet .acc-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
+    .print-sheet .acc-kpi { border: 1px solid #cbd5e1; border-radius: 6px; padding: 9px; text-align: center; background: #f8fafc; }
+    .print-sheet .acc-kpi.net { background: #f0fdfa; border-color: #0d9488; }
+    .print-sheet .acc-kpi-lbl { font-size: 11px; color: #475569; font-weight: bold; margin-bottom: 3px; }
+    .print-sheet .acc-kpi-val { font-size: 15px; font-weight: bold; }
+    .print-sheet .acc-sec-title { background: #0f172a; color: #fff; padding: 6px 10px; font-size: 13px; font-weight: bold; border-radius: 4px; margin: 16px 0 8px; display: flex; justify-content: space-between; }
+    .print-sheet .acc-sec-title.liab { background: #7f1d1d; }
+    .print-sheet .acc-sec-title.summary { background: #0f766e; }
+    .print-sheet .acc-sub-title { font-size: 12px; font-weight: bold; color: #1e293b; margin: 10px 0 4px; padding-right: 6px; border-right: 3px solid #0d9488; }
+    .print-sheet .acc-sub-title.liab { border-right-color: #b91c1c; }
+    .print-sheet table { width: 100%; border-collapse: collapse; margin: 5px 0 10px; font-size: 12px; }
+    .print-sheet th, .print-sheet td { border: 1px solid #cbd5e1; padding: 6px 8px; text-align: right; }
     .print-sheet th { background: #f1f5f9; font-weight: bold; }
+    .print-sheet tr.subtotal-row td { background: #f1f5f9; font-weight: bold; border-top: 1.5px solid #64748b; }
+    .print-sheet tr.grand-total-row td { background: #f0fdfa; font-weight: bold; font-size: 13px; color: #0f766e; border-top: 2px solid #0f766e; border-bottom: 3px double #0f766e; }
+    .print-sheet .acc-sigs { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 22px; padding-top: 12px; border-top: 1px solid #e2e8f0; font-size: 11.5px; color: #475569; text-align: center; }
+    .print-sheet .acc-sig-line { margin-top: 26px; border-top: 1px dashed #94a3b8; width: 70%; margin-left: auto; margin-right: auto; padding-top: 4px; }
     .print-sheet .p-footer { margin-top: 16px; padding-top: 8px; border-top: 1px dashed #cbd5e1; font-size: 11px; color: #64748b; display: flex; justify-content: space-between; }
     .no-print { margin-bottom: 14px; }
     .no-print button { background: #0d9488; color: #fff; border: none; padding: 8px 16px; border-radius: 8px; font-size: 14px; font-weight: bold; cursor: pointer; }
-    @media print { .no-print { display: none; } }
+    @media print { .no-print { display: none; } body { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
   </style>
 </head>
 <body>
@@ -2682,6 +3049,321 @@ function downloadReportHTML() {
   a.download = _currentReport.filename + '.html';
   a.click();
   showToast('تم تنزيل ملف التقرير بنجاح');
+}
+
+function computeComprehensiveData() {
+  // 1. Assets: Boxes + Accounts Receivable
+  const boxes = state.boxes.map(b => ({
+    name: b.name,
+    currency: b.currency,
+    balance: Number(b.balance) || 0,
+    usd: toUSD(b.balance, b.currency)
+  }));
+  const boxesTotalUSD = boxes.reduce((s, b) => s + b.usd, 0);
+
+  const debtsForMe = state.debts.filter(d => !d.settled && d.type === 'for_me').map(d => ({
+    name: d.name,
+    amount: Number(d.amount) || 0,
+    currency: d.currency,
+    usd: toUSD(d.amount, d.currency),
+    dueDate: d.dueDate || '',
+    note: d.note || ''
+  }));
+  const debtsForMeUSD = debtsForMe.reduce((s, d) => s + d.usd, 0);
+
+  const totalAssetsUSD = boxesTotalUSD + debtsForMeUSD;
+
+  // 2. Liabilities: Accounts Payable + Pending Transfers + Partners Current Account
+  const debtsOnMe = state.debts.filter(d => !d.settled && d.type === 'on_me').map(d => ({
+    name: d.name,
+    amount: Number(d.amount) || 0,
+    currency: d.currency,
+    usd: toUSD(d.amount, d.currency),
+    dueDate: d.dueDate || '',
+    note: d.note || ''
+  }));
+  const debtsOnMeUSD = debtsOnMe.reduce((s, d) => s + d.usd, 0);
+
+  const pendingTxs = state.transfers.filter(t => t.status === 'pending').map(t => {
+    const inBox = getBox(t.inBoxId);
+    const cur = inBox ? inBox.currency : 'USD';
+    const m = computeTransferMetrics(t.inBoxId, t.inAmount, null, 0, null, 0, 'pending');
+    return {
+      id: t.id,
+      client: t.client,
+      date: t.date,
+      inAmount: t.inAmount,
+      netClient: m.netToClientInCur,
+      currency: cur,
+      usd: toUSD(m.netToClientInCur, cur)
+    };
+  });
+  const pendingTotalUSD = pendingTxs.reduce((s, t) => s + t.usd, 0);
+
+  const pBal = getPartnerBalances();
+  const partnersList = [];
+  if (Math.abs(pBal.ajBalanceTRY) > 0.01) {
+    partnersList.push({ name: 'عبد الجليل (البنك التركي 4%)', amount: pBal.ajBalanceTRY, currency: 'TRY', usd: toUSD(pBal.ajBalanceTRY, 'TRY') });
+  }
+  if (Math.abs(pBal.abBalanceUSD) > 0.01) {
+    partnersList.push({ name: 'أبو بسام (شام كاش - دولار)', amount: pBal.abBalanceUSD, currency: 'USD', usd: pBal.abBalanceUSD });
+  }
+  if (Math.abs(pBal.abBalanceSYP) > 1) {
+    partnersList.push({ name: 'أبو بسام (شام كاش - سوري)', amount: pBal.abBalanceSYP, currency: 'SYP', usd: toUSD(pBal.abBalanceSYP, 'SYP') });
+  }
+  const partnersTotalUSD = partnersList.reduce((s, p) => s + p.usd, 0);
+
+  const totalLiabilitiesUSD = debtsOnMeUSD + pendingTotalUSD + partnersTotalUSD;
+  const netCapitalUSD = totalAssetsUSD - totalLiabilitiesUSD;
+
+  return {
+    boxes, boxesTotalUSD,
+    debtsForMe, debtsForMeUSD,
+    totalAssetsUSD,
+    debtsOnMe, debtsOnMeUSD,
+    pendingTxs, pendingTotalUSD,
+    partnersList, partnersTotalUSD,
+    totalLiabilitiesUSD,
+    netCapitalUSD
+  };
+}
+
+function renderComprehensiveSummary() {
+  const el = document.getElementById('compReportSummary');
+  if (!el) return;
+  const c = computeComprehensiveData();
+  el.innerHTML = `
+    <div class="grid-3">
+      <div class="stat-box">
+        <div class="stat-label">إجمالي الأصول</div>
+        <div class="stat-val text-success num sensitive">$${fmt(c.totalAssetsUSD, 2)}</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">إجمالي الالتزامات</div>
+        <div class="stat-val text-danger num sensitive">$${fmt(c.totalLiabilitiesUSD, 2)}</div>
+      </div>
+      <div class="stat-box" style="background:var(--primary-soft);border-color:var(--primary);">
+        <div class="stat-label">صافي حقوق الملكية</div>
+        <div class="stat-val text-primary num sensitive">$${fmt(c.netCapitalUSD, 2)}</div>
+      </div>
+    </div>
+  `;
+}
+
+function exportComprehensivePDF() {
+  const c = computeComprehensiveData();
+  const today = todayStr();
+  const refNo = 'FS-' + today.replace(/-/g, '');
+
+  const boxRows = c.boxes.map(b => `
+    <tr>
+      <td>${escHtml(b.name)}</td>
+      <td class="num" style="text-align:center;">${b.currency}</td>
+      <td class="num"><b>${fmtCur(b.balance, b.currency)}</b></td>
+      <td class="num">$${fmt(b.usd, 2)}</td>
+    </tr>`).join('') + `
+    <tr class="subtotal-row">
+      <td colspan="3">إجمالي النقدية والأرصدة لدى الصناديق والمصارف</td>
+      <td class="num">$${fmt(c.boxesTotalUSD, 2)}</td>
+    </tr>`;
+
+  const forMeRows = (c.debtsForMe.length
+    ? c.debtsForMe.map(d => `
+      <tr>
+        <td>${escHtml(d.name)}</td>
+        <td class="num"><b>${fmtCur(d.amount, d.currency)}</b></td>
+        <td class="num">$${fmt(d.usd, 2)}</td>
+        <td>${escHtml([d.dueDate ? 'استحقاق: ' + d.dueDate : '', d.note].filter(Boolean).join(' — ') || '-')}</td>
+      </tr>`).join('')
+    : '<tr><td colspan="4" style="text-align:center;color:#64748b;">لا توجد ذمم مدينة قائمة بتاريخ التقرير</td></tr>') + `
+    <tr class="subtotal-row">
+      <td colspan="2">إجمالي الذمم المدينة</td>
+      <td class="num">$${fmt(c.debtsForMeUSD, 2)}</td>
+      <td></td>
+    </tr>`;
+
+  const onMeRows = (c.debtsOnMe.length
+    ? c.debtsOnMe.map(d => `
+      <tr>
+        <td>${escHtml(d.name)}</td>
+        <td class="num"><b>${fmtCur(d.amount, d.currency)}</b></td>
+        <td class="num">$${fmt(d.usd, 2)}</td>
+        <td>${escHtml([d.dueDate ? 'استحقاق: ' + d.dueDate : '', d.note].filter(Boolean).join(' — ') || '-')}</td>
+      </tr>`).join('')
+    : '<tr><td colspan="4" style="text-align:center;color:#64748b;">لا توجد ذمم دائنة قائمة بتاريخ التقرير</td></tr>') + `
+    <tr class="subtotal-row">
+      <td colspan="2">إجمالي الذمم الدائنة</td>
+      <td class="num">$${fmt(c.debtsOnMeUSD, 2)}</td>
+      <td></td>
+    </tr>`;
+
+  const pendingRows = (c.pendingTxs.length
+    ? c.pendingTxs.map(t => `
+      <tr>
+        <td class="num">#${t.id}</td>
+        <td>${escHtml(t.client)}</td>
+        <td class="num">${fmtCur(t.netClient, t.currency)}</td>
+        <td class="num">$${fmt(t.usd, 2)}</td>
+      </tr>`).join('')
+    : '<tr><td colspan="4" style="text-align:center;color:#64748b;">لا توجد حوالات قيد التسليم</td></tr>') + `
+    <tr class="subtotal-row">
+      <td colspan="3">إجمالي التزامات الحوالات قيد التسليم</td>
+      <td class="num">$${fmt(c.pendingTotalUSD, 2)}</td>
+    </tr>`;
+
+  const partnerRows = (c.partnersList.length
+    ? c.partnersList.map(p => `
+      <tr>
+        <td>${escHtml(p.name)}</td>
+        <td class="num"><b>${fmtCur(p.amount, p.currency)}</b></td>
+        <td class="num">$${fmt(p.usd, 2)}</td>
+      </tr>`).join('')
+    : '<tr><td colspan="3" style="text-align:center;color:#64748b;">لا توجد أرصدة مستحقة في جاري الشركاء</td></tr>') + `
+    <tr class="subtotal-row">
+      <td colspan="2">إجمالي جاري الشركاء</td>
+      <td class="num">$${fmt(c.partnersTotalUSD, 2)}</td>
+    </tr>`;
+
+  const htmlReport = `
+    <div class="acc-header">
+      <div>
+        <div class="acc-org">${escHtml(state.officeName || 'مكتب إدارة الحوالات')}</div>
+        <div class="acc-doc-title">قائمة المركز المالي (الميزانية العمومية)</div>
+      </div>
+      <div class="acc-meta-box">
+        <div>رقم المستند: <b class="num">${refNo}</b></div>
+        <div>كما في تاريخ: <b class="num">${today}</b></div>
+        <div>عملة العرض: <b>الدولار الأمريكي (USD)</b></div>
+      </div>
+    </div>
+
+    <div class="acc-rates-strip">
+      <span><b>أسعار الصرف المعتمدة للتقييم:</b></span>
+      <span class="num">1 USD = <b>${state.rates.TRY} TRY</b> &nbsp;|&nbsp; 1 USD = <b>${fmt(state.rates.SYP, 0)} SYP</b></span>
+    </div>
+
+    <div class="acc-kpis">
+      <div class="acc-kpi">
+        <div class="acc-kpi-lbl">إجمالي الأصول (الموجودات)</div>
+        <div class="acc-kpi-val num" style="color:#0f766e;">$${fmt(c.totalAssetsUSD, 2)}</div>
+      </div>
+      <div class="acc-kpi">
+        <div class="acc-kpi-lbl">إجمالي الالتزامات (الخصوم)</div>
+        <div class="acc-kpi-val num" style="color:#b91c1c;">$${fmt(c.totalLiabilitiesUSD, 2)}</div>
+      </div>
+      <div class="acc-kpi net">
+        <div class="acc-kpi-lbl">صافي حقوق الملكية (رأس المال)</div>
+        <div class="acc-kpi-val num" style="color:#0d9488;">$${fmt(c.netCapitalUSD, 2)}</div>
+      </div>
+    </div>
+
+    <div class="acc-sec-title">
+      <span>أولاً: الأصول المتداولة (الموجودات)</span>
+      <span class="num">$${fmt(c.totalAssetsUSD, 2)}</span>
+    </div>
+
+    <div class="acc-sub-title">1. النقدية والأرصدة لدى الصناديق والمصارف</div>
+    <table>
+      <thead><tr><th>اسم الحساب / الصندوق</th><th style="text-align:center;">العملة</th><th>الرصيد الدفتري</th><th>القيمة المعادلة (USD)</th></tr></thead>
+      <tbody>${boxRows}</tbody>
+    </table>
+
+    <div class="acc-sub-title">2. الذمم المدينة (مستحقات لنا طرف الغير)</div>
+    <table>
+      <thead><tr><th>اسم المدين</th><th>الرصيد</th><th>المعادل (USD)</th><th>البيان / الاستحقاق</th></tr></thead>
+      <tbody>${forMeRows}</tbody>
+    </table>
+
+    <div class="acc-sec-title liab">
+      <span>ثانياً: الالتزامات المتداولة (الخصوم)</span>
+      <span class="num">$${fmt(c.totalLiabilitiesUSD, 2)}</span>
+    </div>
+
+    <div class="acc-sub-title liab">1. الذمم الدائنة (التزامات للغير بذمتنا)</div>
+    <table>
+      <thead><tr><th>اسم الدائن</th><th>الرصيد</th><th>المعادل (USD)</th><th>البيان / الاستحقاق</th></tr></thead>
+      <tbody>${onMeRows}</tbody>
+    </table>
+
+    <div class="acc-sub-title liab">2. حوالات قيد التسليم (التزامات معلّقة)</div>
+    <table>
+      <thead><tr><th>رقم القيد</th><th>المستفيد</th><th>صافي الالتزام</th><th>المعادل (USD)</th></tr></thead>
+      <tbody>${pendingRows}</tbody>
+    </table>
+
+    <div class="acc-sub-title liab">3. جاري الشركاء (مستحقات الشركاء)</div>
+    <table>
+      <thead><tr><th>اسم الشريك</th><th>الرصيد المستحق</th><th>المعادل (USD)</th></tr></thead>
+      <tbody>${partnerRows}</tbody>
+    </table>
+
+    <div class="acc-sec-title summary">
+      <span>ثالثاً: خلاصة المركز المالي (معادلة الميزانية)</span>
+      <span>USD</span>
+    </div>
+    <table>
+      <tbody>
+        <tr><td>إجمالي الأصول المتداولة (النقدية والأرصدة + الذمم المدينة)</td><td class="num" style="width:150px;"><b>$${fmt(c.totalAssetsUSD, 2)}</b></td></tr>
+        <tr><td>يُطرح: إجمالي الالتزامات المتداولة (الذمم الدائنة + حوالات قيد التسليم + جاري الشركاء)</td><td class="num" style="color:#b91c1c;"><b>($${fmt(c.totalLiabilitiesUSD, 2)})</b></td></tr>
+        <tr class="grand-total-row"><td>صافي حقوق الملكية (رأس المال الصافي)</td><td class="num">$${fmt(c.netCapitalUSD, 2)}</td></tr>
+      </tbody>
+    </table>
+
+    <div class="acc-sigs">
+      <div>إعداد ومراجعة الحسابات<div class="acc-sig-line">التوقيع</div></div>
+      <div>اعتماد الإدارة<div class="acc-sig-line">الختم والتوقيع</div></div>
+    </div>
+  `;
+
+  generatePDF('قائمة_المركز_المالي', htmlReport);
+}
+
+function shareComprehensiveWA() {
+  const c = computeComprehensiveData();
+  const boxesTxt = c.boxes.map(b => `- ${b.name}: ${fmtCur(b.balance, b.currency)} (≈ $${fmt(b.usd, 2)})`).join('\n');
+  const forMeTxt = c.debtsForMe.length
+    ? c.debtsForMe.map(d => `- ${d.name}: ${fmtCur(d.amount, d.currency)}`).join('\n')
+    : '- لا يوجد';
+  const onMeTxt = c.debtsOnMe.length
+    ? c.debtsOnMe.map(d => `- ${d.name}: ${fmtCur(d.amount, d.currency)}`).join('\n')
+    : '- لا يوجد';
+  const pendingTxt = c.pendingTxs.length
+    ? c.pendingTxs.map(t => `- قيد #${t.id} (${t.client}): ${fmtCur(t.netClient, t.currency)}`).join('\n')
+    : '- لا يوجد';
+  const partnersTxt = c.partnersList.length
+    ? c.partnersList.map(p => `- ${p.name}: ${fmtCur(p.amount, p.currency)}`).join('\n')
+    : '- لا يوجد';
+
+  const msg = `⚖️ قائمة المركز المالي (الميزانية العمومية)
+المنشأة: ${state.officeName || 'مكتب إدارة الحوالات'}
+كما في تاريخ: ${todayStr()}
+أسعار التقييم: 1$ = ${state.rates.TRY} TRY | ${fmt(state.rates.SYP, 0)} SYP
+==================
+أولاً: الأصول المتداولة (الإجمالي: $${fmt(c.totalAssetsUSD, 2)})
+1. النقدية والأرصدة لدى الصناديق والمصارف ($${fmt(c.boxesTotalUSD, 2)}):
+${boxesTxt}
+
+2. الذمم المدينة ($${fmt(c.debtsForMeUSD, 2)}):
+${forMeTxt}
+
+==================
+ثانياً: الالتزامات المتداولة (الإجمالي: $${fmt(c.totalLiabilitiesUSD, 2)})
+1. الذمم الدائنة ($${fmt(c.debtsOnMeUSD, 2)}):
+${onMeTxt}
+
+2. حوالات قيد التسليم ($${fmt(c.pendingTotalUSD, 2)}):
+${pendingTxt}
+
+3. جاري الشركاء ($${fmt(c.partnersTotalUSD, 2)}):
+${partnersTxt}
+
+==================
+ثالثاً: خلاصة المركز المالي
+• إجمالي الأصول: $${fmt(c.totalAssetsUSD, 2)}
+• إجمالي الالتزامات: $${fmt(c.totalLiabilitiesUSD, 2)}
+• صافي حقوق الملكية (رأس المال): $${fmt(c.netCapitalUSD, 2)}`;
+
+  openWA('', msg);
 }
 
 function exportDailyPDF() {
@@ -2737,6 +3419,11 @@ function openSettingsModal() {
     ? `آخر نسخة احتياطية: ${new Date(state.lastBackupAt).toISOString().slice(0,10)}`
     : 'لم يتم أخذ أي نسخة احتياطية بعد';
   document.getElementById('lastBackupInfo').textContent = info;
+  document.getElementById('setOfficeName').value = state.officeName || 'مكتب إدارة الحوالات';
+  const hasPin = !!(state.pinCode && state.pinCode.length === 4);
+  document.getElementById('pinStatusText').textContent = hasPin ? '✅ القفل بالرمز السري مفعّل حالياً' : 'القفل بالرمز السري غير مفعّل';
+  document.getElementById('disablePinBtn').style.display = hasPin ? 'inline-flex' : 'none';
+  document.getElementById('lockNowBtn').style.display = hasPin ? 'block' : 'none';
   openModal('settingsModal');
 }
 
@@ -2792,6 +3479,7 @@ function renderClientsDatalist() {
 
 function renderAll() {
   applyTheme();
+  applyPrivacyMode();
   renderHeaderRates();
   renderDebtsBadge();
   renderClientsDatalist();
@@ -2809,8 +3497,394 @@ if ('serviceWorker' in navigator) {
   });
 }
 
+
+// ================= PRIVACY MODE =================
+function togglePrivacyMode() {
+  state.privacyMode = !state.privacyMode;
+  applyPrivacyMode();
+  saveState();
+  showToast(state.privacyMode ? 'تم إخفاء الأرصدة والأرباح' : 'تم إظهار الأرصدة والأرباح');
+}
+
+function applyPrivacyMode() {
+  document.body.classList.toggle('privacy-mode', !!state.privacyMode);
+  const btn = document.getElementById('privacyBtn');
+  if (btn) btn.textContent = state.privacyMode ? '🙈' : '👁️';
+}
+
+// ================= OFFICE NAME & PIN LOCK =================
+function saveOfficeName() {
+  const val = document.getElementById('setOfficeName').value.trim();
+  state.officeName = val || 'مكتب إدارة الحوالات';
+  saveState();
+  showToast('تم حفظ اسم المكتب');
+}
+
+let _pinBuffer = '';
+let _pinMode = 'unlock'; // 'unlock' | 'setup'
+let _pinTempFirst = '';
+
+function updatePinDots() {
+  const dots = document.querySelectorAll('#pinDots .pin-dot');
+  dots.forEach((d, i) => d.classList.toggle('filled', i < _pinBuffer.length));
+}
+
+function lockAppNow() {
+  if (!state.pinCode || state.pinCode.length !== 4) return;
+  _pinMode = 'unlock';
+  _pinBuffer = '';
+  document.getElementById('pinPromptTitle').textContent = 'أدخل الرمز السري';
+  document.getElementById('pinPromptSub').textContent = state.officeName || 'نظام إدارة الحوالات';
+  updatePinDots();
+  document.getElementById('pinOverlay').classList.add('open');
+}
+
+function setupPinPrompt() {
+  closeModal('settingsModal');
+  _pinMode = 'setup';
+  _pinTempFirst = '';
+  _pinBuffer = '';
+  document.getElementById('pinPromptTitle').textContent = 'أدخل رمزاً سرياً جديداً (4 أرقام)';
+  document.getElementById('pinPromptSub').textContent = 'اضغط مسح للإلغاء';
+  updatePinDots();
+  document.getElementById('pinOverlay').classList.add('open');
+}
+
+function disablePin() {
+  if (!confirm('إلغاء القفل بالرمز السري؟')) return;
+  state.pinCode = '';
+  saveState();
+  openSettingsModal();
+  showToast('تم إلغاء القفل بالرمز السري');
+}
+
+function pinPress(digit) {
+  if (_pinBuffer.length >= 4) return;
+  _pinBuffer += digit;
+  updatePinDots();
+  if (_pinBuffer.length === 4) {
+    setTimeout(handlePinComplete, 120);
+  }
+}
+
+function pinBack() {
+  _pinBuffer = _pinBuffer.slice(0, -1);
+  updatePinDots();
+}
+
+function pinClear() {
+  if (_pinMode === 'setup' && _pinBuffer === '') {
+    document.getElementById('pinOverlay').classList.remove('open');
+    return;
+  }
+  _pinBuffer = '';
+  updatePinDots();
+}
+
+function handlePinComplete() {
+  if (_pinMode === 'unlock') {
+    if (_pinBuffer === state.pinCode) {
+      document.getElementById('pinOverlay').classList.remove('open');
+      _pinBuffer = '';
+      updatePinDots();
+    } else {
+      showToast('الرمز السري غير صحيح');
+      _pinBuffer = '';
+      updatePinDots();
+    }
+  } else if (_pinMode === 'setup') {
+    if (!_pinTempFirst) {
+      _pinTempFirst = _pinBuffer;
+      _pinBuffer = '';
+      document.getElementById('pinPromptTitle').textContent = 'أعد إدخال الرمز للتأكيد';
+      updatePinDots();
+    } else {
+      if (_pinBuffer === _pinTempFirst) {
+        state.pinCode = _pinBuffer;
+        saveState();
+        document.getElementById('pinOverlay').classList.remove('open');
+        showToast('تم تفعيل القفل بالرمز السري بنجاح');
+      } else {
+        showToast('الرمزان غير متطابقين، حاول مجدداً');
+        _pinTempFirst = '';
+        _pinBuffer = '';
+        document.getElementById('pinPromptTitle').textContent = 'أدخل رمزاً سرياً جديداً (4 أرقام)';
+        updatePinDots();
+      }
+    }
+  }
+}
+
+// ================= RECEIPT IMAGE GENERATOR (CANVAS - 100% OFFLINE) =================
+let _lastReceiptDataUrl = '';
+let _lastReceiptFileName = 'receipt.png';
+
+function openReceiptImage(txId) {
+  const t = state.transfers.find(x => x.id === txId);
+  if (!t) return;
+  const inBox = getBox(t.inBoxId);
+  const b1 = getBox(t.outBox1Id);
+  const b2 = getBox(t.outBox2Id);
+
+  const canvas = document.createElement('canvas');
+  const W = 800, H = 960;
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+
+  // Background
+  ctx.fillStyle = '#f8fafc';
+  ctx.fillRect(0, 0, W, H);
+
+  // Header Banner
+  const grad = ctx.createLinearGradient(0, 0, W, 200);
+  grad.addColorStop(0, '#0d9488');
+  grad.addColorStop(1, '#0f766e');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, 210);
+
+  // Office Title
+  ctx.fillStyle = '#ffffff';
+  ctx.textAlign = 'center';
+  ctx.direction = 'rtl';
+  ctx.font = 'bold 40px Tahoma, Arial, sans-serif';
+  ctx.fillText(toEnDigits(state.officeName || 'مكتب إدارة الحوالات'), W / 2, 92);
+
+  ctx.fillStyle = 'rgba(255,255,255,0.88)';
+  ctx.font = 'bold 26px Tahoma, Arial, sans-serif';
+  ctx.fillText(`إيصال حوالة مالية  #${t.id}`, W / 2, 148);
+
+  // Status Pill
+  const isDone = t.status === 'delivered';
+  ctx.fillStyle = isDone ? '#10b981' : '#f59e0b';
+  ctx.beginPath();
+  ctx.roundRect(W / 2 - 130, 178, 260, 56, 28);
+  ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 26px Tahoma, Arial, sans-serif';
+  ctx.fillText(isDone ? '✓ تم التسليم بنجاح' : '⏳ معلّقة بانتظار التسليم', W / 2, 215);
+
+  // Main White Card
+  ctx.fillStyle = '#ffffff';
+  ctx.strokeStyle = '#e2e8f0';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(44, 264, W - 88, 575, 22);
+  ctx.fill();
+  ctx.stroke();
+
+  const rows = [
+    ['اسم العميل', t.client || '-'],
+    ['التاريخ والوقت', `${t.date || ''}  ${t.time || ''}`.trim()],
+    ['المبلغ الوارد', `${fmtCur(t.inAmount, inBox?.currency || 'USD')}`],
+    ['جهة الوارد', inBox?.name || '-']
+  ];
+  if (isDone) {
+    let outTxt = fmtCur(t.outAmount1, b1?.currency || 'USD');
+    if (b2 && t.outAmount2 > 0) outTxt += ` + ${fmtCur(t.outAmount2, b2.currency)}`;
+    rows.push(['المبلغ المسلّم', outTxt]);
+  }
+  if (t.note) rows.push(['ملاحظة', t.note]);
+
+  let y = 335;
+  rows.forEach(([label, val], idx) => {
+    if (idx > 0) {
+      ctx.strokeStyle = '#f1f5f9';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(76, y - 42);
+      ctx.lineTo(W - 76, y - 42);
+      ctx.stroke();
+    }
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#64748b';
+    ctx.font = 'bold 24px Tahoma, Arial, sans-serif';
+    ctx.fillText(label, W - 82, y);
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = idx === 4 ? '#0d9488' : '#0f172a';
+    ctx.font = idx === 2 || idx === 4 ? 'bold 30px Tahoma, Arial, sans-serif' : 'bold 25px Tahoma, Arial, sans-serif';
+    ctx.fillText(toEnDigits(val), 82, y);
+    y += 86;
+  });
+
+  // Footer
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#64748b';
+  ctx.font = '22px Tahoma, Arial, sans-serif';
+  ctx.fillText('شكراً لتعاملكم وثقتكم بنا', W / 2, 888);
+  ctx.font = '18px Tahoma, Arial, sans-serif';
+  ctx.fillStyle = '#94a3b8';
+  ctx.fillText(toEnDigits(`تاريخ الإصدار: ${todayStr()} ${nowTimeStr()}`), W / 2, 924);
+
+  _lastReceiptDataUrl = canvas.toDataURL('image/png');
+  _lastReceiptFileName = `receipt_${t.id}_${todayStr()}.png`;
+  document.getElementById('receiptImgWrap').innerHTML = `<img src="${_lastReceiptDataUrl}" alt="إيصال حوالة" />`;
+  openModal('receiptImgModal');
+}
+
+function downloadReceiptImage() {
+  if (!_lastReceiptDataUrl) return;
+  const a = document.createElement('a');
+  a.href = _lastReceiptDataUrl;
+  a.download = _lastReceiptFileName;
+  a.click();
+  showToast('تم حفظ صورة الإيصال');
+}
+
+async function shareReceiptImage() {
+  if (!_lastReceiptDataUrl) return;
+  try {
+    const res = await fetch(_lastReceiptDataUrl);
+    const blob = await res.blob();
+    const file = new File([blob], _lastReceiptFileName, { type: 'image/png' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file], title: 'إيصال حوالة' });
+      return;
+    }
+  } catch (_) {}
+  downloadReceiptImage();
+  showToast('تم حفظ الصورة، يمكنك إرسالها مباشرة عبر واتساب');
+}
+
+// ================= CLIENTS DIRECTORY (VIP & STATS) =================
+function openClientsModal() {
+  document.getElementById('clientsSearch').value = '';
+  renderClientsDirectory();
+  openModal('clientsModal');
+}
+
+function renderClientsDirectory() {
+  const q = toEnDigits(document.getElementById('clientsSearch').value.trim().toLowerCase());
+  const map = {};
+  Object.keys(state.clients).forEach(name => {
+    map[name] = { name, phone: state.clients[name] || '', count: 0, volumeUSD: 0, profitUSD: 0, openDebts: 0 };
+  });
+  state.transfers.forEach(t => {
+    const name = t.client || 'غير مسمى';
+    if (!map[name]) map[name] = { name, phone: t.phone || '', count: 0, volumeUSD: 0, profitUSD: 0, openDebts: 0 };
+    if (t.phone && !map[name].phone) map[name].phone = t.phone;
+    map[name].count++;
+    const ib = getBox(t.inBoxId);
+    map[name].volumeUSD += toUSD(t.inAmount, ib ? ib.currency : 'USD');
+    map[name].profitUSD += Number(t.profitUSD) || 0;
+  });
+  state.debts.filter(d => !d.settled).forEach(d => {
+    const name = d.name || 'غير مسمى';
+    if (!map[name]) map[name] = { name, phone: d.phone || '', count: 0, volumeUSD: 0, profitUSD: 0, openDebts: 0 };
+    map[name].openDebts++;
+  });
+
+  let arr = Object.values(map).sort((a, b) => b.count - a.count || b.volumeUSD - a.volumeUSD);
+  if (q) arr = arr.filter(c => c.name.toLowerCase().includes(q) || (c.phone || '').includes(q));
+
+  const el = document.getElementById('clientsDirectoryList');
+  if (!arr.length) {
+    el.innerHTML = '<div class="empty-state">لا يوجد عملاء مسجلون بعد</div>';
+    return;
+  }
+  el.innerHTML = arr.map(c => {
+    const isVip = c.count >= 5 || c.volumeUSD >= 2000;
+    return `
+      <div class="tx-item">
+        <div class="flex-between" style="margin-bottom:4px;">
+          <div style="font-weight:800;font-size:14px;">${escHtml(c.name)} ${isVip ? '<span class="vip-badge">⭐ VIP</span>' : ''}</div>
+          <span class="text-muted num" style="font-size:11.5px;">${c.phone || ''}</span>
+        </div>
+        <div class="grid-3" style="margin:6px 0;">
+          <div class="stat-box" style="padding:6px;"><div class="stat-label">الحوالات</div><div class="stat-val num" style="font-size:13.5px;">${c.count}</div></div>
+          <div class="stat-box" style="padding:6px;"><div class="stat-label">الحجم ($)</div><div class="stat-val num sensitive" style="font-size:13.5px;">$${fmt(c.volumeUSD,0)}</div></div>
+          <div class="stat-box" style="padding:6px;"><div class="stat-label">أرباحك</div><div class="stat-val text-success num sensitive" style="font-size:13.5px;">$${fmt(c.profitUSD,2)}</div></div>
+        </div>
+        <div class="tx-actions">
+          <button class="btn btn-sm btn-primary" onclick="jumpToClientStatement('${escHtml(c.name).replace(/'/g,"\\'")}')">📄 كشف حساب</button>
+          ${c.phone ? `<button class="btn btn-wa btn-sm" onclick="openWA('${escHtml(c.phone)}','السلام عليكم ${escHtml(c.name)}')">💬 واتساب</button>` : ''}
+          ${c.openDebts > 0 ? `<span class="pill pill-pending num">ذمم مفتوحة: ${c.openDebts}</span>` : ''}
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function jumpToClientStatement(name) {
+  closeModal('clientsModal');
+  switchTab('reports');
+  document.getElementById('repClientInput').value = name;
+  renderClientStatement();
+}
+
+// ================= EXPENSE BREAKDOWN & PROFIT CHARTS =================
+function renderExpenseCategoryBreakdown(exps) {
+  if (!exps || !exps.length) return '';
+  const cats = {};
+  exps.forEach(m => {
+    const c = m.category || 'غير مصنّف';
+    const b = getBox(m.fromBoxId);
+    cats[c] = (cats[c] || 0) + toUSD(m.amount, b ? b.currency : 'USD');
+  });
+  const rows = Object.entries(cats)
+    .sort((a, b) => b[1] - a[1])
+    .map(([k, v]) => `<div class="flex-between" style="font-size:12px;padding:3px 0;"><span>${escHtml(k)}</span><b class="text-danger num sensitive">$${fmt(v,2)}</b></div>`)
+    .join('');
+  return `<div class="stat-box" style="text-align:right;"><div style="font-weight:800;font-size:12px;margin-bottom:4px;">📂 تفصيل المصاريف حسب الفئة</div>${rows}</div>`;
+}
+
+function renderProfitCharts() {
+  // 1. Last 7 days bar chart
+  const days = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    const iso = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    const lbl = `${String(d.getMonth()+1).padStart(2,'0')}/${String(d.getDate()).padStart(2,'0')}`;
+    let p = 0;
+    state.transfers.forEach(t => { if (t.date === iso) p += Number(t.profitUSD) || 0; });
+    days.push({ iso, lbl, p });
+  }
+  const maxAbs = Math.max(1, ...days.map(x => Math.abs(x.p)));
+  const chartEl = document.getElementById('profitChart7Days');
+  if (chartEl) {
+    chartEl.innerHTML = `<div class="chart-bars">` + days.map(d => {
+      const pct = Math.max(4, Math.round((Math.abs(d.p) / maxAbs) * 85));
+      return `
+        <div class="chart-col">
+          <div class="chart-val num">${d.p !== 0 ? '$' + fmt(d.p, 0) : '0'}</div>
+          <div class="chart-bar ${d.p < 0 ? 'neg' : ''}" style="height:${d.p === 0 ? 4 : pct}%;"></div>
+          <div class="chart-lbl num">${d.lbl}</div>
+        </div>`;
+    }).join('') + `</div>`;
+  }
+
+  // 2. Profit by Incoming Box
+  const byBox = {};
+  state.transfers.forEach(t => {
+    const b = getBox(t.inBoxId);
+    const key = b ? b.name : 'أخرى';
+    byBox[key] = (byBox[key] || 0) + (Number(t.profitUSD) || 0);
+  });
+  const entries = Object.entries(byBox).sort((a, b) => b[1] - a[1]);
+  const boxEl = document.getElementById('profitByBoxChart');
+  if (boxEl) {
+    if (!entries.length) {
+      boxEl.innerHTML = '<div class="text-muted" style="font-size:12px;text-align:center;">لا توجد بيانات أرباح كافية للعرض بعد</div>';
+    } else {
+      const maxB = Math.max(1, ...entries.map(e => Math.abs(e[1])));
+      boxEl.innerHTML = entries.map(([name, val]) => {
+        const w = Math.max(4, Math.round((Math.max(0, val) / maxB) * 100));
+        return `
+          <div class="hbar-row">
+            <div class="hbar-head"><span>${escHtml(name)}</span><b class="${val>=0?'text-success':'text-danger'} num">$${fmt(val,2)}</b></div>
+            <div class="hbar-track"><div class="hbar-fill" style="width:${w}%;"></div></div>
+          </div>`;
+      }).join('');
+    }
+  }
+}
+
 // Boot
 renderAll();
+if (state.pinCode && state.pinCode.length === 4) {
+  lockAppNow();
+}
 </script>
 </body>
 </html>
