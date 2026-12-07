@@ -1052,10 +1052,52 @@
               <input type="text" inputmode="decimal" class="form-control" id="fmRate" placeholder="1" oninput="updateFundMoveCalc(true)" />
             </div>
             <div class="form-group">
-              <label class="form-label">المبلغ المودَع</label>
-              <input type="text" inputmode="decimal" class="form-control" id="fmToAmount" placeholder="0" />
+              <label class="form-label">المبلغ المودَع الصافي</label>
+              <input type="text" inputmode="decimal" class="form-control" id="fmToAmount" placeholder="0" oninput="updateFundMovePreview()" />
             </div>
           </div>
+
+          <div class="form-group" style="margin-top:2px;">
+            <label style="display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;cursor:pointer;">
+              <input type="checkbox" id="fmBrokerToggle" onchange="toggleFmBrokerSection()" />
+              <span>💱 تحويل / تصريف عبر شركة صرافة (شركة العيد للصرافة...)</span>
+            </label>
+          </div>
+
+          <div id="fmBrokerSection" style="display:none;background:var(--card2);padding:10px;border-radius:10px;border:1px solid var(--border);margin-bottom:10px;">
+            <div class="form-row">
+              <div class="form-group" style="margin-bottom:6px;">
+                <label class="form-label">اسم شركة الصرافة</label>
+                <input type="text" class="form-control" id="fmBrokerName" list="brokersDatalist" value="شركة العيد للصرافة" placeholder="شركة العيد للصرافة" />
+                <datalist id="brokersDatalist">
+                  <option value="شركة العيد للصرافة"></option>
+                </datalist>
+              </div>
+              <div class="form-group" style="margin-bottom:6px;">
+                <label class="form-label">حالة الاستلام من الشركة</label>
+                <select class="form-control" id="fmBrokerStatus" onchange="updateFundMovePreview()">
+                  <option value="received">تم الاستلام في الصندوق فوراً</option>
+                  <option value="pending">بانتظار الاستلام (رصيد عند الشركة)</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group" style="margin-bottom:6px;">
+                <label class="form-label">نسبة عمولة الشركة % (اختياري)</label>
+                <input type="text" inputmode="decimal" class="form-control" id="fmBrokerCommPct" placeholder="0" oninput="applyFmBrokerCommPct()" />
+              </div>
+              <div class="form-group" style="margin-bottom:6px;">
+                <label class="form-label">عمولة الشركة المحسوبة ($)</label>
+                <div class="form-control num" id="fmBrokerFeeDisplay" style="background:var(--card);font-weight:800;color:var(--danger);">$0.00</div>
+              </div>
+            </div>
+            <label style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;cursor:pointer;margin-top:2px;">
+              <input type="checkbox" id="fmRecordFeeAsExpense" checked />
+              <span>📉 تسجيل عمولة الشركة ضمن مصاريف العمل في التقارير</span>
+            </label>
+          </div>
+
+          <div class="stat-box" id="fmTransferPreview" style="display:none;text-align:right;font-size:12px;margin-bottom:10px;"></div>
         </div>
         <div class="form-group" id="fmCatGroup" style="display:none;">
           <label class="form-label">تصنيف المصروف</label>
@@ -1871,6 +1913,14 @@ function renderHome() {
     else debtsOnMeUSD += u;
   });
 
+  let brokerReceivableUSD = 0;
+  state.fundMoves.forEach(m => {
+    if (m.type === 'transfer' && m.brokerStatus === 'pending') {
+      const tb = getBox(m.toBoxId);
+      brokerReceivableUSD += toUSD(m.toAmount, tb ? tb.currency : 'USD');
+    }
+  });
+
   let pendingClientLiabilityUSD = 0;
   const pendingTxs = state.transfers.filter(t => t.status === 'pending');
   pendingTxs.forEach(t => {
@@ -1890,12 +1940,13 @@ function renderHome() {
   const pBal = getPartnerBalances();
   const partnersDuesUSD = toUSD(pBal.ajBalanceTRY, 'TRY') + pBal.abBalanceUSD + toUSD(pBal.abBalanceSYP, 'SYP');
 
-  const netCapital = boxesTotalUSD + debtsForMeUSD - debtsOnMeUSD - pendingClientLiabilityUSD - partnersDuesUSD;
+  const netCapital = boxesTotalUSD + debtsForMeUSD + brokerReceivableUSD - debtsOnMeUSD - pendingClientLiabilityUSD - partnersDuesUSD;
   document.getElementById('netCapitalVal').textContent = '$' + fmt(netCapital, 2);
 
   document.getElementById('capitalDetails').innerHTML = `
     <div class="cap-row"><span>إجمالي الصناديق (مقوّم بالدولار)</span><span class="num">+$${fmt(boxesTotalUSD,2)}</span></div>
     <div class="cap-row"><span>ذمم لنا عند العملاء</span><span class="num">+$${fmt(debtsForMeUSD,2)}</span></div>
+    ${brokerReceivableUSD > 0 ? `<div class="cap-row"><span>مستحقات قيد الاستلام من شركات الصرافة</span><span class="num">+$${fmt(brokerReceivableUSD,2)}</span></div>` : ''}
     <div class="cap-row"><span>ذمم علينا للعملاء</span><span class="num">-$${fmt(debtsOnMeUSD,2)}</span></div>
     <div class="cap-row"><span>حوالات معلّقة (بانتظار التسليم)</span><span class="num">-$${fmt(pendingClientLiabilityUSD,2)}</span></div>
     <div class="cap-row"><span>مستحقات الشركاء (عبد الجليل + أبو بسام)</span><span class="num">-$${fmt(partnersDuesUSD,2)}</span></div>
@@ -1910,9 +1961,13 @@ function renderHome() {
     if ((t.date || '').startsWith(monthPrefix)) monthProfit += Number(t.profitUSD) || 0;
   });
   state.fundMoves.forEach(m => {
-    if (m.type === 'expense' && (m.date || '').startsWith(monthPrefix)) {
-      const b = getBox(m.fromBoxId);
-      monthExpense += toUSD(m.amount, b ? b.currency : 'USD');
+    if ((m.date || '').startsWith(monthPrefix)) {
+      if (m.type === 'expense') {
+        const b = getBox(m.fromBoxId);
+        monthExpense += toUSD(m.amount, b ? b.currency : 'USD');
+      } else if (m.type === 'transfer' && m.recordFeeAsExpense && m.feeUSD > 0) {
+        monthExpense += Number(m.feeUSD) || 0;
+      }
     }
   });
   document.getElementById('kpiTodayProfit').textContent = '$' + fmt(todayProfit, 2);
@@ -1975,8 +2030,17 @@ function renderBoxesTab() {
     const fb = getBox(m.fromBoxId);
     const tb = getBox(m.toBoxId);
     let desc = '';
+    let actionBtns = `<button class="btn btn-sm" onclick="reverseFundMove('${m.id}')">🗑️ عكس</button>`;
     if (m.type === 'transfer') {
-      desc = `🔄 سحب <b class="num">${fmtCur(m.amount, fb?.currency||'USD')}</b> (${escHtml(fb?.name||'')}) ⬅️ إيداع <b class="num">${fmtCur(m.toAmount, tb?.currency||'USD')}</b> (${escHtml(tb?.name||'')}) <span class="text-muted num">(صرف: ${fmt(m.rate, 4)})</span>`;
+      const isPendingBroker = m.brokerStatus === 'pending';
+      const brokerTag = m.brokerName ? `<span class="cat-pill">💱 ${escHtml(m.brokerName)}</span> ` : '';
+      const statusTag = isPendingBroker ? `<span class="pill pill-pending">⏳ بانتظار الاستلام</span> ` : '';
+      const feeTag = (m.feeUSD && m.feeUSD > 0.005) ? ` <span class="text-danger num" style="font-size:11px;">(عمولة/فرق: $${fmt(m.feeUSD, 2)})</span>` : '';
+      const destLabel = isPendingBroker ? `مستحق إلى <b>${escHtml(tb?.name||'')}</b>` : `إيداع في ${escHtml(tb?.name||'')}`;
+      desc = `${brokerTag}${statusTag}🔄 سحب <b class="num">${fmtCur(m.amount, fb?.currency||'USD')}</b> (${escHtml(fb?.name||'')}) ⬅️ <b class="num">${fmtCur(m.toAmount, tb?.currency||'USD')}</b> (${destLabel}) <span class="text-muted num">(صرف: ${fmt(m.rate, 4)})</span>${feeTag}`;
+      if (isPendingBroker) {
+        actionBtns = `<button class="btn btn-success btn-sm" onclick="receivePendingBrokerMove('${m.id}')">✅ استلام</button> ` + actionBtns;
+      }
     } else if (m.type === 'deposit') {
       desc = `📥 إيداع <b class="text-success num">${fmtCur(m.amount, fb?.currency||'USD')}</b> في ${escHtml(fb?.name||'')}`;
     } else {
@@ -1987,7 +2051,7 @@ function renderBoxesTab() {
       <div class="tx-item" style="margin-bottom:8px;">
         <div class="flex-between">
           <span class="text-muted num" style="font-size:11px;">${m.date} ${m.time || ''}</span>
-          <button class="btn btn-sm" onclick="reverseFundMove('${m.id}')">🗑️ عكس</button>
+          <div class="flex-gap">${actionBtns}</div>
         </div>
         <div style="font-size:12.5px;margin-top:4px;">${desc}</div>
         ${m.note ? `<div class="text-muted" style="font-size:11.5px;margin-top:3px;">📝 ${escHtml(m.note)}</div>` : ''}
@@ -2110,6 +2174,12 @@ function openFundMoveModal(type) {
   document.getElementById('fmAmount').value = '';
   document.getElementById('fmToAmount').value = '';
   document.getElementById('fmNote').value = '';
+  document.getElementById('fmBrokerToggle').checked = false;
+  document.getElementById('fmBrokerSection').style.display = 'none';
+  document.getElementById('fmBrokerName').value = 'شركة العيد للصرافة';
+  document.getElementById('fmBrokerStatus').value = 'received';
+  document.getElementById('fmBrokerCommPct').value = '';
+  document.getElementById('fmRecordFeeAsExpense').checked = true;
   populateBoxSelect('fmFromBox');
   populateBoxSelect('fmToBox', state.boxes[2]?.id || '');
 
@@ -2131,6 +2201,25 @@ function openFundMoveModal(type) {
   }
   document.getElementById('fmCatGroup').style.display = type === 'expense' ? 'block' : 'none';
   openModal('fundMoveModal');
+}
+
+function toggleFmBrokerSection() {
+  const chk = document.getElementById('fmBrokerToggle').checked;
+  document.getElementById('fmBrokerSection').style.display = chk ? 'block' : 'none';
+  updateFundMovePreview();
+}
+
+function applyFmBrokerCommPct() {
+  const fb = getBox(document.getElementById('fmFromBox').value);
+  const tb = getBox(document.getElementById('fmToBox').value);
+  if (!fb || !tb) return;
+  const amt = parseNum(document.getElementById('fmAmount').value);
+  const rate = parseNum(document.getElementById('fmRate').value) || 1;
+  const pct = parseNum(document.getElementById('fmBrokerCommPct').value);
+  const grossOut = convertByHumanRate(amt, fb.currency, tb.currency, rate);
+  const netOut = grossOut * (1 - (pct / 100));
+  document.getElementById('fmToAmount').value = tb.currency === 'SYP' ? Math.round(netOut) : Number(netOut.toFixed(2));
+  updateFundMovePreview();
 }
 
 function getDefaultPairRate(fromCur, toCur) {
@@ -2169,8 +2258,50 @@ function updateFundMoveCalc(keepCustomRate = false) {
   }
   const amt = parseNum(document.getElementById('fmAmount').value);
   const rate = parseNum(document.getElementById('fmRate').value) || 1;
-  const outAmt = convertByHumanRate(amt, fb.currency, tb.currency, rate);
+  const pct = document.getElementById('fmBrokerToggle').checked ? parseNum(document.getElementById('fmBrokerCommPct').value) : 0;
+  const grossOut = convertByHumanRate(amt, fb.currency, tb.currency, rate);
+  const outAmt = grossOut * (1 - (pct / 100));
   document.getElementById('fmToAmount').value = tb.currency === 'SYP' ? Math.round(outAmt) : Number(outAmt.toFixed(2));
+  updateFundMovePreview();
+}
+
+function updateFundMovePreview() {
+  const prev = document.getElementById('fmTransferPreview');
+  const feeDisp = document.getElementById('fmBrokerFeeDisplay');
+  if (!prev) return;
+  if (document.getElementById('fmType').value !== 'transfer') {
+    prev.style.display = 'none';
+    return;
+  }
+  const fb = getBox(document.getElementById('fmFromBox').value);
+  const tb = getBox(document.getElementById('fmToBox').value);
+  const amt = parseNum(document.getElementById('fmAmount').value);
+  const toAmt = parseNum(document.getElementById('fmToAmount').value);
+  if (!fb || !tb || amt <= 0) {
+    prev.style.display = 'none';
+    if (feeDisp) feeDisp.textContent = '$0.00';
+    return;
+  }
+  const fromUSD = toUSD(amt, fb.currency);
+  const toUSDVal = toUSD(toAmt, tb.currency);
+  const feeUSD = Math.max(0, fromUSD - toUSDVal);
+  if (feeDisp) feeDisp.textContent = '$' + fmt(feeUSD, 2);
+
+  const isBroker = document.getElementById('fmBrokerToggle').checked;
+  const brokerName = document.getElementById('fmBrokerName').value.trim() || 'شركة الصرافة';
+  const brokerStatus = document.getElementById('fmBrokerStatus').value;
+
+  if (isBroker || feeUSD > 0.01) {
+    prev.style.display = 'block';
+    prev.innerHTML = `
+      <div class="flex-between"><span>قيمة المبلغ الخارج بالدولار:</span><b class="num">$${fmt(fromUSD, 2)}</b></div>
+      <div class="flex-between"><span>المبلغ الصافي للوصول (${escHtml(tb.name)}):</span><b class="text-primary num">${fmtCur(toAmt, tb.currency)} (≈ $${fmt(toUSDVal, 2)})</b></div>
+      <div class="flex-between"><span>عمولة / فرق تصريف (${isBroker ? escHtml(brokerName) : 'مباشر'}):</span><b class="text-danger num">$${fmt(feeUSD, 2)}</b></div>
+      ${isBroker && brokerStatus === 'pending' ? `<div class="text-warn" style="margin-top:4px;font-weight:700;">⏳ سيُخصم من ${escHtml(fb.name)} الآن، ويُحفظ ${fmtCur(toAmt, tb.currency)} كرصيد مستحق عند ${escHtml(brokerName)} حتى الاستلام.</div>` : ''}
+    `;
+  } else {
+    prev.style.display = 'none';
+  }
 }
 
 function saveFundMove() {
@@ -2189,11 +2320,34 @@ function saveFundMove() {
     const rate = parseNum(document.getElementById('fmRate').value) || 1;
     if (toAmount <= 0) return showToast('المبلغ المودَع غير صحيح');
 
+    const isBroker = document.getElementById('fmBrokerToggle').checked;
+    const brokerName = isBroker ? (document.getElementById('fmBrokerName').value.trim() || 'شركة العيد للصرافة') : '';
+    const brokerStatus = isBroker ? document.getElementById('fmBrokerStatus').value : 'received';
+    const fromUSD = toUSD(amount, fb.currency);
+    const toUSDVal = toUSD(toAmount, tb.currency);
+    const feeUSD = Math.max(0, fromUSD - toUSDVal);
+    const recordFeeAsExpense = isBroker && feeUSD > 0.005 && document.getElementById('fmRecordFeeAsExpense').checked;
+
     fb.balance -= amount;
-    tb.balance += toAmount;
+    if (brokerStatus !== 'pending') {
+      tb.balance += toAmount;
+    }
+
     state.fundMoves.push({
-      id: 'fm_' + Date.now(), type, fromBoxId, toBoxId, amount, toAmount, rate,
-      note, date: todayStr(), time: nowTimeStr()
+      id: 'fm_' + Date.now(),
+      type,
+      fromBoxId,
+      toBoxId,
+      amount,
+      toAmount,
+      rate,
+      brokerName,
+      brokerStatus,
+      feeUSD,
+      recordFeeAsExpense,
+      note,
+      date: todayStr(),
+      time: nowTimeStr()
     });
   } else if (type === 'deposit') {
     fb.balance += amount;
@@ -2215,6 +2369,20 @@ function saveFundMove() {
   showToast('تم تنفيذ العملية بنجاح');
 }
 
+function receivePendingBrokerMove(id) {
+  const m = state.fundMoves.find(x => x.id === id);
+  if (!m || m.type !== 'transfer' || m.brokerStatus !== 'pending') return;
+  const tb = getBox(m.toBoxId);
+  if (!tb) return showToast('صندوق الاستلام غير موجود');
+  if (!confirm(`تأكيد استلام ${fmtCur(m.toAmount, tb.currency)} من "${m.brokerName || 'شركة الصرافة'}" وإيداعها في "${tb.name}"؟`)) return;
+  tb.balance += Number(m.toAmount) || 0;
+  m.brokerStatus = 'received';
+  m.receivedDate = todayStr();
+  saveState();
+  renderAll();
+  showToast(`تم استلام ${fmtCur(m.toAmount, tb.currency)} وإيداعها في ${tb.name}`);
+}
+
 function reverseFundMove(id) {
   const idx = state.fundMoves.findIndex(m => m.id === id);
   if (idx === -1) return;
@@ -2224,7 +2392,7 @@ function reverseFundMove(id) {
   const tb = getBox(m.toBoxId);
   if (m.type === 'transfer') {
     if (fb) fb.balance += Number(m.amount) || 0;
-    if (tb) tb.balance -= Number(m.toAmount) || 0;
+    if (tb && m.brokerStatus !== 'pending') tb.balance -= Number(m.toAmount) || 0;
   } else if (m.type === 'deposit') {
     if (fb) fb.balance -= Number(m.amount) || 0;
   } else {
@@ -3161,7 +3329,10 @@ function initReportDates() {
 
 function calcReportRange(fromDate, toDate) {
   const txs = state.transfers.filter(t => t.date >= fromDate && t.date <= toDate);
-  const exps = state.fundMoves.filter(m => m.type === 'expense' && m.date >= fromDate && m.date <= toDate);
+  const exps = state.fundMoves.filter(m =>
+    m.date >= fromDate && m.date <= toDate &&
+    (m.type === 'expense' || (m.type === 'transfer' && m.recordFeeAsExpense && m.feeUSD > 0))
+  );
   let grossProfit = 0, totalExpUSD = 0, totalInUSD = 0;
   txs.forEach(t => {
     grossProfit += Number(t.profitUSD) || 0;
@@ -3169,8 +3340,12 @@ function calcReportRange(fromDate, toDate) {
     totalInUSD += toUSD(t.inAmount, b ? b.currency : 'USD');
   });
   exps.forEach(m => {
-    const b = getBox(m.fromBoxId);
-    totalExpUSD += toUSD(m.amount, b ? b.currency : 'USD');
+    if (m.type === 'expense') {
+      const b = getBox(m.fromBoxId);
+      totalExpUSD += toUSD(m.amount, b ? b.currency : 'USD');
+    } else {
+      totalExpUSD += Number(m.feeUSD) || 0;
+    }
   });
   return { txs, exps, grossProfit, totalExpUSD, netNet: grossProfit - totalExpUSD, totalInUSD };
 }
@@ -3352,6 +3527,20 @@ function computeComprehensiveData() {
     dueDate: d.dueDate || '',
     note: d.note || ''
   }));
+  state.fundMoves.forEach(m => {
+    if (m.type === 'transfer' && m.brokerStatus === 'pending') {
+      const tb = getBox(m.toBoxId);
+      const cur = tb ? tb.currency : 'USD';
+      debtsForMe.push({
+        name: (m.brokerName || 'شركة صرافة') + ' (تصريف قيد الاستلام)',
+        amount: Number(m.toAmount) || 0,
+        currency: cur,
+        usd: toUSD(m.toAmount, cur),
+        dueDate: '',
+        note: 'إيداع منتظر إلى ' + (tb ? tb.name : '')
+      });
+    }
+  });
   const debtsForMeUSD = debtsForMe.reduce((s, d) => s + d.usd, 0);
 
   const totalAssetsUSD = boxesTotalUSD + debtsForMeUSD;
@@ -4125,9 +4314,14 @@ function renderExpenseCategoryBreakdown(exps) {
   if (!exps || !exps.length) return '';
   const cats = {};
   exps.forEach(m => {
-    const c = m.category || 'غير مصنّف';
-    const b = getBox(m.fromBoxId);
-    cats[c] = (cats[c] || 0) + toUSD(m.amount, b ? b.currency : 'USD');
+    if (m.type === 'transfer') {
+      const c = 'عمولات تصريف (' + (m.brokerName || 'شركات صرافة') + ')';
+      cats[c] = (cats[c] || 0) + (Number(m.feeUSD) || 0);
+    } else {
+      const c = m.category || 'غير مصنّف';
+      const b = getBox(m.fromBoxId);
+      cats[c] = (cats[c] || 0) + toUSD(m.amount, b ? b.currency : 'USD');
+    }
   });
   const rows = Object.entries(cats)
     .sort((a, b) => b[1] - a[1])
