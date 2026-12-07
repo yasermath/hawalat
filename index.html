@@ -759,6 +759,8 @@
         </div>
         <div class="flex-gap" style="margin-bottom:10px;">
           <button class="btn btn-primary btn-sm" onclick="openPartnerPayModal('abduljalil','TRY')">💸 تسديد دفعة (TRY)</button>
+          <button class="btn btn-sm" onclick="openPartnerAdjModal('abduljalil')">➕ تسوية / مستحقات</button>
+          <button class="btn btn-sm" onclick="openPartnerOpeningModal('abduljalil')">🏁 الرصيد الافتتاحي</button>
           <button class="btn btn-wa btn-sm" onclick="sharePartnerWA('abduljalil')">💬 واتساب</button>
           <button class="btn btn-sm" onclick="exportPartnerPDF('abduljalil')">📄 تحميل PDF</button>
         </div>
@@ -783,6 +785,8 @@
         <div class="flex-gap" style="margin-bottom:10px;">
           <button class="btn btn-primary btn-sm" onclick="openPartnerPayModal('abubassam','USD')">💸 تسديد (USD)</button>
           <button class="btn btn-primary btn-sm" onclick="openPartnerPayModal('abubassam','SYP')">💸 تسديد (SYP)</button>
+          <button class="btn btn-sm" onclick="openPartnerAdjModal('abubassam')">➕ تسوية / مستحقات</button>
+          <button class="btn btn-sm" onclick="openPartnerOpeningModal('abubassam')">🏁 الرصيد الافتتاحي</button>
           <button class="btn btn-wa btn-sm" onclick="sharePartnerWA('abubassam')">💬 واتساب</button>
           <button class="btn btn-sm" onclick="exportPartnerPDF('abubassam')">📄 تحميل PDF</button>
         </div>
@@ -1181,6 +1185,71 @@
     </div>
   </div>
 
+  <!-- MODAL: Partner Opening Balance -->
+  <div class="modal-backdrop" id="partnerOpeningModal">
+    <div class="modal">
+      <div class="modal-header">
+        <span id="poTitle">🏁 الرصيد الافتتاحي للشريك</span>
+        <button class="banner-close" onclick="closeModal('partnerOpeningModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="poPartner" />
+        <p style="font-size:12px;color:var(--muted);margin-top:0;">
+          أدخل المبلغ المستحق للشريك قبل بدء العمل على التطبيق. يُضاف مباشرة إلى حساب الشريك دون أن يخصم من صناديقك الحالية.
+        </p>
+        <div id="poFieldsContainer"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-primary btn-block" onclick="savePartnerOpening()">💾 حفظ الرصيد الافتتاحي</button>
+        <button class="btn" onclick="closeModal('partnerOpeningModal')">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Partner Manual Adjustment / Accrued Dues -->
+  <div class="modal-backdrop" id="partnerAdjModal">
+    <div class="modal">
+      <div class="modal-header">
+        <span id="paTitle">➕ تسوية / إضافة مستحقات للشريك</span>
+        <button class="banner-close" onclick="closeModal('partnerAdjModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="paPartner" />
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">نوع القيد</label>
+            <select class="form-control" id="paType">
+              <option value="add">➕ إضافة مستحقات للشريك (+)</option>
+              <option value="deduct">➖ خصم / تسوية من الشريك (-)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">العملة</label>
+            <select class="form-control" id="paCurrency"></select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">المبلغ</label>
+            <input type="text" inputmode="decimal" class="form-control" id="paAmount" placeholder="0" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">التاريخ</label>
+            <input type="date" class="form-control" id="paDate" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">البيان / السبب</label>
+          <input type="text" class="form-control" id="paNote" placeholder="مثال: فرق عمولات سابقة، تسوية حساب..." />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-primary btn-block" onclick="savePartnerAdj()">💾 حفظ القيد</button>
+        <button class="btn" onclick="closeModal('partnerAdjModal')">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL: Debts -->
   <div class="modal-backdrop" id="debtsModal">
     <div class="modal">
@@ -1549,8 +1618,8 @@ function createDefaultState() {
       { id: 'acc2', title: 'محفظة بينانس (USDT TRC20)', value: 'اضغط تعديل لإدخال عنوانك' }
     ],
     partners: {
-      abduljalil: { openingTRY: 0, payments: [] },
-      abubassam: { openingUSD: 0, openingSYP: 0, payments: [] }
+      abduljalil: { openingTRY: 0, payments: [], adjustments: [] },
+      abubassam: { openingUSD: 0, openingSYP: 0, payments: [], adjustments: [] }
     }
   };
 }
@@ -1566,9 +1635,13 @@ function loadState() {
     if (!raw) return createDefaultState();
     const parsed = JSON.parse(raw);
     const def = createDefaultState();
+    const mergedPartners = {
+      abduljalil: Object.assign({ openingTRY: 0, payments: [], adjustments: [] }, (parsed.partners && parsed.partners.abduljalil) || {}),
+      abubassam: Object.assign({ openingUSD: 0, openingSYP: 0, payments: [], adjustments: [] }, (parsed.partners && parsed.partners.abubassam) || {})
+    };
     return Object.assign(def, parsed, {
       rates: Object.assign(def.rates, parsed.rates || {}),
-      partners: Object.assign(def.partners, parsed.partners || {}),
+      partners: mergedPartners,
       clients: parsed.clients || {}
     });
   } catch (e) {
@@ -1665,6 +1738,11 @@ function getPartnerBalances() {
   state.transfers.forEach(t => {
     if (t.partner === 'abduljalil') ajEarned += Number(t.partnerComm) || 0;
   });
+  (state.partners.abduljalil.adjustments || []).forEach(a => {
+    const amt = Number(a.amount) || 0;
+    if (a.type === 'deduct') ajEarned -= amt;
+    else ajEarned += amt;
+  });
   (state.partners.abduljalil.payments || []).forEach(p => ajPaid += Number(p.amount) || 0);
 
   // Abu Bassam (USD & SYP)
@@ -1676,6 +1754,12 @@ function getPartnerBalances() {
       if (t.partnerCur === 'USD') abEarnedUSD += Number(t.partnerComm) || 0;
       if (t.partnerCur === 'SYP') abEarnedSYP += Number(t.partnerComm) || 0;
     }
+  });
+  (state.partners.abubassam.adjustments || []).forEach(a => {
+    const amt = Number(a.amount) || 0;
+    const sign = a.type === 'deduct' ? -1 : 1;
+    if (a.currency === 'USD') abEarnedUSD += sign * amt;
+    if (a.currency === 'SYP') abEarnedSYP += sign * amt;
   });
   (state.partners.abubassam.payments || []).forEach(p => {
     if (p.currency === 'USD') abPaidUSD += Number(p.amount) || 0;
@@ -2588,10 +2672,21 @@ function renderPartners() {
   // Abdul Jalil Ledger
   const ajRows = [];
   if (state.partners.abduljalil.openingTRY) {
-    ajRows.push({ date: '-', desc: 'رصيد افتتاحي منقول', amt: fmtCur(state.partners.abduljalil.openingTRY, 'TRY'), cls: 'text-primary' });
+    ajRows.push({ date: '-', desc: 'رصيد افتتاحي منقول', amt: fmtCur(state.partners.abduljalil.openingTRY, 'TRY'), cls: 'text-primary', editOpPartner: 'abduljalil' });
   }
   state.transfers.filter(t => t.partner === 'abduljalil').forEach(t => {
     ajRows.push({ date: t.date, desc: `عمولة 4% حوالة #${t.id} (${t.client})`, amt: '+' + fmtCur(t.partnerComm, 'TRY'), cls: 'text-success' });
+  });
+  (state.partners.abduljalil.adjustments || []).forEach(a => {
+    const isDed = a.type === 'deduct';
+    ajRows.push({
+      date: a.date,
+      desc: `${isDed ? 'تسوية خصم' : 'إضافة مستحقات'}${a.note ? ' (' + a.note + ')' : ''}`,
+      amt: (isDed ? '-' : '+') + fmtCur(a.amount, 'TRY'),
+      cls: isDed ? 'text-danger' : 'text-success',
+      delAdjId: a.id,
+      partner: 'abduljalil'
+    });
   });
   (state.partners.abduljalil.payments || []).forEach(p => {
     ajRows.push({ date: p.date, desc: `تسديد دفعة (${p.note || ''})`, amt: '-' + fmtCur(p.amount, 'TRY'), cls: 'text-danger', delId: p.id, partner: 'abduljalil' });
@@ -2600,10 +2695,21 @@ function renderPartners() {
 
   // Abu Bassam Ledger
   const abRows = [];
-  if (state.partners.abubassam.openingUSD) abRows.push({ date: '-', desc: 'رصيد افتتاحي (USD)', amt: fmtCur(state.partners.abubassam.openingUSD, 'USD'), cls: 'text-primary' });
-  if (state.partners.abubassam.openingSYP) abRows.push({ date: '-', desc: 'رصيد افتتاحي (SYP)', amt: fmtCur(state.partners.abubassam.openingSYP, 'SYP'), cls: 'text-primary' });
+  if (state.partners.abubassam.openingUSD) abRows.push({ date: '-', desc: 'رصيد افتتاحي (USD)', amt: fmtCur(state.partners.abubassam.openingUSD, 'USD'), cls: 'text-primary', editOpPartner: 'abubassam' });
+  if (state.partners.abubassam.openingSYP) abRows.push({ date: '-', desc: 'رصيد افتتاحي (SYP)', amt: fmtCur(state.partners.abubassam.openingSYP, 'SYP'), cls: 'text-primary', editOpPartner: 'abubassam' });
   state.transfers.filter(t => t.partner === 'abubassam').forEach(t => {
     abRows.push({ date: t.date, desc: `عمولة 2% حوالة #${t.id} (${t.client})`, amt: '+' + fmtCur(t.partnerComm, t.partnerCur), cls: 'text-success' });
+  });
+  (state.partners.abubassam.adjustments || []).forEach(a => {
+    const isDed = a.type === 'deduct';
+    abRows.push({
+      date: a.date,
+      desc: `${isDed ? 'تسوية خصم' : 'إضافة مستحقات'}${a.note ? ' (' + a.note + ')' : ''}`,
+      amt: (isDed ? '-' : '+') + fmtCur(a.amount, a.currency),
+      cls: isDed ? 'text-danger' : 'text-success',
+      delAdjId: a.id,
+      partner: 'abubassam'
+    });
   });
   (state.partners.abubassam.payments || []).forEach(p => {
     abRows.push({ date: p.date, desc: `تسديد دفعة (${p.note || ''})`, amt: '-' + fmtCur(p.amount, p.currency), cls: 'text-danger', delId: p.id, partner: 'abubassam' });
@@ -2613,18 +2719,115 @@ function renderPartners() {
 
 function renderPartnerRows(rows) {
   if (!rows.length) return '<div class="empty-state" style="padding:14px;">لا توجد حركات بعد</div>';
-  return [...rows].reverse().slice(0, 25).map(r => `
+  return [...rows].reverse().slice(0, 30).map(r => `
     <div class="flex-between" style="padding:6px 0;border-bottom:1px solid var(--border);font-size:12px;">
       <div>
         <div>${escHtml(r.desc)}</div>
         <div class="text-muted num" style="font-size:10.5px;">${r.date}</div>
       </div>
       <div style="display:flex;align-items:center;gap:6px;">
-        <b class="${r.cls} num">${r.amt}</b>
-        ${r.delId ? `<button class="btn btn-sm" style="padding:2px 6px;" onclick="deletePartnerPay('${r.partner}','${r.delId}')">🗑️</button>` : ''}
+        <b class="${r.cls} num sensitive">${r.amt}</b>
+        ${r.editOpPartner ? `<button class="btn btn-sm" style="padding:2px 6px;" title="تعديل الرصيد الافتتاحي" onclick="openPartnerOpeningModal('${r.editOpPartner}')">✏️</button>` : ''}
+        ${r.delAdjId ? `<button class="btn btn-sm" style="padding:2px 6px;" title="حذف القيد" onclick="deletePartnerAdj('${r.partner}','${r.delAdjId}')">🗑️</button>` : ''}
+        ${r.delId ? `<button class="btn btn-sm" style="padding:2px 6px;" title="حذف الدفعة" onclick="deletePartnerPay('${r.partner}','${r.delId}')">🗑️</button>` : ''}
       </div>
     </div>
   `).join('');
+}
+
+function openPartnerOpeningModal(partner) {
+  document.getElementById('poPartner').value = partner;
+  const cont = document.getElementById('poFieldsContainer');
+  if (partner === 'abduljalil') {
+    document.getElementById('poTitle').textContent = '🏁 الرصيد الافتتاحي: عبد الجليل';
+    cont.innerHTML = `
+      <div class="form-group">
+        <label class="form-label">الرصيد الافتتاحي بالليرة التركية (TRY)</label>
+        <input type="text" inputmode="decimal" class="form-control" id="poInputTRY" value="${state.partners.abduljalil.openingTRY || 0}" />
+      </div>`;
+  } else {
+    document.getElementById('poTitle').textContent = '🏁 الرصيد الافتتاحي: أبو بسام';
+    cont.innerHTML = `
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">الرصيد الافتتاحي (USD)</label>
+          <input type="text" inputmode="decimal" class="form-control" id="poInputUSD" value="${state.partners.abubassam.openingUSD || 0}" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">الرصيد الافتتاحي (SYP)</label>
+          <input type="text" inputmode="decimal" class="form-control" id="poInputSYP" value="${state.partners.abubassam.openingSYP || 0}" />
+        </div>
+      </div>`;
+  }
+  openModal('partnerOpeningModal');
+}
+
+function savePartnerOpening() {
+  const partner = document.getElementById('poPartner').value;
+  if (partner === 'abduljalil') {
+    state.partners.abduljalil.openingTRY = parseNum(document.getElementById('poInputTRY').value);
+  } else {
+    state.partners.abubassam.openingUSD = parseNum(document.getElementById('poInputUSD').value);
+    state.partners.abubassam.openingSYP = parseNum(document.getElementById('poInputSYP').value);
+  }
+  saveState();
+  closeModal('partnerOpeningModal');
+  renderAll();
+  showToast('تم تحديث الرصيد الافتتاحي للشريك');
+}
+
+function openPartnerAdjModal(partner) {
+  document.getElementById('paPartner').value = partner;
+  document.getElementById('paType').value = 'add';
+  document.getElementById('paAmount').value = '';
+  document.getElementById('paDate').value = todayStr();
+  document.getElementById('paNote').value = '';
+  const curSel = document.getElementById('paCurrency');
+  if (partner === 'abduljalil') {
+    document.getElementById('paTitle').textContent = '➕ تسوية / مستحقات: عبد الجليل';
+    curSel.innerHTML = '<option value="TRY">ليرة تركية (TRY)</option>';
+  } else {
+    document.getElementById('paTitle').textContent = '➕ تسوية / مستحقات: أبو بسام';
+    curSel.innerHTML = '<option value="USD">دولار (USD)</option><option value="SYP">سوري (SYP)</option>';
+  }
+  openModal('partnerAdjModal');
+}
+
+function savePartnerAdj() {
+  const partner = document.getElementById('paPartner').value;
+  const type = document.getElementById('paType').value;
+  const currency = document.getElementById('paCurrency').value;
+  const amount = parseNum(document.getElementById('paAmount').value);
+  const date = document.getElementById('paDate').value || todayStr();
+  const note = document.getElementById('paNote').value.trim();
+  if (amount <= 0) return showToast('أدخل مبلغاً صحيحاً أكبر من 0');
+
+  if (!Array.isArray(state.partners[partner].adjustments)) {
+    state.partners[partner].adjustments = [];
+  }
+  state.partners[partner].adjustments.push({
+    id: 'pa_' + Date.now(),
+    type,
+    currency,
+    amount,
+    date,
+    note
+  });
+  saveState();
+  closeModal('partnerAdjModal');
+  renderAll();
+  showToast('تم تسجيل القيد في حساب الشريك');
+}
+
+function deletePartnerAdj(partner, id) {
+  const arr = state.partners[partner].adjustments || [];
+  const idx = arr.findIndex(a => a.id === id);
+  if (idx === -1) return;
+  if (!confirm('حذف هذا القيد من حساب الشريك؟')) return;
+  arr.splice(idx, 1);
+  saveState();
+  renderAll();
+  showToast('تم حذف القيد');
 }
 
 function openPartnerPayModal(partner, cur) {
@@ -2684,13 +2887,29 @@ function exportPartnerPDF(partner) {
   const b = getPartnerBalances();
   const title = partner === 'abduljalil' ? 'كشف حساب الشريك عبد الجليل' : 'كشف حساب الشريك أبو بسام';
   const summary = partner === 'abduljalil'
-    ? `<p><b>الرصيد المستحق:</b> ${fmtCur(b.ajBalanceTRY, 'TRY')}</p>`
-    : `<p><b>الرصيد بالدولار:</b> ${fmtCur(b.abBalanceUSD, 'USD')} | <b>الرصيد بالسوري:</b> ${fmtCur(b.abBalanceSYP, 'SYP')}</p>`;
+    ? `<div class="p-summary"><b>الرصيد المستحق:</b> <span class="num">${fmtCur(b.ajBalanceTRY, 'TRY')}</span></div>`
+    : `<div class="p-summary"><b>الرصيد بالدولار:</b> <span class="num">${fmtCur(b.abBalanceUSD, 'USD')}</span> &nbsp;|&nbsp; <b>الرصيد بالسوري:</b> <span class="num">${fmtCur(b.abBalanceSYP, 'SYP')}</span></div>`;
+  let rows = '';
+  if (partner === 'abduljalil' && state.partners.abduljalil.openingTRY) {
+    rows += `<tr><td class="num">-</td><td>رصيد افتتاحي منقول</td><td class="num">+${fmtCur(state.partners.abduljalil.openingTRY, 'TRY')}</td></tr>`;
+  }
+  if (partner === 'abubassam' && state.partners.abubassam.openingUSD) {
+    rows += `<tr><td class="num">-</td><td>رصيد افتتاحي منقول (USD)</td><td class="num">+${fmtCur(state.partners.abubassam.openingUSD, 'USD')}</td></tr>`;
+  }
+  if (partner === 'abubassam' && state.partners.abubassam.openingSYP) {
+    rows += `<tr><td class="num">-</td><td>رصيد افتتاحي منقول (SYP)</td><td class="num">+${fmtCur(state.partners.abubassam.openingSYP, 'SYP')}</td></tr>`;
+  }
   const txs = state.transfers.filter(t => t.partner === partner);
+  const adjs = state.partners[partner].adjustments || [];
   const pays = state.partners[partner].payments || [];
-  let rows = txs.map(t => `<tr><td>${t.date}</td><td>عمولة حوالة #${t.id} (${escHtml(t.client)})</td><td>+${fmtCur(t.partnerComm, t.partnerCur)}</td></tr>`).join('');
-  rows += pays.map(p => `<tr><td>${p.date}</td><td>تسديد دفعة (${escHtml(p.note||'')})</td><td>-${fmtCur(p.amount, p.currency)}</td></tr>`).join('');
-  generatePDF(title, `<h2>${title}</h2><p>التاريخ: ${todayStr()}</p>${summary}<table><thead><tr><th>التاريخ</th><th>البيان</th><th>المبلغ</th></tr></thead><tbody>${rows || '<tr><td colspan="3">لا توجد حركات</td></tr>'}</tbody></table>`);
+  rows += txs.map(t => `<tr><td class="num">${t.date}</td><td>عمولة حوالة #${t.id} (${escHtml(t.client)})</td><td class="num">+${fmtCur(t.partnerComm, t.partnerCur)}</td></tr>`).join('');
+  rows += adjs.map(a => {
+    const isDed = a.type === 'deduct';
+    const cur = partner === 'abduljalil' ? 'TRY' : a.currency;
+    return `<tr><td class="num">${a.date}</td><td>${isDed ? 'تسوية خصم' : 'إضافة مستحقات'}${a.note ? ' (' + escHtml(a.note) + ')' : ''}</td><td class="num">${isDed ? '-' : '+'}${fmtCur(a.amount, cur)}</td></tr>`;
+  }).join('');
+  rows += pays.map(p => `<tr><td class="num">${p.date}</td><td>تسديد دفعة (${escHtml(p.note||'')})</td><td class="num">-${fmtCur(p.amount, p.currency)}</td></tr>`).join('');
+  generatePDF(title, `<h2>${title}</h2><div class="p-meta">التاريخ: <b class="num">${todayStr()}</b></div>${summary}<table><thead><tr><th>التاريخ</th><th>البيان</th><th>المبلغ</th></tr></thead><tbody>${rows || '<tr><td colspan="3">لا توجد حركات</td></tr>'}</tbody></table>`);
 }
 
 // ================= DEBTS =================
