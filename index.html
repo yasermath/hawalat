@@ -1140,6 +1140,7 @@
               <option value="USD">دولار (USD)</option>
               <option value="TRY">تركي (TRY)</option>
               <option value="SYP">سوري (SYP)</option>
+              <option value="QAR">ريال قطري (QAR)</option>
             </select>
           </div>
           <div class="form-group">
@@ -1327,6 +1328,7 @@
                   <option value="USD">USD</option>
                   <option value="TRY">TRY</option>
                   <option value="SYP">SYP</option>
+                  <option value="QAR">QAR</option>
                 </select>
               </div>
             </div>
@@ -1436,6 +1438,14 @@
           <div style="display:flex;gap:6px;">
             <input type="text" class="form-control" id="setOfficeName" placeholder="مكتب إدارة الحوالات" />
             <button class="btn btn-primary btn-sm" onclick="saveOfficeName()">حفظ</button>
+          </div>
+        </div>
+        <div class="divider"></div>
+        <div class="form-group">
+          <label class="form-label">🇶🇦 سعر صرف الريال القطري (1 USD = كم ريال قطري)</label>
+          <div style="display:flex;gap:6px;">
+            <input type="text" inputmode="decimal" class="form-control" id="setRateQAR" placeholder="3.65" />
+            <button class="btn btn-primary btn-sm" onclick="saveRateQAR()">تحديث</button>
           </div>
         </div>
         <div class="divider"></div>
@@ -1577,6 +1587,7 @@ function fmt(num, dec = 2) {
 function fmtCur(num, cur) {
   if (cur === 'SYP') return fmt(num, 0) + ' ل.س';
   if (cur === 'TRY') return fmt(num, 2) + ' TRY';
+  if (cur === 'QAR') return fmt(num, 2) + ' ر.ق';
   return '$' + fmt(num, 2);
 }
 
@@ -1638,7 +1649,7 @@ function createDefaultState() {
     officeName: 'مكتب إدارة الحوالات',
     pinCode: '',
     privacyMode: false,
-    rates: { TRY: 34.5, SYP: 14500 },
+    rates: { TRY: 34.5, SYP: 14500, QAR: 3.65 },
     lastBackupAt: null,
     nextTxId: 1,
     boxes: [
@@ -1701,6 +1712,7 @@ function toUSD(amount, cur) {
   if (cur === 'USD') return a;
   if (cur === 'TRY') return state.rates.TRY > 0 ? a / state.rates.TRY : 0;
   if (cur === 'SYP') return state.rates.SYP > 0 ? a / state.rates.SYP : 0;
+  if (cur === 'QAR') return (state.rates.QAR || 3.65) > 0 ? a / (state.rates.QAR || 3.65) : 0;
   return a;
 }
 
@@ -1709,6 +1721,7 @@ function fromUSD(usdAmount, cur) {
   if (cur === 'USD') return u;
   if (cur === 'TRY') return u * (state.rates.TRY || 1);
   if (cur === 'SYP') return u * (state.rates.SYP || 1);
+  if (cur === 'QAR') return u * (state.rates.QAR || 3.65);
   return u;
 }
 
@@ -2224,16 +2237,15 @@ function applyFmBrokerCommPct() {
 
 function getDefaultPairRate(fromCur, toCur) {
   if (fromCur === toCur) return 1;
-  // Rate expressed as: how many units of fromCur per 1 unit of toCur, or direct multiplier?
-  // Let's use intuitive human rate:
-  // TRY -> USD: rate = state.rates.TRY (divide)
-  // USD -> TRY: rate = state.rates.TRY (multiply)
-  // SYP -> USD: rate = state.rates.SYP (divide)
-  // USD -> SYP: rate = state.rates.SYP (multiply)
-  if ((fromCur === 'TRY' && toCur === 'USD') || (fromCur === 'USD' && toCur === 'TRY')) return state.rates.TRY;
-  if ((fromCur === 'SYP' && toCur === 'USD') || (fromCur === 'USD' && toCur === 'SYP')) return state.rates.SYP;
-  if (fromCur === 'TRY' && toCur === 'SYP') return Number((state.rates.SYP / state.rates.TRY).toFixed(2));
-  if (fromCur === 'SYP' && toCur === 'TRY') return Number((state.rates.SYP / state.rates.TRY).toFixed(2));
+  const rTRY = state.rates.TRY || 1;
+  const rSYP = state.rates.SYP || 1;
+  const rQAR = state.rates.QAR || 3.65;
+  if ((fromCur === 'TRY' && toCur === 'USD') || (fromCur === 'USD' && toCur === 'TRY')) return rTRY;
+  if ((fromCur === 'SYP' && toCur === 'USD') || (fromCur === 'USD' && toCur === 'SYP')) return rSYP;
+  if ((fromCur === 'QAR' && toCur === 'USD') || (fromCur === 'USD' && toCur === 'QAR')) return rQAR;
+  if ((fromCur === 'TRY' && toCur === 'SYP') || (fromCur === 'SYP' && toCur === 'TRY')) return Number((rSYP / rTRY).toFixed(2));
+  if ((fromCur === 'QAR' && toCur === 'SYP') || (fromCur === 'SYP' && toCur === 'QAR')) return Number((rSYP / rQAR).toFixed(2));
+  if ((fromCur === 'QAR' && toCur === 'TRY') || (fromCur === 'TRY' && toCur === 'QAR')) return Number((rTRY / rQAR).toFixed(4));
   return 1;
 }
 
@@ -2243,8 +2255,14 @@ function convertByHumanRate(amount, fromCur, toCur, rate) {
   if (fromCur === 'USD' && toCur === 'TRY') return amount * rate;
   if (fromCur === 'SYP' && toCur === 'USD') return amount / rate;
   if (fromCur === 'USD' && toCur === 'SYP') return amount * rate;
+  if (fromCur === 'QAR' && toCur === 'USD') return amount / rate;
+  if (fromCur === 'USD' && toCur === 'QAR') return amount * rate;
   if (fromCur === 'TRY' && toCur === 'SYP') return amount * rate;
   if (fromCur === 'SYP' && toCur === 'TRY') return amount / rate;
+  if (fromCur === 'QAR' && toCur === 'SYP') return amount * rate;
+  if (fromCur === 'SYP' && toCur === 'QAR') return amount / rate;
+  if (fromCur === 'QAR' && toCur === 'TRY') return amount * rate;
+  if (fromCur === 'TRY' && toCur === 'QAR') return amount / rate;
   return amount;
 }
 
@@ -3730,7 +3748,7 @@ function exportComprehensivePDF() {
 
     <div class="acc-rates-strip">
       <span><b>أسعار الصرف المعتمدة للتقييم:</b></span>
-      <span class="num">1 USD = <b>${state.rates.TRY} TRY</b> &nbsp;|&nbsp; 1 USD = <b>${fmt(state.rates.SYP, 0)} SYP</b></span>
+      <span class="num">1 USD = <b>${state.rates.TRY} TRY</b> &nbsp;|&nbsp; 1 USD = <b>${fmt(state.rates.SYP, 0)} SYP</b>${state.boxes.some(b => b.currency === 'QAR' && b.balance !== 0) || state.debts.some(d => !d.settled && d.currency === 'QAR') ? ` &nbsp;|&nbsp; 1 USD = <b>${state.rates.QAR || 3.65} QAR</b>` : ''}</span>
     </div>
 
     <div class="acc-kpis">
@@ -3828,7 +3846,7 @@ function shareComprehensiveWA() {
   const msg = `⚖️ قائمة المركز المالي (الميزانية العمومية)
 المنشأة: ${state.officeName || 'مكتب إدارة الحوالات'}
 كما في تاريخ: ${todayStr()}
-أسعار التقييم: 1$ = ${state.rates.TRY} TRY | ${fmt(state.rates.SYP, 0)} SYP
+أسعار التقييم: 1$ = ${state.rates.TRY} TRY | ${fmt(state.rates.SYP, 0)} SYP${state.boxes.some(b => b.currency === 'QAR' && b.balance !== 0) || state.debts.some(d => !d.settled && d.currency === 'QAR') ? ` | ${state.rates.QAR || 3.65} QAR` : ''}
 ==================
 أولاً: الأصول المتداولة (الإجمالي: $${fmt(c.totalAssetsUSD, 2)})
 1. النقدية والأرصدة لدى الصناديق والمصارف ($${fmt(c.boxesTotalUSD, 2)}):
@@ -3909,12 +3927,22 @@ function exportPeriodCSV() {
 }
 
 // ================= SETTINGS & BACKUP =================
+function saveRateQAR() {
+  const q = parseNum(document.getElementById('setRateQAR').value);
+  if (q <= 0) return showToast('أدخل سعر صرف صحيح أكبر من 0');
+  state.rates.QAR = q;
+  saveState();
+  renderAll();
+  showToast(`تم تحديث سعر الريال القطري: 1$ = ${q} ر.ق`);
+}
+
 function openSettingsModal() {
   const info = state.lastBackupAt
     ? `آخر نسخة احتياطية: ${new Date(state.lastBackupAt).toISOString().slice(0,10)}`
     : 'لم يتم أخذ أي نسخة احتياطية بعد';
   document.getElementById('lastBackupInfo').textContent = info;
   document.getElementById('setOfficeName').value = state.officeName || 'مكتب إدارة الحوالات';
+  document.getElementById('setRateQAR').value = state.rates.QAR || 3.65;
   const hasPin = !!(state.pinCode && state.pinCode.length === 4);
   document.getElementById('pinStatusText').textContent = hasPin ? '✅ القفل بالرمز السري مفعّل حالياً' : 'القفل بالرمز السري غير مفعّل';
   document.getElementById('disablePinBtn').style.display = hasPin ? 'inline-flex' : 'none';
