@@ -676,19 +676,20 @@
 
       <!-- Quick KPIs -->
       <div class="grid-3" style="margin-bottom:12px;">
-        <div class="stat-box">
-          <div class="stat-label">أرباح اليوم</div>
+        <div class="stat-box" style="cursor:pointer;" onclick="toggleKpiDetail('today')">
+          <div class="stat-label">أرباح اليوم <span style="font-size:10px;">▼</span></div>
           <div class="stat-val text-success num sensitive" id="kpiTodayProfit">$0.00</div>
         </div>
-        <div class="stat-box">
+        <div class="stat-box" style="cursor:pointer;" onclick="switchTab('transfers');document.getElementById('txFilterStatus').value='pending';renderTransfers();">
           <div class="stat-label">حوالات معلّقة</div>
           <div class="stat-val text-warn num" id="kpiPendingCount">0</div>
         </div>
-        <div class="stat-box">
-          <div class="stat-label">صافي الشهر</div>
+        <div class="stat-box" style="cursor:pointer;" onclick="toggleKpiDetail('month')">
+          <div class="stat-label">صافي الشهر <span style="font-size:10px;">▼</span></div>
           <div class="stat-val text-primary num sensitive" id="kpiMonthNet">$0.00</div>
         </div>
       </div>
+      <div class="card sensitive" id="kpiDetailDrawer" style="display:none;padding:12px;margin-bottom:12px;font-size:12.5px;"></div>
 
       <!-- Quick Actions -->
       <div class="grid-2" style="margin-bottom:12px;">
@@ -1992,27 +1993,56 @@ function renderHome() {
     <div class="cap-row"><span>مستحقات الشركاء (عبد الجليل + أبو بسام)</span><span class="num">-$${fmt(partnersDuesUSD,2)}</span></div>
   `;
 
-  // KPIs
+  // KPIs + Detailed Breakdowns
   const today = todayStr();
   const monthPrefix = today.slice(0, 7);
-  let todayProfit = 0, monthProfit = 0, monthExpense = 0;
+  let todayProfit = 0, todayTxCount = 0, todayDeliveredCount = 0, todayPendingCount = 0, todayCommUSD = 0;
+  let monthProfit = 0, monthTxCount = 0, monthExpense = 0, monthBrokerFeeUSD = 0;
+  const todayTxsList = [];
+
   state.transfers.forEach(t => {
-    if (t.date === today) todayProfit += Number(t.profitUSD) || 0;
-    if ((t.date || '').startsWith(monthPrefix)) monthProfit += Number(t.profitUSD) || 0;
+    const p = Number(t.profitUSD) || 0;
+    if (t.date === today) {
+      todayProfit += p;
+      todayTxCount++;
+      if (t.status === 'delivered') todayDeliveredCount++;
+      else todayPendingCount++;
+      if (Number(t.partnerComm) > 0) {
+        todayCommUSD += toUSD(t.partnerComm, t.partnerCur || getBox(t.inBoxId)?.currency || 'USD');
+      }
+      todayTxsList.push(t);
+    }
+    if ((t.date || '').startsWith(monthPrefix)) {
+      monthProfit += p;
+      monthTxCount++;
+    }
   });
+
   state.fundMoves.forEach(m => {
     if ((m.date || '').startsWith(monthPrefix)) {
       if (m.type === 'expense') {
         const b = getBox(m.fromBoxId);
         monthExpense += toUSD(m.amount, b ? b.currency : 'USD');
       } else if (m.type === 'transfer' && m.recordFeeAsExpense && m.feeUSD > 0) {
-        monthExpense += Number(m.feeUSD) || 0;
+        const fee = Number(m.feeUSD) || 0;
+        monthExpense += fee;
+        monthBrokerFeeUSD += fee;
       }
     }
   });
+
+  const monthNet = monthProfit - monthExpense;
   document.getElementById('kpiTodayProfit').textContent = '$' + fmt(todayProfit, 2);
   document.getElementById('kpiPendingCount').textContent = String(pendingTxs.length);
-  document.getElementById('kpiMonthNet').textContent = '$' + fmt(monthProfit - monthExpense, 2);
+  document.getElementById('kpiMonthNet').textContent = '$' + fmt(monthNet, 2);
+
+  window._kpiDetailsData = {
+    today, monthPrefix, todayProfit, todayTxCount, todayDeliveredCount, todayPendingCount, todayCommUSD, todayTxsList,
+    monthProfit, monthTxCount, monthExpense, monthBrokerFeeUSD, monthNet
+  };
+  if (window._activeKpiDetail) {
+    renderKpiDetailDrawer(window._activeKpiDetail);
+  }
 
   // Home Boxes Grid
   renderBoxesInto('homeBoxesGrid', true);
@@ -2021,6 +2051,65 @@ function renderHome() {
 function toggleCapitalDetails() {
   document.getElementById('capitalDetails').classList.toggle('open');
 }
+window._activeKpiDetail = '';
+
+function toggleKpiDetail(mode) {
+  const drawer = document.getElementById('kpiDetailDrawer');
+  if (!drawer) return;
+  if (window._activeKpiDetail === mode && drawer.style.display !== 'none') {
+    window._activeKpiDetail = '';
+    drawer.style.display = 'none';
+    return;
+  }
+  window._activeKpiDetail = mode;
+  renderKpiDetailDrawer(mode);
+  drawer.style.display = 'block';
+}
+
+function renderKpiDetailDrawer(mode) {
+  const drawer = document.getElementById('kpiDetailDrawer');
+  const d = window._kpiDetailsData;
+  if (!drawer || !d) return;
+
+  if (mode === 'today') {
+    const rowsHtml = d.todayTxsList.length
+      ? [...d.todayTxsList].reverse().slice(0, 8).map(t => {
+          const ib = getBox(t.inBoxId);
+          const p = Number(t.profitUSD) || 0;
+          return `<div class="flex-between" style="padding:4px 0;border-bottom:1px dashed var(--border);font-size:11.5px;">
+            <span>#${t.id} • ${escHtml(t.client || '-')} <span class="text-muted num">(${fmtCur(t.inAmount, ib?.currency || 'USD')})</span></span>
+            <b class="${p >= 0 ? 'text-success' : 'text-danger'} num">$${fmt(p, 2)}</b>
+          </div>`;
+        }).join('')
+      : '<div class="text-muted" style="font-size:11.5px;text-align:center;padding:6px 0;">لا توجد حوالات مسجّلة اليوم</div>';
+
+    drawer.innerHTML = `
+      <div class="flex-between" style="margin-bottom:8px;">
+        <b>📊 تفاصيل أرباح اليوم (<span class="num">${d.today}</span>)</b>
+        <button class="banner-close" onclick="toggleKpiDetail('today')" title="إغلاق">✕</button>
+      </div>
+      <div class="cap-row"><span>عدد حوالات اليوم</span><b class="num">${d.todayTxCount} (مسلّم: ${d.todayDeliveredCount} • معلّق: ${d.todayPendingCount})</b></div>
+      <div class="cap-row"><span>عمولات شركاء محتسبة اليوم</span><b class="text-muted num">$${fmt(d.todayCommUSD, 2)}</b></div>
+      <div class="cap-row"><span>صافي أرباحك اليوم</span><b class="${d.todayProfit >= 0 ? 'text-success' : 'text-danger'} num">$${fmt(d.todayProfit, 2)}</b></div>
+      <div class="divider" style="margin:7px 0;"></div>
+      ${rowsHtml}
+    `;
+  } else if (mode === 'month') {
+    const otherExpUSD = Math.max(0, d.monthExpense - d.monthBrokerFeeUSD);
+    drawer.innerHTML = `
+      <div class="flex-between" style="margin-bottom:8px;">
+        <b>📅 تفاصيل صافي الشهر (<span class="num">${d.monthPrefix}</span>)</b>
+        <button class="banner-close" onclick="toggleKpiDetail('month')" title="إغلاق">✕</button>
+      </div>
+      <div class="cap-row"><span>إجمالي أرباح حوالات الشهر (${d.monthTxCount} حوالة)</span><b class="text-success num">+$${fmt(d.monthProfit, 2)}</b></div>
+      <div class="cap-row"><span>مصاريف وسحوبات الشهر</span><b class="text-danger num">-$${fmt(otherExpUSD, 2)}</b></div>
+      ${d.monthBrokerFeeUSD > 0 ? `<div class="cap-row"><span>عمولات/فروق تصريف شركات الصرافة</span><b class="text-danger num">-$${fmt(d.monthBrokerFeeUSD, 2)}</b></div>` : ''}
+      <div class="divider" style="margin:7px 0;"></div>
+      <div class="cap-row" style="font-weight:800;"><span>صافي الشهر (الأرباح − المصاريف)</span><b class="${d.monthNet >= 0 ? 'text-primary' : 'text-danger'} num">$${fmt(d.monthNet, 2)}</b></div>
+    `;
+  }
+}
+
 
 // ================= BOXES RENDER & SETTINGS =================
 function hexToSoftBg(hex) {
