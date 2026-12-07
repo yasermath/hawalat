@@ -1162,6 +1162,33 @@
     </div>
   </div>
 
+  <!-- MODAL: Box Movements History -->
+  <div class="modal-backdrop" id="boxHistoryModal">
+    <div class="modal" style="max-width:600px;">
+      <div class="modal-header">
+        <span id="boxHistTitle">📜 حركات الصندوق</span>
+        <button class="banner-close" onclick="closeModal('boxHistoryModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="boxHistId" />
+        <div id="boxHistSummary" class="grid-3" style="margin-bottom:10px;"></div>
+        <div class="form-row" style="margin-bottom:10px;">
+          <select class="form-control" id="boxHistFilter" onchange="renderBoxHistoryList()">
+            <option value="all">كل الحركات</option>
+            <option value="in">الوارد / الإيداعات (+)</option>
+            <option value="out">الصادر / المسحوبات (-)</option>
+          </select>
+          <input type="text" class="form-control" id="boxHistSearch" placeholder="🔍 بحث في الحركات..." oninput="renderBoxHistoryList()" />
+        </div>
+        <div id="boxHistList"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-sm" id="boxHistSettingsBtn" onclick="openBoxFromHistory()">⚙️ إعدادات الصندوق</button>
+        <button class="btn btn-primary btn-block" onclick="closeModal('boxHistoryModal')">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL: Opening Balances -->
   <div class="modal-backdrop" id="openingModal">
     <div class="modal">
@@ -2010,16 +2037,16 @@ function renderBoxesInto(containerId, compact = false) {
   el.innerHTML = state.boxes.map(b => {
     const isLow = b.minAlert > 0 && b.balance < b.minAlert;
     const styleStr = b.color
-      ? `background:${hexToSoftBg(b.color)};border-right-color:${b.color};`
-      : '';
+      ? `background:${hexToSoftBg(b.color)};border-right-color:${b.color};cursor:pointer;`
+      : 'cursor:pointer;';
     const usdEq = b.currency !== 'USD' ? `<span class="num">≈ $${fmt(toUSD(b.balance, b.currency), 2)}</span>` : '<span>دولار أمريكي</span>';
     return `
-      <div class="box-card ${b.color ? 'colored' : ''}" style="${styleStr}">
+      <div class="box-card ${b.color ? 'colored' : ''}" style="${styleStr}" onclick="openBoxHistoryModal('${b.id}')">
         <div class="box-head">
           <div class="box-name">${escHtml(b.name)}</div>
           <div style="display:flex;align-items:center;gap:4px;">
             <span class="box-cur">${b.currency}</span>
-            ${!compact ? `<button class="btn btn-sm" style="padding:2px 6px;" onclick="openBoxModal('${b.id}')">⚙️</button>` : ''}
+            ${!compact ? `<button class="btn btn-sm" style="padding:2px 6px;" onclick="event.stopPropagation();openBoxModal('${b.id}')">⚙️</button>` : ''}
           </div>
         </div>
         <div class="box-bal num sensitive">${fmtCur(b.balance, b.currency)}</div>
@@ -2138,6 +2165,215 @@ function deleteCustomBox() {
   renderAll();
   showToast('تم حذف الصندوق');
 }
+function collectBoxMovements(boxId) {
+  const box = getBox(boxId);
+  if (!box) return [];
+  const items = [];
+
+  if (box.opening) {
+    items.push({
+      id: 'op_' + box.id,
+      sortKey: '0000-00-00 00:00',
+      date: '-',
+      time: '',
+      dir: Number(box.opening) >= 0 ? 'in' : 'out',
+      badge: '🏁 رصيد افتتاحي',
+      desc: `رصيد افتتاحي منقول للصندوق`,
+      amountStr: (Number(box.opening) >= 0 ? '+' : '') + fmtCur(box.opening, box.currency),
+      cls: Number(box.opening) >= 0 ? 'text-success' : 'text-danger',
+      note: ''
+    });
+  }
+
+  state.transfers.forEach(t => {
+    const sortKey = `${t.date || ''} ${t.time || '00:00'}`;
+    if (t.inBoxId === boxId) {
+      items.push({
+        id: 'tx_in_' + t.id,
+        sortKey,
+        date: t.date || '',
+        time: t.time || '',
+        dir: 'in',
+        badge: `📥 حوالة #${t.id}`,
+        desc: `وارد حوالة من العميل: <b>${escHtml(t.client || '-')}</b>`,
+        amountStr: '+' + fmtCur(t.inAmount, box.currency),
+        cls: 'text-success',
+        note: t.note || ''
+      });
+    }
+    if (t.status === 'delivered') {
+      if (t.outBox1Id === boxId && Number(t.outAmount1) > 0) {
+        items.push({
+          id: 'tx_o1_' + t.id,
+          sortKey,
+          date: t.date || '',
+          time: t.time || '',
+          dir: 'out',
+          badge: `📤 تسليم #${t.id}`,
+          desc: `تسليم حوالة للعميل: <b>${escHtml(t.client || '-')}</b>`,
+          amountStr: '-' + fmtCur(t.outAmount1, box.currency),
+          cls: 'text-danger',
+          note: t.note || ''
+        });
+      }
+      if (t.outBox2Id === boxId && Number(t.outAmount2) > 0) {
+        items.push({
+          id: 'tx_o2_' + t.id,
+          sortKey,
+          date: t.date || '',
+          time: t.time || '',
+          dir: 'out',
+          badge: `📤 تسليم مختلط #${t.id}`,
+          desc: `تسليم حوالة (جزء ثانٍ) للعميل: <b>${escHtml(t.client || '-')}</b>`,
+          amountStr: '-' + fmtCur(t.outAmount2, box.currency),
+          cls: 'text-danger',
+          note: t.note || ''
+        });
+      }
+    }
+  });
+
+  state.fundMoves.forEach(m => {
+    const sortKey = `${m.date || ''} ${m.time || '00:00'}`;
+    if (m.type === 'deposit' && m.fromBoxId === boxId) {
+      items.push({
+        id: 'fm_dep_' + m.id,
+        sortKey,
+        date: m.date || '',
+        time: m.time || '',
+        dir: 'in',
+        badge: '📥 إيداع',
+        desc: `إيداع مباشر في الصندوق`,
+        amountStr: '+' + fmtCur(m.amount, box.currency),
+        cls: 'text-success',
+        note: m.note || ''
+      });
+    } else if (m.type === 'expense' && m.fromBoxId === boxId) {
+      items.push({
+        id: 'fm_exp_' + m.id,
+        sortKey,
+        date: m.date || '',
+        time: m.time || '',
+        dir: 'out',
+        badge: `📤 ${m.category || 'مصروف'}`,
+        desc: `مصروف / سحب من الصندوق`,
+        amountStr: '-' + fmtCur(m.amount, box.currency),
+        cls: 'text-danger',
+        note: m.note || ''
+      });
+    } else if (m.type === 'transfer') {
+      const brokerLabel = m.brokerName ? ` عبر ${m.brokerName}` : '';
+      if (m.fromBoxId === boxId) {
+        items.push({
+          id: 'fm_tf_from_' + m.id,
+          sortKey,
+          date: m.date || '',
+          time: m.time || '',
+          dir: 'out',
+          badge: m.brokerName ? '💱 تصريف/تحويل' : '🔄 تحويل صادر',
+          desc: `سحب للتحويل إلى <b>${escHtml(getBox(m.toBoxId)?.name || '')}</b>${escHtml(brokerLabel)}`,
+          amountStr: '-' + fmtCur(m.amount, box.currency),
+          cls: 'text-danger',
+          note: m.note || ''
+        });
+      }
+      if (m.toBoxId === boxId && m.brokerStatus !== 'pending') {
+        items.push({
+          id: 'fm_tf_to_' + m.id,
+          sortKey,
+          date: m.date || '',
+          time: m.time || '',
+          dir: 'in',
+          badge: m.brokerName ? '💱 تصريف/وارد' : '🔄 تحويل وارد',
+          desc: `إيداع محوّل من <b>${escHtml(getBox(m.fromBoxId)?.name || '')}</b>${escHtml(brokerLabel)}`,
+          amountStr: '+' + fmtCur(m.toAmount, box.currency),
+          cls: 'text-success',
+          note: m.note || ''
+        });
+      }
+    }
+  });
+
+  ['abduljalil', 'abubassam'].forEach(pKey => {
+    const pName = pKey === 'abduljalil' ? 'عبد الجليل' : 'أبو بسام';
+    (state.partners[pKey]?.payments || []).forEach(p => {
+      if (p.boxId === boxId) {
+        items.push({
+          id: 'pp_' + p.id,
+          sortKey: `${p.date || ''} 00:00`,
+          date: p.date || '',
+          time: '',
+          dir: 'out',
+          badge: '🤝 تسديد شريك',
+          desc: `تسديد دفعة للشريك: <b>${pName}</b>`,
+          amountStr: '-' + fmtCur(p.amount, p.currency || box.currency),
+          cls: 'text-danger',
+          note: p.note || ''
+        });
+      }
+    });
+  });
+
+  items.sort((a, b) => b.sortKey.localeCompare(a.sortKey));
+  return items;
+}
+
+function openBoxHistoryModal(boxId) {
+  const b = getBox(boxId);
+  if (!b) return;
+  document.getElementById('boxHistId').value = boxId;
+  document.getElementById('boxHistTitle').textContent = `📜 حركات: ${b.name}`;
+  document.getElementById('boxHistFilter').value = 'all';
+  document.getElementById('boxHistSearch').value = '';
+
+  const allItems = collectBoxMovements(boxId);
+  const inCount = allItems.filter(x => x.dir === 'in').length;
+  const outCount = allItems.filter(x => x.dir === 'out').length;
+  document.getElementById('boxHistSummary').innerHTML = `
+    <div class="stat-box"><div class="stat-label">الرصيد الحالي</div><div class="stat-val text-primary num sensitive">${fmtCur(b.balance, b.currency)}</div></div>
+    <div class="stat-box"><div class="stat-label">حركات واردة (+)</div><div class="stat-val text-success num">${inCount}</div></div>
+    <div class="stat-box"><div class="stat-label">حركات صادرة (-)</div><div class="stat-val text-danger num">${outCount}</div></div>
+  `;
+
+  renderBoxHistoryList();
+  openModal('boxHistoryModal');
+}
+
+function renderBoxHistoryList() {
+  const boxId = document.getElementById('boxHistId').value;
+  const dirFilter = document.getElementById('boxHistFilter').value;
+  const q = toEnDigits(document.getElementById('boxHistSearch').value.trim().toLowerCase());
+  const el = document.getElementById('boxHistList');
+  let list = collectBoxMovements(boxId);
+  if (dirFilter !== 'all') list = list.filter(x => x.dir === dirFilter);
+  if (q) {
+    list = list.filter(x => `${x.badge} ${x.desc} ${x.amountStr} ${x.note} ${x.date}`.toLowerCase().includes(q));
+  }
+  if (!list.length) {
+    el.innerHTML = '<div class="empty-state">لا توجد حركات مسجّلة على هذا الصندوق</div>';
+    return;
+  }
+  el.innerHTML = list.map(x => `
+    <div class="tx-item" style="margin-bottom:8px;">
+      <div class="flex-between">
+        <span class="cat-pill">${escHtml(x.badge)}</span>
+        <span class="text-muted num" style="font-size:11px;">${x.date} ${x.time || ''}</span>
+      </div>
+      <div class="flex-between" style="margin-top:5px;">
+        <div style="font-size:12.5px;">${x.desc}</div>
+        <b class="${x.cls} num sensitive" style="font-size:13.5px;white-space:nowrap;">${x.amountStr}</b>
+      </div>
+      ${x.note ? `<div class="text-muted" style="font-size:11.5px;margin-top:3px;">📝 ${escHtml(x.note)}</div>` : ''}
+    </div>
+  `).join('');
+}
+
+function openBoxFromHistory() {
+  const boxId = document.getElementById('boxHistId').value;
+  closeModal('boxHistoryModal');
+  if (boxId) openBoxModal(boxId);
+}
+
 
 // ================= OPENING BALANCES =================
 function openOpeningModal() {
