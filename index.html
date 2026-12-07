@@ -824,6 +824,11 @@
       <!-- Period Report -->
       <div class="card">
         <div class="card-title"><span>📊 التقرير الدوري وصافي الصافي</span></div>
+        <div class="flex-gap" style="margin-bottom:8px;">
+          <button type="button" class="btn btn-sm" onclick="setReportQuickRange('today')">اليوم</button>
+          <button type="button" class="btn btn-sm" onclick="setReportQuickRange('week')">هذا الأسبوع</button>
+          <button type="button" class="btn btn-sm" onclick="setReportQuickRange('month')">هذا الشهر</button>
+        </div>
         <div class="form-row" style="margin-bottom:8px;">
           <div>
             <label class="form-label">من تاريخ</label>
@@ -839,6 +844,17 @@
           <button class="btn btn-primary btn-sm" onclick="exportPeriodPDF()">📄 تحميل PDF</button>
           <button class="btn btn-success btn-sm" onclick="exportPeriodCSV()">📥 تصدير Excel (CSV)</button>
         </div>
+      </div>
+
+      <!-- External Exchange Company Statement -->
+      <div class="card" id="brokerStatementCard">
+        <div class="card-title">
+          <span>💱 كشف حساب شركة الصرافة</span>
+        </div>
+        <div class="form-group" style="margin-bottom:8px;">
+          <select class="form-control" id="repBrokerSelect" onchange="renderBrokerStatement()"></select>
+        </div>
+        <div id="brokerStatementBox"></div>
       </div>
 
       <!-- Profit Analytics Charts -->
@@ -997,10 +1013,14 @@
             <input type="text" inputmode="decimal" class="form-control" id="delOutAmount1" oninput="updateDeliverPreview()" />
           </div>
         </div>
-        <div class="form-group">
+        <div class="form-group" style="display:flex;flex-wrap:wrap;gap:12px;">
           <label style="display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;cursor:pointer;">
             <input type="checkbox" id="delMixedToggle" onchange="document.getElementById('delMixedSection').style.display=this.checked?'block':'none';updateDeliverPreview();" />
             <span>📤 تسليم مختلط من صندوق ثانٍ</span>
+          </label>
+          <label style="display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;cursor:pointer;">
+            <input type="checkbox" id="delPartialToggle" onchange="updateDeliverPreview()" />
+            <span>✂️ تسليم جزئي (يبقى المتبقي معلّقاً)</span>
           </label>
         </div>
         <div id="delMixedSection" style="display:none;background:var(--card2);padding:10px;border-radius:10px;border:1px solid var(--border);margin-bottom:10px;">
@@ -1373,6 +1393,7 @@
           </div>
           <button class="btn btn-primary btn-sm btn-block" onclick="addDebt()">➕ تسجيل ذمة</button>
         </div>
+        <div id="debtsSummaryBox" class="grid-3" style="margin-bottom:10px;"></div>
         <div id="debtsList"></div>
       </div>
     </div>
@@ -1854,6 +1875,126 @@ function getPartnerBalances() {
     abBalanceUSD: abEarnedUSD - abPaidUSD,
     abBalanceSYP: abEarnedSYP - abPaidSYP
   };
+}
+
+
+// ================= BALANCE INSUFFICIENCY WARNING =================
+function confirmSufficientBalance(boxId, neededAmount, actionLabel) {
+  const b = getBox(boxId);
+  const need = Number(neededAmount) || 0;
+  if (!b || need <= 0) return true;
+  if (b.balance < need) {
+    const msg = `⚠️ تنبيه: رصيد صندوق "${b.name}" (${fmtCur(b.balance, b.currency)}) أقل من المبلغ المطلوب خصمه (${fmtCur(need, b.currency)}) أثناء ${actionLabel}.
+
+هل تريد المتابعة رغم نقص الرصيد؟`;
+    return confirm(msg);
+  }
+  return true;
+}
+
+// ================= QUICK PERIOD FILTERS IN REPORTS =================
+function setReportQuickRange(preset) {
+  const today = todayStr();
+  let from = today;
+  let to = today;
+  if (preset === 'week') {
+    const d = new Date();
+    const dayIdx = d.getDay(); // 0=Sun .. 6=Sat
+    const diffToSat = (dayIdx + 1) % 7;
+    d.setDate(d.getDate() - diffToSat);
+    from = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    to = today;
+  } else if (preset === 'month') {
+    from = today.slice(0, 8) + '01';
+    to = today;
+  }
+  document.getElementById('repFrom').value = from;
+  document.getElementById('repTo').value = to;
+  renderPeriodReport();
+}
+
+// ================= STANDALONE BROKER ACCOUNT STATEMENT =================
+function renderBrokerStatement() {
+  const sel = document.getElementById('repBrokerSelect');
+  const box = document.getElementById('brokerStatementBox');
+  if (!sel || !box) return;
+
+  const brokerMoves = state.fundMoves.filter(m => m.type === 'transfer' && m.brokerName);
+  const names = [...new Set(brokerMoves.map(m => m.brokerName.trim()).filter(Boolean))];
+  if (!names.includes('شركة العيد للصرافة')) names.unshift('شركة العيد للصرافة');
+
+  const prevVal = sel.value;
+  sel.innerHTML = names.map(n => `<option value="${escHtml(n)}">${escHtml(n)}</option>`).join('');
+  if (prevVal && names.includes(prevVal)) sel.value = prevVal;
+  else sel.value = names[0] || 'شركة العيد للصرافة';
+
+  const activeBroker = sel.value;
+  const rows = brokerMoves.filter(m => (m.brokerName || '').trim() === activeBroker);
+
+  if (!rows.length) {
+    box.innerHTML = `<div class="empty-state" style="padding:14px;">لا توجد حركات مسجّلة باسم "${escHtml(activeBroker)}" بعد</div>`;
+    return;
+  }
+
+  let sentUSD = 0, recvNowUSD = 0, pendingUSD = 0, feeUSD = 0;
+  rows.forEach(m => {
+    const fb = getBox(m.fromBoxId);
+    const tb = getBox(m.toBoxId);
+    sentUSD += toUSD(m.amount, fb?.currency || 'USD');
+    const toU = toUSD(m.toAmount, tb?.currency || 'USD');
+    if (m.brokerStatus === 'pending') pendingUSD += toU;
+    else recvNowUSD += toU;
+    feeUSD += Number(m.feeUSD) || 0;
+  });
+
+  const listHtml = [...rows].reverse().slice(0, 25).map(m => {
+    const fb = getBox(m.fromBoxId);
+    const tb = getBox(m.toBoxId);
+    const isPend = m.brokerStatus === 'pending';
+    return `
+      <div class="tx-item" style="margin-bottom:7px;">
+        <div class="flex-between">
+          <span class="pill ${isPend ? 'pill-pending' : 'pill-done'}">${isPend ? '⏳ بانتظار الاستلام' : '✅ مستلم'}</span>
+          <span class="text-muted num" style="font-size:11px;">${m.date} ${m.time || ''}</span>
+        </div>
+        <div style="font-size:12px;margin-top:4px;">
+          صادر: <b class="num">${fmtCur(m.amount, fb?.currency || 'USD')}</b> (${escHtml(fb?.name || '')})
+          ⬅️ مستحق/مودع: <b class="text-primary num">${fmtCur(m.toAmount, tb?.currency || 'USD')}</b> (${escHtml(tb?.name || '')})
+        </div>
+        <div class="flex-between" style="margin-top:4px;font-size:11px;">
+          <span class="text-danger num">عمولة/فرق: $${fmt(m.feeUSD || 0, 2)}</span>
+          ${isPend ? `<button class="btn btn-success btn-sm" onclick="receivePendingBrokerMove('${m.id}')">✅ استلام</button>` : ''}
+        </div>
+      </div>`;
+  }).join('');
+
+  box.innerHTML = `
+    <div class="grid-2" style="margin-bottom:8px;">
+      <div class="stat-box"><div class="stat-label">إجمالي المرسل للشركة</div><div class="stat-val num sensitive">$${fmt(sentUSD, 2)}</div></div>
+      <div class="stat-box"><div class="stat-label">مستلم في الصناديق</div><div class="stat-val text-success num sensitive">$${fmt(recvNowUSD, 2)}</div></div>
+      <div class="stat-box"><div class="stat-label">رصيد قيد الاستلام</div><div class="stat-val text-warn num sensitive">$${fmt(pendingUSD, 2)}</div></div>
+      <div class="stat-box"><div class="stat-label">إجمالي العمولات/الفروق</div><div class="stat-val text-danger num sensitive">$${fmt(feeUSD, 2)}</div></div>
+    </div>
+    ${listHtml}
+  `;
+}
+
+// ================= NET DEBTS SUMMARY =================
+function renderDebtsSummary() {
+  const el = document.getElementById('debtsSummaryBox');
+  if (!el) return;
+  let forMeUSD = 0, onMeUSD = 0;
+  state.debts.filter(d => !d.settled).forEach(d => {
+    const u = toUSD(d.amount, d.currency);
+    if (d.type === 'for_me') forMeUSD += u;
+    else onMeUSD += u;
+  });
+  const netUSD = forMeUSD - onMeUSD;
+  el.innerHTML = `
+    <div class="stat-box"><div class="stat-label">ذمم لنا</div><div class="stat-val text-success num sensitive">$${fmt(forMeUSD, 2)}</div></div>
+    <div class="stat-box"><div class="stat-label">ذمم علينا</div><div class="stat-val text-danger num sensitive">$${fmt(onMeUSD, 2)}</div></div>
+    <div class="stat-box" style="background:var(--primary-soft);border-color:var(--primary);"><div class="stat-label">صافي الذمم</div><div class="stat-val text-primary num sensitive">$${fmt(netUSD, 2)}</div></div>
+  `;
 }
 
 // ================= NAVIGATION & THEME =================
@@ -2654,6 +2795,7 @@ function saveFundMove() {
   const note = document.getElementById('fmNote').value.trim();
   const fb = getBox(fromBoxId);
   if (!fb || amount <= 0) return showToast('أدخل مبلغاً صحيحاً');
+  if ((type === 'transfer' || type === 'expense') && !confirmSufficientBalance(fromBoxId, amount, type === 'transfer' ? 'التحويل' : 'المصروف/السحب')) return;
 
   if (type === 'transfer') {
     const toBoxId = document.getElementById('fmToBox').value;
@@ -2912,6 +3054,13 @@ function saveTransfer() {
   if (!client) return showToast('أدخل اسم العميل');
   if (inAmount <= 0) return showToast('أدخل مبلغ الوارد');
   if (status === 'delivered' && outAmount1 <= 0 && outAmount2 <= 0) return showToast('أدخل مبلغ التسليم');
+  if (status === 'delivered') {
+    const oldTx = editId ? state.transfers.find(x => String(x.id) === String(editId)) : null;
+    const eff1 = outAmount1 - (oldTx && oldTx.status === 'delivered' && oldTx.outBox1Id === outBox1Id ? (Number(oldTx.outAmount1) || 0) : 0);
+    const eff2 = outAmount2 - (oldTx && oldTx.status === 'delivered' && oldTx.outBox2Id === outBox2Id ? (Number(oldTx.outAmount2) || 0) : 0);
+    if (eff1 > 0 && !confirmSufficientBalance(outBox1Id, eff1, 'تسليم الحوالة')) return;
+    if (eff2 > 0 && !confirmSufficientBalance(outBox2Id, eff2, 'تسليم الحوالة')) return;
+  }
 
   if (phone) state.clients[client] = phone;
   else if (!state.clients[client]) state.clients[client] = '';
@@ -2978,6 +3127,7 @@ function openDeliverModal(id) {
   document.getElementById('delMixedToggle').checked = hasLocked2;
   document.getElementById('delMixedSection').style.display = hasLocked2 ? 'block' : 'none';
   document.getElementById('delOutAmount2').value = hasLocked2 ? t.outAmount2 : '';
+  document.getElementById('delPartialToggle').checked = false;
 
   const inBox = getBox(t.inBoxId);
   let lockedHtml = '';
@@ -3068,7 +3218,42 @@ function confirmDeliverTransfer() {
   const mixed = document.getElementById('delMixedToggle').checked;
   const outBox2Id = mixed ? document.getElementById('delOutBox2').value : null;
   const outAmount2 = mixed ? parseNum(document.getElementById('delOutAmount2').value) : 0;
+  const isPartial = document.getElementById('delPartialToggle')?.checked;
   if (outAmount1 <= 0 && outAmount2 <= 0) return showToast('أدخل مبلغ التسليم');
+
+  if (outAmount1 > 0 && !confirmSufficientBalance(outBox1Id, outAmount1, 'تسليم الحوالة')) return;
+  if (outAmount2 > 0 && !confirmSufficientBalance(outBox2Id, outAmount2, 'تسليم الحوالة')) return;
+
+  const b1 = getBox(outBox1Id);
+  const b2 = getBox(outBox2Id);
+  const paidUSD = (b1 && outAmount1 > 0 ? toUSD(outAmount1, b1.currency) : 0) + (b2 && outAmount2 > 0 ? toUSD(outAmount2, b2.currency) : 0);
+  const targetUSD = getLockedTargetUSD(t);
+
+  if (isPartial && paidUSD < targetUSD - 0.01) {
+    if (b1 && outAmount1 > 0) b1.balance -= outAmount1;
+    if (b2 && outAmount2 > 0) b2.balance -= outAmount2;
+
+    const remUSD = Math.max(0, targetUSD - paidUSD);
+    const mainBox = b1 || b2;
+    const remInMain = mainBox ? (mainBox.currency === 'SYP' ? Math.round(fromUSD(remUSD, mainBox.currency)) : Number(fromUSD(remUSD, mainBox.currency).toFixed(2))) : 0;
+
+    t.outBox1Id = mainBox ? mainBox.id : t.outBox1Id;
+    t.outAmount1 = remInMain;
+    t.outBox2Id = null;
+    t.outAmount2 = 0;
+    t.status = 'pending';
+    const paidParts = [];
+    if (b1 && outAmount1 > 0) paidParts.push(`${fmtCur(outAmount1, b1.currency)} (${b1.name})`);
+    if (b2 && outAmount2 > 0) paidParts.push(`${fmtCur(outAmount2, b2.currency)} (${b2.name})`);
+    const partNote = `تسليم جزئي (${todayStr()}): ${paidParts.join(' + ')} • متبقي: ${mainBox ? fmtCur(remInMain, mainBox.currency) : '$' + fmt(remUSD, 2)}`;
+    t.note = t.note ? `${t.note} | ${partNote}` : partNote;
+
+    saveState();
+    closeModal('deliverModal');
+    renderAll();
+    showToast('تم تسجيل التسليم الجزئي وبقي المتبقي معلّقاً');
+    return;
+  }
 
   applyTransferToBoxes(t, -1);
   const m = computeTransferMetrics(t.inBoxId, t.inAmount, outBox1Id, outAmount1, outBox2Id, outAmount2, 'delivered');
@@ -3360,6 +3545,7 @@ function savePartnerPay() {
   const boxId = document.getElementById('ppBox').value;
   const note = document.getElementById('ppNote').value.trim();
   if (amount <= 0) return showToast('أدخل مبلغ التسديد');
+  if (!confirmSufficientBalance(boxId, amount, 'تسديد دفعة الشريك')) return;
   const b = getBox(boxId);
   if (b) b.balance -= amount;
   state.partners[partner].payments.push({
@@ -3476,6 +3662,7 @@ function deleteDebt(id) {
 }
 
 function renderDebtsList() {
+  renderDebtsSummary();
   const el = document.getElementById('debtsList');
   if (!state.debts.length) {
     el.innerHTML = '<div class="empty-state">لا توجد ذمم مسجّلة</div>';
@@ -3706,6 +3893,7 @@ function renderReports() {
   `;
   renderComprehensiveSummary();
   renderPeriodReport();
+  renderBrokerStatement();
   renderProfitCharts();
   renderClientStatement();
 }
