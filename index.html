@@ -910,7 +910,7 @@
             <label class="form-label">الحالة</label>
             <select class="form-control" id="txStatus" onchange="toggleTxDeliveryFields()">
               <option value="delivered">تم التسليم فوراً</option>
-              <option value="pending">معلّقة (لم تُسلّم بعد)</option>
+              <option value="pending">معلّقة (مسعّرة بانتظار طلب التسليم)</option>
             </select>
           </div>
           <div class="form-group">
@@ -921,6 +921,9 @@
 
         <div id="txDeliverySection">
           <div class="divider"></div>
+          <div id="txPendingLockBanner" class="banner warn" style="display:none;padding:8px 10px;font-size:11.5px;margin-bottom:8px;">
+            <div>📌 <b>تثبيت التسعيرة:</b> سجّل العملة والمبلغ المتفق تسليمه للعميل لحفظه وتثبيت ربحك؛ لن يُخصم من الصندوق إلا عند التسليم.</div>
+          </div>
           <div class="form-row">
             <div class="form-group">
               <label class="form-label">صندوق التسليم (1)</label>
@@ -1630,18 +1633,13 @@ function computeTransferMetrics(inBoxId, inAmount, outBox1Id, outAmount1, outBox
   const myCommUSD = toUSD(myComm, cur);
 
   let outUSD = 0;
-  if (status === 'delivered') {
-    const b1 = getBox(outBox1Id);
-    if (b1 && outAmount1 > 0) outUSD += toUSD(outAmount1, b1.currency);
-    const b2 = getBox(outBox2Id);
-    if (b2 && outAmount2 > 0) outUSD += toUSD(outAmount2, b2.currency);
-  }
+  const b1 = getBox(outBox1Id);
+  if (b1 && outAmount1 > 0) outUSD += toUSD(outAmount1, b1.currency);
+  const b2 = getBox(outBox2Id);
+  if (b2 && outAmount2 > 0) outUSD += toUSD(outAmount2, b2.currency);
 
-  // Real profit = (Inflow USD - Partner Commission USD) - Total Payout USD
-  // Note: For sham_me_2_5, partnerComm=0, if client receives 97.5% at base rate, profitUSD = 2.5% USD + any rate spread!
-  // For sham_ab_2_0_5, partnerComm=2%, if client receives 97.5% at base rate, profitUSD = 0.5% USD + any rate spread!
-  // For pending transfers, expected profit is myCommUSD until delivered.
-  const profitUSD = status === 'delivered'
+  const hasFixedOut = outUSD > 0;
+  const profitUSD = (status === 'delivered' || hasFixedOut)
     ? (inUSD - partnerCommUSD - outUSD)
     : myCommUSD;
 
@@ -1792,10 +1790,17 @@ function renderHome() {
   let pendingClientLiabilityUSD = 0;
   const pendingTxs = state.transfers.filter(t => t.status === 'pending');
   pendingTxs.forEach(t => {
-    const inBox = getBox(t.inBoxId);
-    const cur = inBox ? inBox.currency : 'USD';
-    const m = computeTransferMetrics(t.inBoxId, t.inAmount, null, 0, null, 0, 'pending');
-    pendingClientLiabilityUSD += toUSD(m.netToClientInCur, cur);
+    const b1 = getBox(t.outBox1Id);
+    const b2 = getBox(t.outBox2Id);
+    if ((b1 && t.outAmount1 > 0) || (b2 && t.outAmount2 > 0)) {
+      if (b1 && t.outAmount1 > 0) pendingClientLiabilityUSD += toUSD(t.outAmount1, b1.currency);
+      if (b2 && t.outAmount2 > 0) pendingClientLiabilityUSD += toUSD(t.outAmount2, b2.currency);
+    } else {
+      const inBox = getBox(t.inBoxId);
+      const cur = inBox ? inBox.currency : 'USD';
+      const m = computeTransferMetrics(t.inBoxId, t.inAmount, null, 0, null, 0, 'pending');
+      pendingClientLiabilityUSD += toUSD(m.netToClientInCur, cur);
+    }
   });
 
   const pBal = getPartnerBalances();
@@ -2200,7 +2205,9 @@ function openTransferModal(editId = '', prefill = null) {
 
 function toggleTxDeliveryFields() {
   const st = document.getElementById('txStatus').value;
-  document.getElementById('txDeliverySection').style.display = st === 'delivered' ? 'block' : 'none';
+  document.getElementById('txDeliverySection').style.display = 'block';
+  const lockBanner = document.getElementById('txPendingLockBanner');
+  if (lockBanner) lockBanner.style.display = st === 'pending' ? 'flex' : 'none';
   recalcTransferPreview();
 }
 
@@ -2270,9 +2277,10 @@ function recalcTransferPreview() {
 
   const prev = document.getElementById('txProfitPreview');
   const pClass = m.profitUSD >= 0 ? 'text-success' : 'text-danger';
+  const outLabel = status === 'delivered' ? 'إجمالي المسلّم بالدولار:' : 'المبلغ المثبّت للعميل بالدولار:';
   prev.innerHTML = `
     <div class="flex-between"><span>قيمة الوارد بالدولار:</span><b class="num">$${fmt(m.inUSD, 2)}</b></div>
-    ${status === 'delivered' ? `<div class="flex-between"><span>إجمالي المسلّم بالدولار:</span><b class="num">$${fmt(m.outUSD, 2)}</b></div>` : ''}
+    ${m.outUSD > 0 ? `<div class="flex-between"><span>${outLabel}</span><b class="num">$${fmt(m.outUSD, 2)}</b></div>` : ''}
     <div class="flex-between"><span>صافي ربحك (عمولة + فرق صرف):</span><b class="${pClass} num">$${fmt(m.profitUSD, 2)}</b></div>
   `;
 }
@@ -2297,11 +2305,13 @@ function saveTransfer() {
   const inAmount = parseNum(document.getElementById('txInAmount').value);
   const status = document.getElementById('txStatus').value;
   const date = document.getElementById('txDate').value || todayStr();
-  const outBox1Id = status === 'delivered' ? document.getElementById('txOutBox1').value : null;
-  const outAmount1 = status === 'delivered' ? parseNum(document.getElementById('txOutAmount1').value) : 0;
-  const mixed = status === 'delivered' && document.getElementById('txMixedToggle').checked;
-  const outBox2Id = mixed ? document.getElementById('txOutBox2').value : null;
+  const rawOutBox1Id = document.getElementById('txOutBox1').value;
+  const outAmount1 = parseNum(document.getElementById('txOutAmount1').value);
+  const mixed = document.getElementById('txMixedToggle').checked;
+  const rawOutBox2Id = mixed ? document.getElementById('txOutBox2').value : null;
   const outAmount2 = mixed ? parseNum(document.getElementById('txOutAmount2').value) : 0;
+  const outBox1Id = (status === 'delivered' || outAmount1 > 0) ? rawOutBox1Id : null;
+  const outBox2Id = (mixed && outAmount2 > 0) ? rawOutBox2Id : null;
   const note = document.getElementById('txNote').value.trim();
 
   if (!client) return showToast('أدخل اسم العميل');
@@ -2362,28 +2372,67 @@ function openDeliverModal(id) {
   const t = state.transfers.find(x => x.id === id);
   if (!t) return;
   document.getElementById('delTxId').value = id;
-  populateBoxSelect('delOutBox1', 'cash_usd');
-  populateBoxSelect('delOutBox2', 'cash_syp');
-  document.getElementById('delMixedToggle').checked = false;
-  document.getElementById('delMixedSection').style.display = 'none';
-  document.getElementById('delOutAmount2').value = '';
+  const b1 = getBox(t.outBox1Id);
+  const b2 = getBox(t.outBox2Id);
+  const hasLocked1 = !!(b1 && t.outAmount1 > 0);
+  const hasLocked2 = !!(b2 && t.outAmount2 > 0);
+
+  populateBoxSelect('delOutBox1', hasLocked1 ? t.outBox1Id : 'cash_usd');
+  populateBoxSelect('delOutBox2', hasLocked2 ? t.outBox2Id : 'cash_syp');
+
+  document.getElementById('delMixedToggle').checked = hasLocked2;
+  document.getElementById('delMixedSection').style.display = hasLocked2 ? 'block' : 'none';
+  document.getElementById('delOutAmount2').value = hasLocked2 ? t.outAmount2 : '';
+
   const inBox = getBox(t.inBoxId);
+  let lockedHtml = '';
+  if (hasLocked1 || hasLocked2) {
+    const parts = [];
+    if (hasLocked1) parts.push(`${fmtCur(t.outAmount1, b1.currency)} (${escHtml(b1.name)})`);
+    if (hasLocked2) parts.push(`${fmtCur(t.outAmount2, b2.currency)} (${escHtml(b2.name)})`);
+    lockedHtml = `<div style="margin-top:3px;color:var(--primary);">📌 المبلغ المثبّت للعميل: <b class="num">${parts.join(' + ')}</b></div>`;
+  }
+
   document.getElementById('delTxSummary').innerHTML = `
     <div><b>الحوالة #${t.id}</b> — ${escHtml(t.client)}</div>
     <div>الوارد: <b class="num">${fmtCur(t.inAmount, inBox?.currency||'USD')}</b> (${escHtml(inBox?.name||'')})</div>
+    ${lockedHtml}
   `;
-  suggestDeliverOut1();
+
+  if (hasLocked1) {
+    document.getElementById('delOutAmount1').value = t.outAmount1;
+    updateDeliverPreview();
+  } else {
+    suggestDeliverOut1();
+  }
   openModal('deliverModal');
+}
+
+function getLockedTargetUSD(t) {
+  const b1 = getBox(t.outBox1Id);
+  const b2 = getBox(t.outBox2Id);
+  let lockedUSD = 0;
+  if (b1 && t.outAmount1 > 0) lockedUSD += toUSD(t.outAmount1, b1.currency);
+  if (b2 && t.outAmount2 > 0) lockedUSD += toUSD(t.outAmount2, b2.currency);
+  if (lockedUSD > 0) return lockedUSD;
+  const inBox = getBox(t.inBoxId);
+  const m = computeTransferMetrics(t.inBoxId, t.inAmount, null, 0, null, 0, 'pending');
+  return toUSD(m.netToClientInCur, inBox ? inBox.currency : 'USD');
 }
 
 function suggestDeliverOut1() {
   const t = state.transfers.find(x => x.id === Number(document.getElementById('delTxId').value));
   if (!t) return;
-  const inBox = getBox(t.inBoxId);
   const out1 = getBox(document.getElementById('delOutBox1').value);
-  if (!inBox || !out1) return;
-  const m = computeTransferMetrics(t.inBoxId, t.inAmount, null, 0, null, 0, 'pending');
-  const sugg = fromUSD(toUSD(m.netToClientInCur, inBox.currency), out1.currency);
+  if (!out1) return;
+  const lockedB1 = getBox(t.outBox1Id);
+  if (lockedB1 && t.outAmount1 > 0 && lockedB1.currency === out1.currency && !document.getElementById('delMixedToggle').checked) {
+    document.getElementById('delOutAmount1').value = t.outAmount1;
+    updateDeliverPreview();
+    return;
+  }
+  const targetUSD = getLockedTargetUSD(t);
+  const sugg = fromUSD(targetUSD, out1.currency);
   document.getElementById('delOutAmount1').value = out1.currency === 'SYP' ? Math.round(sugg) : Number(sugg.toFixed(2));
   updateDeliverPreview();
 }
@@ -2391,11 +2440,11 @@ function suggestDeliverOut1() {
 function calcDeliverRemainder() {
   const t = state.transfers.find(x => x.id === Number(document.getElementById('delTxId').value));
   if (!t) return;
-  const inBox = getBox(t.inBoxId);
   const out1 = getBox(document.getElementById('delOutBox1').value);
   const out2 = getBox(document.getElementById('delOutBox2').value);
-  const m = computeTransferMetrics(t.inBoxId, t.inAmount, null, 0, null, 0, 'pending');
-  const remUSD = Math.max(0, toUSD(m.netToClientInCur, inBox.currency) - toUSD(parseNum(document.getElementById('delOutAmount1').value), out1.currency));
+  if (!out1 || !out2) return;
+  const targetUSD = getLockedTargetUSD(t);
+  const remUSD = Math.max(0, targetUSD - toUSD(parseNum(document.getElementById('delOutAmount1').value), out1.currency));
   const rem2 = fromUSD(remUSD, out2.currency);
   document.getElementById('delOutAmount2').value = out2.currency === 'SYP' ? Math.round(rem2) : Number(rem2.toFixed(2));
   updateDeliverPreview();
@@ -2448,16 +2497,25 @@ function openWA(phone, text) {
   window.open(url, '_blank');
 }
 
+function formatTxOutAmounts(t) {
+  const b1 = getBox(t.outBox1Id);
+  const b2 = getBox(t.outBox2Id);
+  const parts = [];
+  if (b1 && t.outAmount1 > 0) parts.push(fmtCur(t.outAmount1, b1.currency));
+  if (b2 && t.outAmount2 > 0) parts.push(fmtCur(t.outAmount2, b2.currency));
+  return parts.join(' + ');
+}
+
 function shareTransferWA(id) {
   const t = state.transfers.find(x => x.id === id);
   if (!t) return;
   const inBox = getBox(t.inBoxId);
-  const b1 = getBox(t.outBox1Id);
-  const b2 = getBox(t.outBox2Id);
+  const lockedStr = formatTxOutAmounts(t);
   let outLine = 'الحالة: معلّقة (بانتظار التسليم)';
   if (t.status === 'delivered') {
-    outLine = `المسلّم: ${fmtCur(t.outAmount1, b1?.currency||'USD')}`;
-    if (b2 && t.outAmount2 > 0) outLine += ` + ${fmtCur(t.outAmount2, b2.currency)}`;
+    outLine = `المسلّم: ${lockedStr}`;
+  } else if (lockedStr) {
+    outLine = `الصافي المثبّت للتسليم عند الطلب: ${lockedStr}`;
   }
   const msg = `إيصال حوالة #${t.id}\nالعميل: ${t.client}\nالتاريخ: ${t.date}\nالوارد: ${fmtCur(t.inAmount, inBox?.currency||'USD')} (${inBox?.name||''})\n${outLine}\nشكراً لتعاملكم معنا`;
   openWA(t.phone || state.clients[t.client], msg);
@@ -2485,15 +2543,20 @@ function renderTransfers() {
     const inBox = getBox(t.inBoxId);
     const b1 = getBox(t.outBox1Id);
     const b2 = getBox(t.outBox2Id);
+    const hasLocked = (b1 && t.outAmount1 > 0) || (b2 && t.outAmount2 > 0);
+    const lockedHtml = (b1 && t.outAmount1 > 0 ? `<b class="num">${fmtCur(t.outAmount1, b1.currency)}</b> (${escHtml(b1.name)})` : '') +
+      (b2 && t.outAmount2 > 0 ? `${b1 && t.outAmount1 > 0 ? ' + ' : ''}<b class="num">${fmtCur(t.outAmount2, b2.currency)}</b> (${escHtml(b2.name)})` : '');
     const outStr = t.status === 'delivered'
-      ? `<b class="num">${fmtCur(t.outAmount1, b1?.currency||'USD')}</b> (${escHtml(b1?.name||'')})` +
-        (b2 && t.outAmount2 > 0 ? ` + <b class="num">${fmtCur(t.outAmount2, b2.currency)}</b> (${escHtml(b2.name)})` : '')
-      : '<span class="text-warn">بانتظار التسليم</span>';
+      ? lockedHtml
+      : (hasLocked
+          ? `${lockedHtml} <span class="text-warn" style="font-size:11px;">(مثبّت بانتظار الطلب)</span>`
+          : '<span class="text-warn">بانتظار التسليم</span>');
+    const badgeText = t.status === 'delivered' ? 'تم التسليم' : (hasLocked ? 'معلّقة • مسعّرة' : 'معلّقة');
     return `
       <div class="tx-item">
         <div class="tx-head">
           <div class="tx-client"><span class="text-muted num">#${t.id}</span> ${escHtml(t.client)}</div>
-          <span class="pill ${t.status === 'delivered' ? 'pill-done' : 'pill-pending'}">${t.status === 'delivered' ? 'تم التسليم' : 'معلّقة'}</span>
+          <span class="pill ${t.status === 'delivered' ? 'pill-done' : 'pill-pending'}">${badgeText}</span>
         </div>
         <div class="tx-body">
           <div>📥 الوارد: <b class="num">${fmtCur(t.inAmount, inBox?.currency||'USD')}</b> <span class="text-muted">(${escHtml(inBox?.name||'')})</span></div>
@@ -2938,8 +3001,9 @@ function renderClientStatement() {
   if (!txs.length && !debts.length) { box.innerHTML = '<div class="empty-state">لا توجد حركات لهذا العميل</div>'; return; }
   let rows = txs.map(t => {
     const ib = getBox(t.inBoxId);
-    const b1 = getBox(t.outBox1Id);
-    return `<tr><td class="num">${t.date}</td><td class="num">#${t.id}</td><td class="num">${fmtCur(t.inAmount, ib?.currency||'USD')}</td><td class="num">${t.status==='delivered'?fmtCur(t.outAmount1, b1?.currency||'USD'):'معلّقة'}</td></tr>`;
+    const outTxt = formatTxOutAmounts(t);
+    const statusCol = t.status === 'delivered' ? outTxt : (outTxt ? `${outTxt} (معلّقة)` : 'معلّقة');
+    return `<tr><td class="num">${t.date}</td><td class="num">#${t.id}</td><td class="num">${fmtCur(t.inAmount, ib?.currency||'USD')}</td><td class="num">${statusCol}</td></tr>`;
   }).join('');
   box.innerHTML = `
     <div style="font-size:12px;margin-bottom:6px;">عدد الحوالات: <b class="num">${txs.length}</b> | ذمم مفتوحة: <b class="num">${debts.length}</b></div>
@@ -3085,6 +3149,24 @@ function computeComprehensiveData() {
   const debtsOnMeUSD = debtsOnMe.reduce((s, d) => s + d.usd, 0);
 
   const pendingTxs = state.transfers.filter(t => t.status === 'pending').map(t => {
+    const b1 = getBox(t.outBox1Id);
+    const b2 = getBox(t.outBox2Id);
+    const lockedStr = formatTxOutAmounts(t);
+    if (lockedStr) {
+      let usdVal = 0;
+      if (b1 && t.outAmount1 > 0) usdVal += toUSD(t.outAmount1, b1.currency);
+      if (b2 && t.outAmount2 > 0) usdVal += toUSD(t.outAmount2, b2.currency);
+      return {
+        id: t.id,
+        client: t.client,
+        date: t.date,
+        inAmount: t.inAmount,
+        netClient: t.outAmount1,
+        currency: b1 ? b1.currency : (b2 ? b2.currency : 'USD'),
+        displayStr: lockedStr,
+        usd: usdVal
+      };
+    }
     const inBox = getBox(t.inBoxId);
     const cur = inBox ? inBox.currency : 'USD';
     const m = computeTransferMetrics(t.inBoxId, t.inAmount, null, 0, null, 0, 'pending');
@@ -3095,6 +3177,7 @@ function computeComprehensiveData() {
       inAmount: t.inAmount,
       netClient: m.netToClientInCur,
       currency: cur,
+      displayStr: fmtCur(m.netToClientInCur, cur),
       usd: toUSD(m.netToClientInCur, cur)
     };
   });
@@ -3202,7 +3285,7 @@ function exportComprehensivePDF() {
       <tr>
         <td class="num">#${t.id}</td>
         <td>${escHtml(t.client)}</td>
-        <td class="num">${fmtCur(t.netClient, t.currency)}</td>
+        <td class="num">${escHtml(t.displayStr)}</td>
         <td class="num">$${fmt(t.usd, 2)}</td>
       </tr>`).join('')
     : '<tr><td colspan="4" style="text-align:center;color:#64748b;">لا توجد حوالات قيد التسليم</td></tr>') + `
@@ -3328,7 +3411,7 @@ function shareComprehensiveWA() {
     ? c.debtsOnMe.map(d => `- ${d.name}: ${fmtCur(d.amount, d.currency)}`).join('\n')
     : '- لا يوجد';
   const pendingTxt = c.pendingTxs.length
-    ? c.pendingTxs.map(t => `- قيد #${t.id} (${t.client}): ${fmtCur(t.netClient, t.currency)}`).join('\n')
+    ? c.pendingTxs.map(t => `- قيد #${t.id} (${t.client}): ${t.displayStr}`).join('\n')
     : '- لا يوجد';
   const partnersTxt = c.partnersList.length
     ? c.partnersList.map(p => `- ${p.name}: ${fmtCur(p.amount, p.currency)}`).join('\n')
@@ -3392,7 +3475,11 @@ function exportClientPDF() {
   const name = document.getElementById('repClientInput').value.trim();
   if (!name) return showToast('اختر اسم العميل أولاً');
   const txs = state.transfers.filter(t => t.client === name);
-  const rows = txs.map(t => `<tr><td>${t.date}</td><td>#${t.id}</td><td>${fmtCur(t.inAmount, getBox(t.inBoxId)?.currency||'USD')}</td><td>${t.status==='delivered'?fmtCur(t.outAmount1, getBox(t.outBox1Id)?.currency||'USD'):'معلّقة'}</td></tr>`).join('');
+  const rows = txs.map(t => {
+    const outTxt = formatTxOutAmounts(t);
+    const statusCol = t.status === 'delivered' ? outTxt : (outTxt ? `${outTxt} (معلّقة)` : 'معلّقة');
+    return `<tr><td class="num">${t.date}</td><td class="num">#${t.id}</td><td class="num">${fmtCur(t.inAmount, getBox(t.inBoxId)?.currency||'USD')}</td><td class="num">${statusCol}</td></tr>`;
+  }).join('');
   generatePDF('كشف_عميل_' + name, `<h2>كشف حساب العميل: ${escHtml(name)}</h2><p>التاريخ: ${todayStr()}</p><table><thead><tr><th>التاريخ</th><th>الرقم</th><th>الوارد</th><th>المسلّم</th></tr></thead><tbody>${rows || '<tr><td colspan="4">لا توجد حوالات</td></tr>'}</tbody></table>`);
 }
 
@@ -3656,13 +3743,15 @@ function openReceiptImage(txId) {
 
   // Status Pill
   const isDone = t.status === 'delivered';
-  ctx.fillStyle = isDone ? '#10b981' : '#f59e0b';
+  const lockedOutTxt = formatTxOutAmounts(t);
+  const hasLockedOut = !isDone && !!lockedOutTxt;
+  ctx.fillStyle = isDone ? '#10b981' : (hasLockedOut ? '#0284c7' : '#f59e0b');
   ctx.beginPath();
-  ctx.roundRect(W / 2 - 130, 178, 260, 56, 28);
+  ctx.roundRect(W / 2 - 165, 178, 330, 56, 28);
   ctx.fill();
   ctx.fillStyle = '#ffffff';
-  ctx.font = 'bold 26px Tahoma, Arial, sans-serif';
-  ctx.fillText(isDone ? '✓ تم التسليم بنجاح' : '⏳ معلّقة بانتظار التسليم', W / 2, 215);
+  ctx.font = 'bold 24px Tahoma, Arial, sans-serif';
+  ctx.fillText(isDone ? '✓ تم التسليم بنجاح' : (hasLockedOut ? '📌 رصيد مثبّت بانتظار الطلب' : '⏳ معلّقة بانتظار التسليم'), W / 2, 215);
 
   // Main White Card
   ctx.fillStyle = '#ffffff';
@@ -3680,9 +3769,9 @@ function openReceiptImage(txId) {
     ['جهة الوارد', inBox?.name || '-']
   ];
   if (isDone) {
-    let outTxt = fmtCur(t.outAmount1, b1?.currency || 'USD');
-    if (b2 && t.outAmount2 > 0) outTxt += ` + ${fmtCur(t.outAmount2, b2.currency)}`;
-    rows.push(['المبلغ المسلّم', outTxt]);
+    rows.push(['المبلغ المسلّم', lockedOutTxt]);
+  } else if (hasLockedOut) {
+    rows.push(['الصافي للتسليم عند الطلب', lockedOutTxt]);
   }
   if (t.note) rows.push(['ملاحظة', t.note]);
 
