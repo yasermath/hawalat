@@ -1476,7 +1476,7 @@
           <input type="text" inputmode="decimal" class="form-control" id="pdpAmount" placeholder="0" oninput="updateDebtPartPreview()" />
         </div>
         <div class="form-group">
-          <label class="form-label">الصندوق (اختياري - لإيداع/خصم الدفعة)</label>
+          <label class="form-label" id="pdpBoxLabel">الصندوق (إضافة/خصم الدفعة)</label>
           <select class="form-control" id="pdpBox"></select>
         </div>
         <div class="form-group">
@@ -1488,6 +1488,28 @@
       <div class="modal-footer">
         <button class="btn btn-success btn-block" onclick="confirmDebtPartPayment()">✅ تسجيل الدفعة</button>
         <button class="btn" onclick="closeModal('payDebtPartModal')">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Full Debt Settlement Box Picker -->
+  <div class="modal-backdrop" id="settleDebtBoxModal">
+    <div class="modal">
+      <div class="modal-header">
+        <span id="sdbTitle">✅ تسديد الذمة وتحديد الصندوق</span>
+        <button class="banner-close" onclick="closeModal('settleDebtBoxModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="sdbDebtId" />
+        <div id="sdbInfo" class="stat-box" style="text-align:right;margin-bottom:10px;font-size:12.5px;"></div>
+        <div class="form-group">
+          <label class="form-label" id="sdbBoxLabel">اختر الصندوق</label>
+          <select class="form-control" id="sdbBox"></select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-success btn-block" onclick="confirmSettleDebtWithBox()">✅ تأكيد التسديد وتحديث الصندوق</button>
+        <button class="btn" onclick="closeModal('settleDebtBoxModal')">إلغاء</button>
       </div>
     </div>
   </div>
@@ -3796,10 +3818,78 @@ function addDebt() {
 function toggleDebtSettled(id) {
   const d = state.debts.find(x => x.id === id);
   if (!d) return;
+  if (!d.settled && (Number(d.amount) || 0) > 0) {
+    openSettleDebtBoxModal(id);
+    return;
+  }
   d.settled = !d.settled;
   saveState();
   renderAll();
   renderDebtsList();
+}
+
+function openSettleDebtBoxModal(id) {
+  const d = state.debts.find(x => x.id === id);
+  if (!d) return;
+  document.getElementById('sdbDebtId').value = d.id;
+  const isForMe = d.type === 'for_me';
+  document.getElementById('sdbTitle').textContent = isForMe
+    ? ('📥 استلام تسديد ذمة لنا: ' + d.name)
+    : ('📤 دفع ذمة علينا: ' + d.name);
+  document.getElementById('sdbInfo').innerHTML =
+    '<div>النوع: <b>' + (isForMe ? 'ذمة لنا (سيُضاف المبلغ إلى الصندوق المختار)' : 'ذمة علينا (سيُخصم المبلغ من الصندوق المختار)') + '</b></div>' +
+    '<div>المبلغ: <b class="text-primary num">' + fmtCur(d.amount, d.currency) + '</b></div>';
+  document.getElementById('sdbBoxLabel').textContent = isForMe
+    ? 'اختر الصندوق الذي سيُضاف إليه المبلغ:'
+    : 'اختر الصندوق الذي ستدفع منه المبلغ:';
+
+  const sel = document.getElementById('sdbBox');
+  const matching = state.boxes.filter(b => b.currency === d.currency);
+  const pool = matching.length ? matching : state.boxes;
+  let opts = '<option value="">— بدون ربط بصندوق —</option>';
+  for (let i = 0; i < pool.length; i++) {
+    const b = pool[i];
+    opts += '<option value="' + b.id + '">' + escHtml(b.name) + ' (' + b.currency + ')</option>';
+  }
+  sel.innerHTML = opts;
+  if (d.boxId && state.boxes.some(b => b.id === d.boxId)) {
+    sel.value = d.boxId;
+  } else if (d.currency === 'SYP' && state.boxes.some(b => b.id === 'sham_me_syp')) {
+    sel.value = 'sham_me_syp';
+  } else if (pool.length) {
+    sel.value = pool[0].id;
+  }
+  openModal('settleDebtBoxModal');
+}
+
+function confirmSettleDebtWithBox() {
+  const id = document.getElementById('sdbDebtId').value;
+  const d = state.debts.find(x => x.id === id);
+  if (!d) return;
+  const boxId = document.getElementById('sdbBox') ? document.getElementById('sdbBox').value : '';
+  const linkedBox = boxId ? getBox(boxId) : null;
+  const amt = Number(d.amount) || 0;
+
+  if (linkedBox && amt > 0) {
+    if (linkedBox.currency !== d.currency) {
+      return showToast('عملة الذمة (' + d.currency + ') لا تطابق عملة الصندوق (' + linkedBox.currency + ')');
+    }
+    if (d.type === 'for_me') {
+      linkedBox.balance += amt;
+    } else {
+      if (!confirmSufficientBalance(boxId, amt, 'تسديد ذمة علينا')) return;
+      linkedBox.balance -= amt;
+    }
+    const logNote = 'تسديد كامل (' + todayStr() + '): ' + fmtCur(amt, d.currency) + ' (' + (d.type === 'for_me' ? 'إضافة إلى ' : 'خصم من ') + linkedBox.name + ')';
+    d.note = d.note ? (d.note + ' | ' + logNote) : logNote;
+  }
+
+  d.settled = true;
+  saveState();
+  closeModal('settleDebtBoxModal');
+  renderAll();
+  renderDebtsList();
+  showToast(linkedBox ? ('تم تسديد الذمة وتحديث رصيد ' + linkedBox.name) : 'تم تسديد الذمة');
 }
 
 function openEditDebtModal(id) {
@@ -3872,6 +3962,12 @@ function openPayDebtPartModal(id) {
   document.getElementById('pdpInfo').innerHTML =
     '<div>النوع: <b>' + (d.type === 'for_me' ? 'لنا بذمته (يقبض منه)' : 'له بذمتنا (يدفع له)') + '</b></div>' +
     '<div>المتبقي الحالي: <b class="text-primary num">' + fmtCur(d.amount, d.currency) + '</b></div>';
+  const lblEl = document.getElementById('pdpBoxLabel');
+  if (lblEl) {
+    lblEl.textContent = d.type === 'for_me'
+      ? 'الصندوق الذي سيُضاف إليه المبلغ:'
+      : 'الصندوق الذي ستدفع منه المبلغ:';
+  }
   document.getElementById('pdpAmount').value = '';
   document.getElementById('pdpNote').value = '';
 
