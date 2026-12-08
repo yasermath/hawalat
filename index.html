@@ -1381,6 +1381,10 @@
               </div>
             </div>
           </div>
+          <div class="form-group">
+            <label class="form-label">الصندوق المرتبط (اختياري - لخصم/إيداع المبلغ من الصندوق)</label>
+            <select class="form-control" id="debtBox"></select>
+          </div>
           <div class="form-row">
             <div class="form-group">
               <label class="form-label">تاريخ الاستحقاق (تذكير اختياري)</label>
@@ -2524,6 +2528,24 @@ function collectBoxMovements(boxId) {
     }
   });
 
+  state.debts.forEach(d => {
+    if (d.boxId === boxId) {
+      const isOut = d.type === 'for_me';
+      items.push({
+        id: 'db_' + d.id,
+        sortKey: `${d.date || ''} 00:00`,
+        date: d.date || '',
+        time: '',
+        dir: isOut ? 'out' : 'in',
+        badge: isOut ? '📒 دين لنا' : '📒 دين علينا',
+        desc: `${isOut ? 'إقراض / ذمة لنا عند' : 'استلام / ذمة علينا لـ'}: <b>${escHtml(d.name || '-')}</b>`,
+        amountStr: (isOut ? '-' : '+') + fmtCur(d.amount, d.currency || box.currency),
+        cls: isOut ? 'text-danger' : 'text-success',
+        note: d.note || ''
+      });
+    }
+  });
+
   ['abduljalil', 'abubassam'].forEach(pKey => {
     const pName = pKey === 'abduljalil' ? 'عبد الجليل' : 'أبو بسام';
     (state.partners[pKey]?.payments || []).forEach(p => {
@@ -3617,7 +3639,25 @@ function renderDebtsBadge() {
   b.style.display = count > 0 ? 'inline-flex' : 'none';
 }
 
+function populateDebtBoxSelect(preferredCur = '') {
+  const sel = document.getElementById('debtBox');
+  if (!sel) return;
+  const cur = preferredCur || document.getElementById('debtCur')?.value || 'SYP';
+  const matching = state.boxes.filter(b => b.currency === cur);
+  const opts = ['<option value="">— بدون ربط بصندوق —</option>']
+    .concat((matching.length ? matching : state.boxes).map(b =>
+      `<option value="${b.id}">${escHtml(b.name)} (${b.currency})</option>`
+    ));
+  sel.innerHTML = opts.join('');
+  if (cur === 'SYP' && state.boxes.some(b => b.id === 'sham_me_syp')) {
+    sel.value = 'sham_me_syp';
+  }
+}
+
 function openDebtsModal() {
+  document.getElementById('debtCur').value = 'SYP';
+  document.getElementById('debtCur').onchange = () => populateDebtBoxSelect(document.getElementById('debtCur').value);
+  populateDebtBoxSelect('SYP');
   renderDebtsList();
   openModal('debtsModal');
 }
@@ -3628,11 +3668,26 @@ function addDebt() {
   const type = document.getElementById('debtType').value;
   const amount = parseNum(document.getElementById('debtAmount').value);
   const currency = document.getElementById('debtCur').value;
+  const boxId = document.getElementById('debtBox')?.value || '';
   const dueDate = document.getElementById('debtDueDate').value || '';
   const note = document.getElementById('debtNote').value.trim();
   if (!name || amount <= 0) return showToast('أدخل الاسم والمبلغ');
+
+  const linkedBox = boxId ? getBox(boxId) : null;
+  if (linkedBox) {
+    if (linkedBox.currency !== currency) {
+      return showToast(`عملة الذمة (${currency}) لا تطابق عملة الصندوق (${linkedBox.currency})`);
+    }
+    if (type === 'for_me') {
+      if (!confirmSufficientBalance(boxId, amount, 'تسجيل ذمة لنا')) return;
+      linkedBox.balance -= amount;
+    } else {
+      linkedBox.balance += amount;
+    }
+  }
+
   if (phone) state.clients[name] = phone;
-  state.debts.push({ id: 'd_' + Date.now(), name, phone, type, amount, currency, dueDate, note, date: todayStr(), settled: false });
+  state.debts.push({ id: 'd_' + Date.now(), name, phone, type, amount, currency, boxId, dueDate, note, date: todayStr(), settled: false });
   document.getElementById('debtName').value = '';
   document.getElementById('debtPhone').value = '';
   document.getElementById('debtAmount').value = '';
@@ -3641,7 +3696,7 @@ function addDebt() {
   saveState();
   renderAll();
   renderDebtsList();
-  showToast('تم تسجيل الذمة');
+  showToast(linkedBox ? `تم تسجيل الذمة وتحديث رصيد ${linkedBox.name}` : 'تم تسجيل الذمة');
 }
 
 function toggleDebtSettled(id) {
@@ -3654,8 +3709,17 @@ function toggleDebtSettled(id) {
 }
 
 function deleteDebt(id) {
-  if (!confirm('حذف هذه الذمة؟')) return;
-  state.debts = state.debts.filter(x => x.id !== id);
+  const idx = state.debts.findIndex(x => x.id === id);
+  if (idx === -1) return;
+  const d = state.debts[idx];
+  const msg = d.boxId ? 'حذف هذه الذمة وعكس أثرها من الصندوق المرتبط؟' : 'حذف هذه الذمة؟';
+  if (!confirm(msg)) return;
+  const linkedBox = d.boxId ? getBox(d.boxId) : null;
+  if (linkedBox) {
+    if (d.type === 'for_me') linkedBox.balance += Number(d.amount) || 0;
+    else linkedBox.balance -= Number(d.amount) || 0;
+  }
+  state.debts.splice(idx, 1);
   saveState();
   renderAll();
   renderDebtsList();
@@ -3668,7 +3732,9 @@ function renderDebtsList() {
     el.innerHTML = '<div class="empty-state">لا توجد ذمم مسجّلة</div>';
     return;
   }
-  el.innerHTML = [...state.debts].reverse().map(d => `
+  el.innerHTML = [...state.debts].reverse().map(d => {
+    const lb = d.boxId ? getBox(d.boxId) : null;
+    return `
     <div class="tx-item" style="opacity:${d.settled ? '0.55' : '1'}">
       <div class="flex-between">
         <b>${escHtml(d.name)}</b>
@@ -3678,6 +3744,7 @@ function renderDebtsList() {
         <b class="num">${fmtCur(d.amount, d.currency)}</b>
         <span class="text-muted num" style="font-size:11px;">${d.date}</span>
       </div>
+      ${lb ? `<div class="text-muted" style="font-size:11px;margin-top:2px;">💼 الصندوق: ${escHtml(lb.name)}</div>` : ''}
       ${d.dueDate ? `<div class="${(!d.settled && d.dueDate <= todayStr()) ? 'due-overdue' : 'due-ok'} num">📅 موعد الاستحقاق: ${d.dueDate}${(!d.settled && d.dueDate <= todayStr()) ? ' (مستحق!)' : ''}</div>` : ''}
       ${d.note ? `<div class="text-muted" style="font-size:11.5px;">${escHtml(d.note)}</div>` : ''}
       <div class="tx-actions">
@@ -4992,11 +5059,16 @@ window.addEventListener('popstate', () => {
   armBackGuard();
 });
 
-// Boot
-initBackNavigation();
-renderAll();
-if (state.pinCode && state.pinCode.length === 4) {
-  lockAppNow();
+// Boot safely
+try {
+  initBackNavigation();
+  renderAll();
+  if (state.pinCode && state.pinCode.length === 4) {
+    lockAppNow();
+  }
+} catch (err) {
+  console.error('Boot error:', err);
+  alert('حدث خطأ أثناء تحميل البيانات: ' + (err && err.message ? err.message : err));
 }
 </script>
 </body>
