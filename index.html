@@ -3728,24 +3728,29 @@ function renderDebtsBadge() {
   b.style.display = count > 0 ? 'inline-flex' : 'none';
 }
 
-function populateDebtBoxSelect(preferredCur = '') {
+function populateDebtBoxSelect(preferredCur) {
   const sel = document.getElementById('debtBox');
   if (!sel) return;
-  const cur = preferredCur || document.getElementById('debtCur')?.value || 'SYP';
+  const cur = preferredCur || (document.getElementById('debtCur') ? document.getElementById('debtCur').value : 'SYP');
   const matching = state.boxes.filter(b => b.currency === cur);
-  const opts = ['<option value="">— بدون ربط بصندوق —</option>']
-    .concat((matching.length ? matching : state.boxes).map(b =>
-      `<option value="${b.id}">${escHtml(b.name)} (${b.currency})</option>`
-    ));
-  sel.innerHTML = opts.join('');
+  const pool = matching.length ? matching : state.boxes;
+  let opts = '<option value="">— بدون ربط بصندوق —</option>';
+  for (let i = 0; i < pool.length; i++) {
+    const b = pool[i];
+    opts += '<option value="' + b.id + '">' + escHtml(b.name) + ' (' + b.currency + ')</option>';
+  }
+  sel.innerHTML = opts;
   if (cur === 'SYP' && state.boxes.some(b => b.id === 'sham_me_syp')) {
     sel.value = 'sham_me_syp';
   }
 }
 
 function openDebtsModal() {
-  document.getElementById('debtCur').value = 'SYP';
-  document.getElementById('debtCur').onchange = () => populateDebtBoxSelect(document.getElementById('debtCur').value);
+  const curEl = document.getElementById('debtCur');
+  if (curEl) {
+    curEl.value = 'SYP';
+    curEl.onchange = function() { populateDebtBoxSelect(curEl.value); };
+  }
   populateDebtBoxSelect('SYP');
   renderDebtsList();
   openModal('debtsModal');
@@ -3757,7 +3762,7 @@ function addDebt() {
   const type = document.getElementById('debtType').value;
   const amount = parseNum(document.getElementById('debtAmount').value);
   const currency = document.getElementById('debtCur').value;
-  const boxId = document.getElementById('debtBox')?.value || '';
+  const boxId = document.getElementById('debtBox') ? document.getElementById('debtBox').value : '';
   const dueDate = document.getElementById('debtDueDate').value || '';
   const note = document.getElementById('debtNote').value.trim();
   if (!name || amount <= 0) return showToast('أدخل الاسم والمبلغ');
@@ -3765,7 +3770,7 @@ function addDebt() {
   const linkedBox = boxId ? getBox(boxId) : null;
   if (linkedBox) {
     if (linkedBox.currency !== currency) {
-      return showToast(`عملة الذمة (${currency}) لا تطابق عملة الصندوق (${linkedBox.currency})`);
+      return showToast('عملة الذمة (' + currency + ') لا تطابق عملة الصندوق (' + linkedBox.currency + ')');
     }
     if (type === 'for_me') {
       if (!confirmSufficientBalance(boxId, amount, 'تسجيل ذمة لنا')) return;
@@ -3785,7 +3790,7 @@ function addDebt() {
   saveState();
   renderAll();
   renderDebtsList();
-  showToast(linkedBox ? `تم تسجيل الذمة وتحديث رصيد ${linkedBox.name}` : 'تم تسجيل الذمة');
+  showToast(linkedBox ? ('تم تسجيل الذمة وتحديث رصيد ' + linkedBox.name) : 'تم تسجيل الذمة');
 }
 
 function toggleDebtSettled(id) {
@@ -3827,12 +3832,10 @@ function saveEditDebt() {
   const linkedBox = d.boxId ? getBox(d.boxId) : null;
   if (linkedBox) {
     if (linkedBox.currency !== currency) {
-      return showToast(`عملة الذمة (${currency}) لا تطابق عملة الصندوق (${linkedBox.currency})`);
+      return showToast('عملة الذمة (' + currency + ') لا تطابق عملة الصندوق (' + linkedBox.currency + ')');
     }
-    // Reverse old box effect
     if (d.type === 'for_me') linkedBox.balance += Number(d.amount) || 0;
     else linkedBox.balance -= Number(d.amount) || 0;
-    // Apply new box effect
     if (type === 'for_me') {
       if (!confirmSufficientBalance(linkedBox.id, amount, 'تعديل ذمة لنا')) {
         linkedBox.balance -= Number(d.amount) || 0;
@@ -3865,20 +3868,22 @@ function openPayDebtPartModal(id) {
   const d = state.debts.find(x => x.id === id);
   if (!d || d.settled) return;
   document.getElementById('pdpDebtId').value = d.id;
-  document.getElementById('pdpTitle').textContent = `💵 دفعة جزئية: ${d.name}`;
-  document.getElementById('pdpInfo').innerHTML = `
-    <div>النوع: <b>${d.type === 'for_me' ? 'لنا بذمته (يقبض منه)' : 'له بذمتنا (يدفع له)'}</b></div>
-    <div>المتبقي الحالي: <b class="text-primary num">${fmtCur(d.amount, d.currency)}</b></div>
-  `;
+  document.getElementById('pdpTitle').textContent = '💵 دفعة جزئية: ' + d.name;
+  document.getElementById('pdpInfo').innerHTML =
+    '<div>النوع: <b>' + (d.type === 'for_me' ? 'لنا بذمته (يقبض منه)' : 'له بذمتنا (يدفع له)') + '</b></div>' +
+    '<div>المتبقي الحالي: <b class="text-primary num">' + fmtCur(d.amount, d.currency) + '</b></div>';
   document.getElementById('pdpAmount').value = '';
   document.getElementById('pdpNote').value = '';
 
   const sel = document.getElementById('pdpBox');
   const matching = state.boxes.filter(b => b.currency === d.currency);
-  sel.innerHTML = ['<option value="">— بدون ربط بصندوق —</option>']
-    .concat((matching.length ? matching : state.boxes).map(b =>
-      `<option value="${b.id}">${escHtml(b.name)} (${b.currency})</option>`
-    )).join('');
+  const pool = matching.length ? matching : state.boxes;
+  let opts = '<option value="">— بدون ربط بصندوق —</option>';
+  for (let i = 0; i < pool.length; i++) {
+    const b = pool[i];
+    opts += '<option value="' + b.id + '">' + escHtml(b.name) + ' (' + b.currency + ')</option>';
+  }
+  sel.innerHTML = opts;
   if (d.boxId && state.boxes.some(b => b.id === d.boxId)) {
     sel.value = d.boxId;
   } else if (d.currency === 'SYP' && state.boxes.some(b => b.id === 'sham_me_syp')) {
@@ -3895,7 +3900,8 @@ function updateDebtPartPreview() {
   if (!d || !prev) return;
   const paid = parseNum(document.getElementById('pdpAmount').value);
   const rem = Math.max(0, (Number(d.amount) || 0) - paid);
-  prev.innerHTML = `<div class="flex-between"><span>المتبقي بعد هذه الدفعة:</span><b class="${rem <= 0.0001 ? 'text-success' : 'text-warn'} num">${fmtCur(rem, d.currency)}</b></div>`;
+  const cls = rem <= 0.0001 ? 'text-success' : 'text-warn';
+  prev.innerHTML = '<div class="flex-between"><span>المتبقي بعد هذه الدفعة:</span><b class="' + cls + ' num">' + fmtCur(rem, d.currency) + '</b></div>';
 }
 
 function confirmDebtPartPayment() {
@@ -3907,15 +3913,14 @@ function confirmDebtPartPayment() {
   if (paid <= 0) return showToast('أدخل مبلغ الدفعة');
   if (paid > curAmt + 0.0001) return showToast('مبلغ الدفعة أكبر من المتبقي في الذمة');
 
-  const boxId = document.getElementById('pdpBox')?.value || '';
+  const boxId = document.getElementById('pdpBox') ? document.getElementById('pdpBox').value : '';
   const note = document.getElementById('pdpNote').value.trim();
   const linkedBox = boxId ? getBox(boxId) : null;
 
   if (linkedBox) {
     if (linkedBox.currency !== d.currency) {
-      return showToast(`عملة الذمة (${d.currency}) لا تطابق عملة الصندوق (${linkedBox.currency})`);
+      return showToast('عملة الذمة (' + d.currency + ') لا تطابق عملة الصندوق (' + linkedBox.currency + ')');
     }
-    // for_me: client pays us -> cash in (+); on_me: we pay client -> cash out (-)
     if (d.type === 'for_me') {
       linkedBox.balance += paid;
     } else {
@@ -3930,8 +3935,11 @@ function confirmDebtPartPayment() {
     d.amount = 0;
     d.settled = true;
   }
-  const logNote = `دفعة (${todayStr()}): ${fmtCur(paid, d.currency)}${linkedBox ? ' عبر ' + linkedBox.name : ''}${note ? ' - ' + note : ''} • متبقي: ${fmtCur(rem, d.currency)}`;
-  d.note = d.note ? `${d.note} | ${logNote}` : logNote;
+  const logNote = 'دفعة (' + todayStr() + '): ' + fmtCur(paid, d.currency) +
+    (linkedBox ? (' عبر ' + linkedBox.name) : '') +
+    (note ? (' - ' + note) : '') +
+    ' • متبقي: ' + fmtCur(rem, d.currency);
+  d.note = d.note ? (d.note + ' | ' + logNote) : logNote;
 
   saveState();
   closeModal('payDebtPartModal');
@@ -3966,6 +3974,9 @@ function renderDebtsList() {
   }
   el.innerHTML = [...state.debts].reverse().map(d => {
     const lb = d.boxId ? getBox(d.boxId) : null;
+    const dueHtml = d.dueDate
+      ? '<div class="' + ((!d.settled && d.dueDate <= todayStr()) ? 'due-overdue' : 'due-ok') + ' num">📅 موعد الاستحقاق: ' + d.dueDate + ((!d.settled && d.dueDate <= todayStr()) ? ' (مستحق!)' : '') + '</div>'
+      : '';
     return `
     <div class="tx-item" style="opacity:${d.settled ? '0.55' : '1'}">
       <div class="flex-between">
@@ -3977,7 +3988,7 @@ function renderDebtsList() {
         <span class="text-muted num" style="font-size:11px;">${d.date}</span>
       </div>
       ${lb ? `<div class="text-muted" style="font-size:11px;margin-top:2px;">💼 الصندوق: ${escHtml(lb.name)}</div>` : ''}
-      ${d.dueDate ? `<div class="${(!d.settled && d.dueDate <= todayStr()) ? 'due-overdue' : 'due-ok'} num">📅 موعد الاستحقاق: ${d.dueDate}${(!d.settled && d.dueDate <= todayStr()) ? ' (مستحق!)' : ''}</div>` : ''}
+      ${dueHtml}
       ${d.note ? `<div class="text-muted" style="font-size:11.5px;">${escHtml(d.note)}</div>` : ''}
       <div class="tx-actions">
         ${!d.settled ? `<button class="btn btn-primary btn-sm" onclick="openPayDebtPartModal('${d.id}')">💵 دفعة جزئية</button>` : ''}
@@ -3987,7 +3998,8 @@ function renderDebtsList() {
         <button class="btn btn-sm" onclick="deleteDebt('${d.id}')">🗑️</button>
       </div>
     </div>
-  `).join('');
+  `;
+  }).join('');
 }
 
 // ================= QUICK PRICING CALCULATOR =================
@@ -5293,16 +5305,7 @@ window.addEventListener('popstate', () => {
   armBackGuard();
 });
 
-// Clean boot
-window.addEventListener('error', function(e) {
-  try {
-    if (e && e.message) {
-      showToast('تنبيه برمجي: ' + e.message);
-    }
-  } catch(_) {}
-});
-
-document.querySelectorAll('.modal-backdrop.open').forEach(m => m.classList.remove('open'));
+// Boot
 initBackNavigation();
 renderAll();
 if (state.pinCode && state.pinCode.length === 4) {
