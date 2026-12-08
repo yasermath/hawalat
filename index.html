@@ -2617,24 +2617,6 @@ function collectBoxMovements(boxId) {
     }
   });
 
-  state.debts.forEach(d => {
-    if (d.boxId === boxId) {
-      const isOut = d.type === 'for_me';
-      items.push({
-        id: 'db_' + d.id,
-        sortKey: `${d.date || ''} 00:00`,
-        date: d.date || '',
-        time: '',
-        dir: isOut ? 'out' : 'in',
-        badge: isOut ? '📒 دين لنا' : '📒 دين علينا',
-        desc: `${isOut ? 'إقراض / ذمة لنا عند' : 'استلام / ذمة علينا لـ'}: <b>${escHtml(d.name || '-')}</b>`,
-        amountStr: (isOut ? '-' : '+') + fmtCur(d.amount, d.currency || box.currency),
-        cls: isOut ? 'text-danger' : 'text-success',
-        note: d.note || ''
-      });
-    }
-  });
-
   ['abduljalil', 'abubassam'].forEach(pKey => {
     const pName = pKey === 'abduljalil' ? 'عبد الجليل' : 'أبو بسام';
     (state.partners[pKey]?.payments || []).forEach(p => {
@@ -3829,10 +3811,8 @@ function saveEditDebt() {
     if (linkedBox.currency !== currency) {
       return showToast(`عملة الذمة (${currency}) لا تطابق عملة الصندوق (${linkedBox.currency})`);
     }
-    // Reverse old box effect
     if (d.type === 'for_me') linkedBox.balance += Number(d.amount) || 0;
     else linkedBox.balance -= Number(d.amount) || 0;
-    // Apply new box effect
     if (type === 'for_me') {
       if (!confirmSufficientBalance(linkedBox.id, amount, 'تعديل ذمة لنا')) {
         linkedBox.balance -= Number(d.amount) || 0;
@@ -3915,7 +3895,6 @@ function confirmDebtPartPayment() {
     if (linkedBox.currency !== d.currency) {
       return showToast(`عملة الذمة (${d.currency}) لا تطابق عملة الصندوق (${linkedBox.currency})`);
     }
-    // for_me: client pays us -> cash in (+); on_me: we pay client -> cash out (-)
     if (d.type === 'for_me') {
       linkedBox.balance += paid;
     } else {
@@ -5293,16 +5272,7 @@ window.addEventListener('popstate', () => {
   armBackGuard();
 });
 
-// Clean boot
-window.addEventListener('error', function(e) {
-  try {
-    if (e && e.message) {
-      showToast('تنبيه برمجي: ' + e.message);
-    }
-  } catch(_) {}
-});
-
-document.querySelectorAll('.modal-backdrop.open').forEach(m => m.classList.remove('open'));
+// Boot
 initBackNavigation();
 renderAll();
 if (state.pinCode && state.pinCode.length === 4) {
