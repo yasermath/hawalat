@@ -4872,16 +4872,92 @@ function openSettingsModal() {
   openModal('settingsModal');
 }
 
+function downloadBackupFile(jsonStr, fileName) {
+  const blob = new Blob([jsonStr], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = fileName;
+  a.click();
+  showToast('تم حفظ ملف النسخة الاحتياطية على الجهاز');
+}
+
+async function shareBackupFile(jsonStr, fileName) {
+  try {
+    const file = new File([jsonStr], fileName, { type: 'application/json' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({
+        files: [file],
+        title: 'نسخة احتياطية - إدارة الحوالات',
+        text: 'نسخة احتياطية لبيانات نظام إدارة الحوالات (' + todayStr() + ')'
+      });
+      return;
+    }
+  } catch (_) {}
+  try {
+    if (navigator.share) {
+      await navigator.share({
+        title: 'نسخة احتياطية - إدارة الحوالات',
+        text: 'نسخة احتياطية لبيانات نظام إدارة الحوالات (' + todayStr() + '):\n' + jsonStr
+      });
+      return;
+    }
+  } catch (_) {}
+  openWA('', 'نسخة احتياطية لبيانات نظام إدارة الحوالات (' + todayStr() + '):\n' + jsonStr);
+}
+
+function shareBackupToWhatsAppDirect(jsonStr, fileName) {
+  downloadBackupFile(jsonStr, fileName);
+  const summary = 'نسخة احتياطية لنظام إدارة الحوالات بتاريخ ' + todayStr() + ' (تم تنزيل ملف ' + fileName + ' على الجهاز لإرساله كمرفق، أو يمكنك نسخ النص التالي):\n' + jsonStr;
+  openWA('', summary);
+}
+
+function openBackupShareSheet(jsonStr, fileName) {
+  let modal = document.getElementById('backupShareModal');
+  if (!modal) {
+    modal = document.createElement('div');
+    modal.className = 'modal-backdrop';
+    modal.id = 'backupShareModal';
+    modal.innerHTML = `
+      <div class="modal" style="max-width:520px;">
+        <div class="modal-header">
+          <span>📤 مشاركة أو حفظ النسخة الاحتياطية</span>
+          <button class="banner-close" onclick="closeModal('backupShareModal')">✕</button>
+        </div>
+        <div class="modal-body">
+          <p style="font-size:12px;color:var(--muted);margin-top:0;">
+            اختر طريقة حفظ أو إرسال النسخة الاحتياطية (<b class="num" id="bkpFileNameLbl"></b>):
+          </p>
+          <div class="grid-2" style="gap:8px;margin-bottom:10px;">
+            <button type="button" class="btn btn-primary" onclick="downloadBackupFile(window._pendingBackupJson || '', window._pendingBackupName || 'hawalat_backup.json')">📥 حفظ على الجهاز</button>
+            <button type="button" class="btn btn-wa" onclick="shareBackupToWhatsAppDirect(window._pendingBackupJson || '', window._pendingBackupName || 'hawalat_backup.json')">💬 إرسال للواتساب</button>
+          </div>
+          <button type="button" class="btn btn-block" style="background:#0284c7;color:#fff;border-color:#0284c7;margin-bottom:10px;" onclick="shareBackupFile(window._pendingBackupJson || '', window._pendingBackupName || 'hawalat_backup.json')">✈️ مشاركة (تلغرام / باقي التطبيقات)</button>
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">نص النسخة الاحتياطية (JSON)</label>
+            <textarea class="form-control num" id="bkpJsonPreviewArea" rows="6" readonly style="font-size:11px;direction:ltr;text-align:left;"></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-block" onclick="copyText(document.getElementById('bkpJsonPreviewArea').value)">📋 نسخ النص</button>
+          <button type="button" class="btn" onclick="closeModal('backupShareModal')">إغلاق</button>
+        </div>
+      </div>`;
+    document.body.appendChild(modal);
+  }
+  window._pendingBackupJson = jsonStr;
+  window._pendingBackupName = fileName;
+  document.getElementById('bkpFileNameLbl').textContent = fileName;
+  document.getElementById('bkpJsonPreviewArea').value = jsonStr;
+  openModal('backupShareModal');
+}
+
 function exportBackupJSON() {
   state.lastBackupAt = Date.now();
   saveState();
-  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = `hawalat_backup_${todayStr()}.json`;
-  a.click();
   renderHome();
-  showToast('تم تنزيل النسخة الاحتياطية بنجاح');
+  const fileName = `hawalat_backup_${todayStr()}.json`;
+  const jsonStr = JSON.stringify(state, null, 2);
+  openBackupShareSheet(jsonStr, fileName);
 }
 
 function importBackupJSON(ev) {
