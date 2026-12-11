@@ -749,36 +749,6 @@
         <div class="card-title"><span>📜 سجل حركات الصناديق</span></div>
         <div id="fundMovesList"></div>
       </div>
-
-      <!-- Independent Salary & Home Fund Card -->
-      <div class="card" id="salaryFundCard" style="border-color:var(--info);">
-        <div class="card-title">
-          <span>🏡 صندوق الراتب والبيت (منفصل عن الحوالات)</span>
-          <span class="cat-pill" id="shfCurBadge">USD</span>
-        </div>
-        <div class="grid-3" style="margin-bottom:10px;">
-          <div class="stat-box">
-            <div class="stat-label">رصيد الراتب والبيت</div>
-            <div class="stat-val text-primary num sensitive" id="shfBalanceVal">$0.00</div>
-          </div>
-          <div class="stat-box">
-            <div class="stat-label">مصاريف البيت</div>
-            <div class="stat-val text-danger num sensitive" id="shfHomeExpVal">$0.00</div>
-          </div>
-          <div class="stat-box">
-            <div class="stat-label">سلفة مستحقة للشغل</div>
-            <div class="stat-val text-warn num sensitive" id="shfLoanVal">$0.00</div>
-          </div>
-        </div>
-        <div class="flex-gap" style="margin-bottom:10px;">
-          <button type="button" class="btn btn-success btn-sm" onclick="openSalaryFundModal('salary')">💵 إضافة راتب ثابت</button>
-          <button type="button" class="btn btn-danger btn-sm" onclick="openSalaryFundModal('home_expense')">🏠 مصروف بيت</button>
-          <button type="button" class="btn btn-primary btn-sm" onclick="openSalaryFundModal('borrow_to_hawalat')">🔄 استدانة للحوالات</button>
-          <button type="button" class="btn btn-sm" onclick="openSalaryFundModal('repay_loan')">↩️ رد سلفة للراتب</button>
-          <button type="button" class="btn btn-sm" onclick="openSalaryFundSettingsModal()">⚙️ العملة</button>
-        </div>
-        <div id="salaryFundLedger"></div>
-      </div>
     </section>
 
     <!-- TAB 4: PARTNERS -->
@@ -1174,67 +1144,6 @@
       <div class="modal-footer">
         <button class="btn btn-primary btn-block" onclick="saveFundMove()">💾 تنفيذ العملية</button>
         <button class="btn" onclick="closeModal('fundMoveModal')">إلغاء</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- MODAL: Salary & Home Fund Operation -->
-  <div class="modal-backdrop" id="salaryFundModal">
-    <div class="modal" style="max-width:520px;">
-      <div class="modal-header">
-        <span id="shfModalTitle">🏡 حركة صندوق الراتب والبيت</span>
-        <button class="banner-close" onclick="closeModal('salaryFundModal')">✕</button>
-      </div>
-      <div class="modal-body">
-        <input type="hidden" id="shfOpType" />
-        <div id="shfOpDesc" class="stat-box" style="text-align:right;font-size:12px;margin-bottom:10px;"></div>
-        <div class="form-row">
-          <div class="form-group">
-            <label class="form-label">المبلغ (<span id="shfCurLbl">USD</span>)</label>
-            <input type="text" inputmode="decimal" class="form-control" id="shfAmount" placeholder="0" />
-          </div>
-          <div class="form-group">
-            <label class="form-label">التاريخ</label>
-            <input type="date" class="form-control" id="shfDate" />
-          </div>
-        </div>
-        <div class="form-group" id="shfBoxLinkGroup" style="display:none;">
-          <label class="form-label" id="shfBoxLinkLabel">صندوق الحوالات المرتبط (نفس العملة)</label>
-          <select class="form-control" id="shfHawalatBox"></select>
-        </div>
-        <div class="form-group">
-          <label class="form-label">ملاحظة / البيان (اختياري)</label>
-          <input type="text" class="form-control" id="shfNote" placeholder="مثال: راتب الشهر، كهرباء، مؤونة البيت..." />
-        </div>
-      </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-primary btn-block" onclick="saveSalaryFundOp()">💾 حفظ الحركة</button>
-        <button type="button" class="btn" onclick="closeModal('salaryFundModal')">إلغاء</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- MODAL: Salary & Home Fund Settings -->
-  <div class="modal-backdrop" id="salaryFundSettingsModal">
-    <div class="modal" style="max-width:440px;">
-      <div class="modal-header">
-        <span>⚙️ إعدادات صندوق الراتب والبيت</span>
-        <button class="banner-close" onclick="closeModal('salaryFundSettingsModal')">✕</button>
-      </div>
-      <div class="modal-body">
-        <div class="form-group">
-          <label class="form-label">عملة صندوق الراتب والبيت</label>
-          <select class="form-control" id="shfCurSelect">
-            <option value="USD">دولار (USD)</option>
-            <option value="TRY">تركي (TRY)</option>
-            <option value="SYP">سوري (SYP)</option>
-            <option value="QAR">ريال قطري (QAR)</option>
-          </select>
-        </div>
-      </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-primary btn-block" onclick="saveSalaryFundCur()">💾 حفظ العملة</button>
-        <button type="button" class="btn" onclick="closeModal('salaryFundSettingsModal')">إلغاء</button>
       </div>
     </div>
   </div>
@@ -1954,13 +1863,6 @@ function createDefaultState() {
     partners: {
       abduljalil: { openingTRY: 0, payments: [], adjustments: [] },
       abubassam: { openingUSD: 0, openingSYP: 0, payments: [], adjustments: [] }
-    },
-    salaryFund: {
-      currency: 'USD',
-      balance: 0,
-      loanFromHawalat: 0,
-      homeExpensesTotal: 0,
-      entries: []
     }
   };
 }
@@ -1983,13 +1885,6 @@ function loadState() {
     return Object.assign(def, parsed, {
       rates: Object.assign(def.rates, parsed.rates || {}),
       partners: mergedPartners,
-      salaryFund: Object.assign({
-        currency: 'USD',
-        balance: 0,
-        loanFromHawalat: 0,
-        homeExpensesTotal: 0,
-        entries: []
-      }, parsed.salaryFund || {}),
       clients: parsed.clients || {}
     });
   } catch (e) {
@@ -5259,7 +5154,6 @@ function renderAll() {
   renderHome();
   renderTransfers();
   renderBoxesTab();
-  renderSalaryFund();
   renderPartners();
   renderReports();
 }
@@ -5729,178 +5623,6 @@ window.addEventListener('popstate', () => {
   showToast('اضغط رجوع مرة أخرى للخروج من البرنامج');
   armBackGuard();
 });
-
-
-// ================= INDEPENDENT SALARY & HOME FUND =================
-function getSalaryFund() {
-  if (!state.salaryFund) {
-    state.salaryFund = {
-      currency: 'USD',
-      balance: 0,
-      loanFromHawalat: 0,
-      homeExpensesTotal: 0,
-      entries: []
-    };
-  }
-  if (!Array.isArray(state.salaryFund.entries)) state.salaryFund.entries = [];
-  return state.salaryFund;
-}
-
-function renderSalaryFund() {
-  const sf = getSalaryFund();
-  const balEl = document.getElementById('shfBalanceVal');
-  const expEl = document.getElementById('shfHomeExpVal');
-  const loanEl = document.getElementById('shfLoanVal');
-  const badgeEl = document.getElementById('shfCurBadge');
-  const ledEl = document.getElementById('salaryFundLedger');
-  if (!balEl || !expEl || !loanEl || !ledEl) return;
-
-  const cur = sf.currency || 'USD';
-  if (badgeEl) badgeEl.textContent = cur;
-  balEl.textContent = fmtCur(sf.balance || 0, cur);
-  expEl.textContent = fmtCur(sf.homeExpensesTotal || 0, cur);
-  loanEl.textContent = fmtCur(sf.loanFromHawalat || 0, cur);
-
-  if (!sf.entries.length) {
-    ledEl.innerHTML = '<div class="empty-state" style="padding:12px;">لا توجد حركات مسجّلة في صندوق الراتب والبيت بعد</div>';
-    return;
-  }
-
-  const labelMap = {
-    salary: '💵 راتب ثابت',
-    home_expense: '🏠 مصروف بيت',
-    borrow_to_hawalat: '🔄 استدانة للحوالات',
-    repay_loan: '↩️ رد سلفة للراتب'
-  };
-
-  ledEl.innerHTML = [...sf.entries].reverse().slice(0, 20).map(e => {
-    const isPlus = e.type === 'salary' || e.type === 'repay_loan';
-    const amtStr = (isPlus ? '+' : '-') + fmtCur(e.amount, e.currency || cur);
-    const cls = isPlus ? 'text-success' : 'text-danger';
-    return `
-      <div class="flex-between" style="padding:6px 0;border-bottom:1px solid var(--border);font-size:12px;">
-        <div>
-          <div><b>${escHtml(labelMap[e.type] || e.type)}</b>${e.note ? ' — <span class="text-muted">' + escHtml(e.note) + '</span>' : ''}</div>
-          <div class="text-muted num" style="font-size:10.5px;">${e.date || ''}${e.boxName ? ' • ' + escHtml(e.boxName) : ''}</div>
-        </div>
-        <b class="${cls} num sensitive">${amtStr}</b>
-      </div>`;
-  }).join('');
-}
-
-function openSalaryFundSettingsModal() {
-  const sf = getSalaryFund();
-  document.getElementById('shfCurSelect').value = sf.currency || 'USD';
-  openModal('salaryFundSettingsModal');
-}
-
-function saveSalaryFundCur() {
-  const sf = getSalaryFund();
-  sf.currency = document.getElementById('shfCurSelect').value || 'USD';
-  saveState();
-  closeModal('salaryFundSettingsModal');
-  renderSalaryFund();
-  showToast('تم حفظ عملة صندوق الراتب والبيت');
-}
-
-function openSalaryFundModal(opType) {
-  const sf = getSalaryFund();
-  const cur = sf.currency || 'USD';
-  document.getElementById('shfOpType').value = opType;
-  document.getElementById('shfCurLbl').textContent = cur;
-  document.getElementById('shfAmount').value = '';
-  document.getElementById('shfDate').value = todayStr();
-  document.getElementById('shfNote').value = '';
-
-  const titleEl = document.getElementById('shfModalTitle');
-  const descEl = document.getElementById('shfOpDesc');
-  const linkGroup = document.getElementById('shfBoxLinkGroup');
-  const linkLbl = document.getElementById('shfBoxLinkLabel');
-  const boxSel = document.getElementById('shfHawalatBox');
-
-  if (opType === 'salary') {
-    titleEl.textContent = '💵 إضافة راتب ثابت';
-    descEl.innerHTML = 'يُضاف إلى رصيد الراتب والبيت بشكل مستقل عن أرباح الحوالات وصافي رأس المال.';
-    linkGroup.style.display = 'none';
-  } else if (opType === 'home_expense') {
-    titleEl.textContent = '🏠 تسجيل مصروف بيت';
-    descEl.innerHTML = 'يُخصم من رصيد الراتب والبيت فقط ولا يُحسب كمصروف عمل على الحوالات.';
-    linkGroup.style.display = 'none';
-  } else if (opType === 'borrow_to_hawalat') {
-    titleEl.textContent = '🔄 استدانة من الراتب لتغطية الحوالات';
-    descEl.innerHTML = 'يسحب من صندوق الراتب ويودع في صندوق الحوالات المختار مع تسجيل سلفة مستحقة.';
-    linkGroup.style.display = 'block';
-    linkLbl.textContent = 'يُودع في صندوق الحوالات (' + cur + '):';
-    const pool = state.boxes.filter(b => b.currency === cur);
-    boxSel.innerHTML = (pool.length ? pool : state.boxes).map(b =>
-      '<option value="' + b.id + '">' + escHtml(b.name) + ' (' + b.currency + ')</option>'
-    ).join('');
-  } else if (opType === 'repay_loan') {
-    titleEl.textContent = '↩️ رد سلفة إلى صندوق الراتب';
-    descEl.innerHTML = 'يسحب من صندوق الحوالات المختار ويعيد المبلغ إلى صندوق الراتب ويخفّض السلفة المستحقة.';
-    linkGroup.style.display = 'block';
-    linkLbl.textContent = 'يُسحب من صندوق الحوالات (' + cur + '):';
-    const pool = state.boxes.filter(b => b.currency === cur);
-    boxSel.innerHTML = (pool.length ? pool : state.boxes).map(b =>
-      '<option value="' + b.id + '">' + escHtml(b.name) + ' (' + b.currency + ')</option>'
-    ).join('');
-  }
-
-  openModal('salaryFundModal');
-}
-
-function saveSalaryFundOp() {
-  const sf = getSalaryFund();
-  const opType = document.getElementById('shfOpType').value;
-  const amount = parseNum(document.getElementById('shfAmount').value);
-  const date = document.getElementById('shfDate').value || todayStr();
-  const note = document.getElementById('shfNote').value.trim();
-  const cur = sf.currency || 'USD';
-
-  if (amount <= 0) return showToast('أدخل مبلغاً صحيحاً أكبر من 0');
-
-  let boxName = '';
-  if (opType === 'salary') {
-    sf.balance = (Number(sf.balance) || 0) + amount;
-  } else if (opType === 'home_expense') {
-    if ((Number(sf.balance) || 0) < amount && !confirm('رصيد الراتب والبيت أقل من المصروف، هل تريد المتابعة؟')) return;
-    sf.balance = (Number(sf.balance) || 0) - amount;
-    sf.homeExpensesTotal = (Number(sf.homeExpensesTotal) || 0) + amount;
-  } else if (opType === 'borrow_to_hawalat') {
-    const hb = getBox(document.getElementById('shfHawalatBox')?.value);
-    if (!hb) return showToast('اختر صندوق الحوالات');
-    if (hb.currency !== cur) return showToast('اختر صندوقاً بنفس عملة الراتب (' + cur + ')');
-    if ((Number(sf.balance) || 0) < amount && !confirm('رصيد الراتب والبيت أقل من المبلغ المستدان، هل تريد المتابعة؟')) return;
-    sf.balance = (Number(sf.balance) || 0) - amount;
-    sf.loanFromHawalat = (Number(sf.loanFromHawalat) || 0) + amount;
-    hb.balance = (Number(hb.balance) || 0) + amount;
-    boxName = hb.name;
-  } else if (opType === 'repay_loan') {
-    const hb = getBox(document.getElementById('shfHawalatBox')?.value);
-    if (!hb) return showToast('اختر صندوق الحوالات');
-    if (hb.currency !== cur) return showToast('اختر صندوقاً بنفس عملة الراتب (' + cur + ')');
-    if (!confirmSufficientBalance(hb.id, amount, 'رد السلفة للراتب')) return;
-    hb.balance = (Number(hb.balance) || 0) - amount;
-    sf.balance = (Number(sf.balance) || 0) + amount;
-    sf.loanFromHawalat = Math.max(0, (Number(sf.loanFromHawalat) || 0) - amount);
-    boxName = hb.name;
-  }
-
-  sf.entries.push({
-    id: 'shf_' + Date.now(),
-    type: opType,
-    amount,
-    currency: cur,
-    date,
-    note,
-    boxName
-  });
-
-  saveState();
-  closeModal('salaryFundModal');
-  renderAll();
-  showToast('تم حفظ حركة صندوق الراتب والبيت');
-}
 
 // Boot
 initBackNavigation();
