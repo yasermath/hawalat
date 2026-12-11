@@ -4323,11 +4323,15 @@ function openAuditModal() {
         <b>${escHtml(b.name)}</b>
         <span class="text-muted num">النظام: <b>${fmtCur(b.balance, b.currency)}</b></span>
       </div>
-      <div style="display:flex;gap:6px;align-items:center;">
-        <input type="text" inputmode="decimal" class="form-control" id="aud_${b.id}" placeholder="الرصيد الفعلي" oninput="checkAuditDiff('${b.id}')" />
-        <button class="btn btn-sm btn-primary" onclick="adjustAuditBox('${b.id}')">تسوية</button>
+      <div style="display:flex;gap:6px;align-items:center;margin-bottom:6px;">
+        <input type="text" inputmode="decimal" class="form-control" id="aud_${b.id}" placeholder="الرصيد الفعلي الموجود" oninput="checkAuditDiff('${b.id}')" />
+        <button class="btn btn-sm btn-primary" onclick="adjustAuditBox('${b.id}')" style="white-space:nowrap;">⚖️ تسوية</button>
       </div>
-      <div id="aud_res_${b.id}" style="font-size:12px;margin-top:5px;font-weight:700;"></div>
+      <div id="aud_res_${b.id}" style="font-size:12px;margin-top:4px;font-weight:700;"></div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;">
+        <button type="button" class="btn btn-sm" onclick="quickTxFromAudit('${b.id}', 'in')">➕ حوالة واردة فاتتني</button>
+        <button type="button" class="btn btn-sm" onclick="quickTxFromAudit('${b.id}', 'out')">📤 تسليم حوالة فاتني</button>
+      </div>
     </div>
   `).join('');
   openModal('auditModal');
@@ -4343,9 +4347,35 @@ function checkAuditDiff(boxId) {
   if (Math.abs(diff) < 0.01) {
     res.innerHTML = '<span class="text-success">✅ مطابق 100%</span>';
   } else if (diff > 0) {
-    res.innerHTML = `<span class="text-primary">📈 زيادة: +${fmtCur(diff, b.currency)}</span>`;
+    res.innerHTML = `<span class="text-primary">📈 زيادة فعلية: +${fmtCur(diff, b.currency)} (حوالة واردة أو إيداع غير مسجّل)</span>`;
   } else {
-    res.innerHTML = `<span class="text-danger">📉 عجز: ${fmtCur(diff, b.currency)}</span>`;
+    res.innerHTML = `<span class="text-danger">📉 نقص فعلي: ${fmtCur(diff, b.currency)} (تسليم حوالة أو مصروف غير مسجّل)</span>`;
+  }
+}
+
+function quickTxFromAudit(boxId, dir) {
+  const b = getBox(boxId);
+  const valStr = document.getElementById('aud_' + boxId)?.value.trim() || '';
+  const actual = valStr ? parseNum(valStr) : null;
+  const diff = (actual !== null && b) ? Math.abs(actual - b.balance) : 0;
+  const cleanAmt = b ? (b.currency === 'SYP' ? Math.round(diff) : Number(diff.toFixed(2))) : 0;
+
+  closeModal('auditModal');
+  if (dir === 'in') {
+    openTransferModal('', {
+      inBoxId: boxId,
+      inAmount: cleanAmt > 0 ? cleanAmt : '',
+      outBox1Id: 'cash_usd',
+      outAmount1: ''
+    });
+    if (cleanAmt > 0) suggestOut1Amount();
+  } else {
+    openTransferModal('', {
+      inBoxId: 'tr_bank',
+      inAmount: '',
+      outBox1Id: boxId,
+      outAmount1: cleanAmt > 0 ? cleanAmt : ''
+    });
   }
 }
 
@@ -4356,20 +4386,23 @@ function adjustAuditBox(boxId) {
   const actual = parseNum(valStr);
   const diff = actual - b.balance;
   if (Math.abs(diff) < 0.01) return showToast('الصندوق مطابق بالفعل');
-  if (!confirm(`تسوية رصيد "${b.name}" بفرق ${fmtCur(diff, b.currency)}؟`)) return;
+  const reason = prompt(`تسوية رصيد "${b.name}" بفرق ${fmtCur(diff, b.currency)}
+اكتب سبب التسوية (اختياري):`, 'فرق حوالات غير مسجّلة');
+  if (reason === null) return;
   b.balance = actual;
   state.fundMoves.push({
     id: 'fm_' + Date.now(),
     type: diff > 0 ? 'deposit' : 'expense',
     fromBoxId: boxId,
     amount: Math.abs(diff),
-    note: 'تسوية جرد ومطابقة',
+    category: 'عمولات بنكية',
+    note: reason.trim() || 'تسوية جرد ومطابقة (فرق حوالات غير مسجّلة)',
     date: todayStr(), time: nowTimeStr()
   });
   saveState();
   renderAll();
   openAuditModal();
-  showToast('تمت التسوية بنجاح');
+  showToast('تمت تسوية الرصيد وتوثيق السبب بنجاح');
 }
 
 // ================= REPORTS & PDF / CSV EXPORT =================
