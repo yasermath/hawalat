@@ -739,6 +739,7 @@
           <button class="btn btn-success btn-sm" onclick="openFundMoveModal('deposit')">📥 إيداع</button>
           <button class="btn btn-danger btn-sm" onclick="openFundMoveModal('expense')">📤 مصروف/سحب</button>
           <button class="btn btn-sm" onclick="openBoxModal()">➕ صندوق جديد</button>
+          <button class="btn btn-sm" onclick="openReorderBoxesModal()">↕️ ترتيب الصناديق</button>
         </div>
       </div>
 
@@ -1185,6 +1186,25 @@
         <button class="btn btn-primary btn-block" onclick="saveBoxSettings()">💾 حفظ</button>
         <button class="btn btn-danger" id="boxDeleteBtn" style="display:none" onclick="deleteCustomBox()">🗑️</button>
         <button class="btn" onclick="closeModal('boxModal')">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Reorder Boxes -->
+  <div class="modal-backdrop" id="reorderBoxesModal">
+    <div class="modal" style="max-width:540px;">
+      <div class="modal-header">
+        <span>↕️ ترتيب الصناديق</span>
+        <button class="banner-close" onclick="closeModal('reorderBoxesModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <p style="font-size:12px;color:var(--muted);margin-top:0;">
+          حرّك أي صندوق للأعلى أو الأسفل أو غيّر رقمه الترتيبي؛ ينعكس الترتيب فوراً في تبويب الصناديق وفي ملخص الرئيسية ويُحفظ تلقائياً.
+        </p>
+        <div id="reorderBoxesList"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-primary btn-block" onclick="closeModal('reorderBoxesModal')">تم</button>
       </div>
     </div>
   </div>
@@ -2397,7 +2417,11 @@ function renderBoxesInto(containerId, compact = false) {
           <div class="box-name">${escHtml(b.name)}</div>
           <div style="display:flex;align-items:center;gap:4px;">
             <span class="box-cur">${b.currency}</span>
-            ${!compact ? `<button class="btn btn-sm" style="padding:2px 6px;" onclick="event.stopPropagation();openBoxModal('${b.id}')">⚙️</button>` : ''}
+            ${!compact ? `
+              <button class="btn btn-sm" style="padding:2px 6px;" title="نقل للأعلى" onclick="event.stopPropagation();moveBoxStep('${b.id}', -1)">↑</button>
+              <button class="btn btn-sm" style="padding:2px 6px;" title="نقل للأسفل" onclick="event.stopPropagation();moveBoxStep('${b.id}', 1)">↓</button>
+              <button class="btn btn-sm" style="padding:2px 6px;" title="إعدادات الصندوق" onclick="event.stopPropagation();openBoxModal('${b.id}')">⚙️</button>
+            ` : ''}
           </div>
         </div>
         <div class="box-bal num sensitive">${fmtCur(b.balance, b.currency)}</div>
@@ -2515,6 +2539,63 @@ function deleteCustomBox() {
   closeModal('boxModal');
   renderAll();
   showToast('تم حذف الصندوق');
+}
+
+function moveBoxStep(boxId, delta) {
+  const idx = state.boxes.findIndex(b => b.id === boxId);
+  if (idx === -1) return;
+  const targetIdx = idx + delta;
+  if (targetIdx < 0 || targetIdx >= state.boxes.length) return;
+  const temp = state.boxes[idx];
+  state.boxes[idx] = state.boxes[targetIdx];
+  state.boxes[targetIdx] = temp;
+  saveState();
+  renderAll();
+  if (document.getElementById('reorderBoxesModal')?.classList.contains('open')) {
+    renderReorderBoxesList();
+  }
+}
+
+function setBoxPosition(boxId, newPos) {
+  const idx = state.boxes.findIndex(b => b.id === boxId);
+  if (idx === -1) return;
+  const clamped = Math.max(1, Math.min(state.boxes.length, Number(newPos) || 1)) - 1;
+  if (clamped === idx) return;
+  const [item] = state.boxes.splice(idx, 1);
+  state.boxes.splice(clamped, 0, item);
+  saveState();
+  renderAll();
+  renderReorderBoxesList();
+}
+
+function openReorderBoxesModal() {
+  renderReorderBoxesList();
+  openModal('reorderBoxesModal');
+}
+
+function renderReorderBoxesList() {
+  const el = document.getElementById('reorderBoxesList');
+  if (!el) return;
+  el.innerHTML = state.boxes.map((b, idx) => `
+    <div class="tx-item" style="margin-bottom:8px;padding:10px;">
+      <div class="flex-between">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="pill pill-done num">${idx + 1}</span>
+          <div>
+            <b>${escHtml(b.name)}</b>
+            <div class="text-muted num" style="font-size:11px;">${b.currency} • ${fmtCur(b.balance, b.currency)}</div>
+          </div>
+        </div>
+        <div class="flex-gap">
+          <select class="form-control num" style="width:66px;padding:4px 6px;font-size:12px;" onchange="setBoxPosition('${b.id}', this.value)">
+            ${state.boxes.map((_, i) => `<option value="${i + 1}" ${i === idx ? 'selected' : ''}>${i + 1}</option>`).join('')}
+          </select>
+          <button type="button" class="btn btn-sm" ${idx === 0 ? 'disabled' : ''} onclick="moveBoxStep('${b.id}', -1)">↑</button>
+          <button type="button" class="btn btn-sm" ${idx === state.boxes.length - 1 ? 'disabled' : ''} onclick="moveBoxStep('${b.id}', 1)">↓</button>
+        </div>
+      </div>
+    </div>
+  `).join('');
 }
 function collectBoxMovements(boxId) {
   const box = getBox(boxId);
