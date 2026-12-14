@@ -314,7 +314,6 @@
       transition: opacity 0.25s; box-shadow: 0 4px 16px rgba(0,0,0,0.25);
     }
     .toast.show { opacity: 1; }
-
     .divider { height: 1px; background: var(--border); margin: 10px 0; }
     .flex-between { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     .flex-gap { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
@@ -750,6 +749,7 @@
         <div class="card-title"><span>📜 سجل حركات الصناديق</span></div>
         <div id="fundMovesList"></div>
       </div>
+    </section>
 
     <!-- TAB 4: PARTNERS -->
     <section id="tab-partners" class="tab-view">
@@ -1657,25 +1657,6 @@
           <button class="btn btn-primary" onclick="exportBackupJSON()">📥 تنزيل نسخة احتياطية</button>
           <button class="btn" onclick="document.getElementById('importFile').click()">📤 استعادة نسخة</button>
           <input type="file" id="importFile" accept=".json" style="display:none" onchange="importBackupJSON(event)" />
-        </div>
-        <div class="divider"></div>
-        <div style="font-weight:800;font-size:13.5px;margin-bottom:8px;">💬 تطبيق واتساب الافتراضي للإرسال</div>
-        <div class="form-row" style="margin-bottom:8px;">
-          <div class="form-group" style="margin-bottom:0;">
-            <label class="form-label">التطبيق الافتراضي</label>
-            <select class="form-control" id="setWAApp" onchange="saveWAPrefsFromSettings()">
-              <option value="ask">اسألني كل مرة (عادي / أعمال)</option>
-              <option value="personal">واتساب العادي دائماً</option>
-              <option value="business">واتساب الأعمال دائماً</option>
-            </select>
-          </div>
-          <div class="form-group" style="margin-bottom:0;">
-            <label class="form-label">طريقة الفتح</label>
-            <select class="form-control" id="setWAMode" onchange="saveWAPrefsFromSettings()">
-              <option value="picker">إظهار نافذة الاختيار والمعاينة</option>
-              <option value="direct">فتح مباشر بدون نافذة</option>
-            </select>
-          </div>
         </div>
         <div class="divider"></div>
         <button class="btn btn-danger btn-block" onclick="resetAllData()">🗑️ تصفير كافة البيانات</button>
@@ -3535,92 +3516,12 @@ function confirmDeliverTransfer() {
   showToast('تم تسليم الحوالة بنجاح');
 }
 
-function getWAPrefs() {
-  try {
-    return Object.assign({ preferredApp: 'ask', openMode: 'direct' }, state.waPrefs || {});
-  } catch (_) {
-    return { preferredApp: 'ask', openMode: 'direct' };
-  }
-}
-
-function buildWAUrl(phone, text, appChoice) {
-  const clean = toEnDigits(phone || '').replace(/[^0-9]/g, '');
-  const encText = encodeURIComponent(toEnDigits(text));
-  const queryPart = clean ? `${clean}?text=${encText}` : `?text=${encText}`;
-  if (appChoice === 'personal') {
-    return `https://api.whatsapp.com/send${clean ? '?phone=' + clean + '&text=' + encText : '?text=' + encText}`;
-  }
-  if (appChoice === 'business') {
-    return `https://wa.me/${queryPart}`;
-  }
-  return clean
-    ? `https://wa.me/${clean}?text=${encText}`
-    : `https://wa.me/?text=${encText}`;
-}
-
-function launchWAWithApp(phone, text, appChoice, rememberChoice = false) {
-  if (rememberChoice) {
-    state.waPrefs = Object.assign({}, getWAPrefs(), { preferredApp: appChoice });
-    saveState();
-  }
-  const url = buildWAUrl(phone, text, appChoice);
-  window.open(url, '_blank');
-}
-
-function openWAPickerModal(phone, text) {
-  let modal = document.getElementById('waPickerModal');
-  if (!modal) {
-    modal = document.createElement('div');
-    modal.className = 'modal-backdrop';
-    modal.id = 'waPickerModal';
-    modal.innerHTML = `
-      <div class="modal" style="max-width:440px;">
-        <div class="modal-header">
-          <span>💬 إرسال عبر واتساب</span>
-          <button class="banner-close" onclick="closeModal('waPickerModal')">✕</button>
-        </div>
-        <div class="modal-body">
-          <p style="font-size:12px;color:var(--muted);margin-top:0;">
-            اختر تطبيق واتساب الذي تريد الإرسال منه:
-          </p>
-          <button type="button" class="btn btn-wa btn-block" style="margin-bottom:8px;" onclick="confirmWAPick('personal')">💚 واتساب العادي</button>
-          <button type="button" class="btn btn-primary btn-block" style="margin-bottom:10px;" onclick="confirmWAPick('business')">💼 واتساب الأعمال</button>
-          <label style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;cursor:pointer;margin-bottom:10px;">
-            <input type="checkbox" id="waRememberChk" />
-            <span>حفظ خياري الافتراضي (يمكن تغييره من الإعدادات)</span>
-          </label>
-          <div class="form-group" style="margin-bottom:0;">
-            <label class="form-label">معاينة الرسالة</label>
-            <textarea class="form-control" id="waPreviewText" rows="5" readonly style="font-size:11.5px;"></textarea>
-          </div>
-        </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-block" onclick="copyText(document.getElementById('waPreviewText').value)">📋 نسخ النص</button>
-          <button type="button" class="btn" onclick="closeModal('waPickerModal')">إغلاق</button>
-        </div>
-      </div>`;
-    document.body.appendChild(modal);
-  }
-  window._pendingWA = { phone: phone || '', text: text || '' };
-  document.getElementById('waRememberChk').checked = false;
-  document.getElementById('waPreviewText').value = toEnDigits(text || '');
-  openModal('waPickerModal');
-}
-
-function confirmWAPick(appChoice) {
-  const rem = !!document.getElementById('waRememberChk')?.checked;
-  const data = window._pendingWA || { phone: '', text: '' };
-  closeModal('waPickerModal');
-  launchWAWithApp(data.phone, data.text, appChoice, rem);
-}
-
 function openWA(phone, text) {
-  const prefs = getWAPrefs();
-  if (prefs.openMode !== 'picker' && (prefs.preferredApp === 'personal' || prefs.preferredApp === 'business')) {
-    launchWAWithApp(phone, text, prefs.preferredApp, false);
-    return;
-  }
-  openWAPickerModal(phone, text);
+  const clean = toEnDigits(phone || '').replace(/[^0-9]/g, '');
+  const url = clean
+    ? `https://wa.me/${clean}?text=${encodeURIComponent(toEnDigits(text))}`
+    : `https://wa.me/?text=${encodeURIComponent(toEnDigits(text))}`;
+  window.open(url, '_blank');
 }
 
 function formatTxOutAmounts(t) {
@@ -5104,14 +5005,6 @@ function saveRateQAR() {
   showToast(`تم تحديث سعر الريال القطري: 1$ = ${q} ر.ق`);
 }
 
-function saveWAPrefsFromSettings() {
-  const appVal = document.getElementById('setWAApp')?.value || 'ask';
-  const modeVal = document.getElementById('setWAMode')?.value || 'picker';
-  state.waPrefs = { preferredApp: appVal, openMode: modeVal };
-  saveState();
-  showToast('تم حفظ إعدادات واتساب');
-}
-
 function openSettingsModal() {
   const info = state.lastBackupAt
     ? `آخر نسخة احتياطية: ${new Date(state.lastBackupAt).toISOString().slice(0,10)}`
@@ -5123,9 +5016,6 @@ function openSettingsModal() {
   document.getElementById('pinStatusText').textContent = hasPin ? '✅ القفل بالرمز السري مفعّل حالياً' : 'القفل بالرمز السري غير مفعّل';
   document.getElementById('disablePinBtn').style.display = hasPin ? 'inline-flex' : 'none';
   document.getElementById('lockNowBtn').style.display = hasPin ? 'block' : 'none';
-  const wp = getWAPrefs();
-  if (document.getElementById('setWAApp')) document.getElementById('setWAApp').value = wp.preferredApp || 'ask';
-  if (document.getElementById('setWAMode')) document.getElementById('setWAMode').value = wp.openMode || 'picker';
   openModal('settingsModal');
 }
 
@@ -5258,7 +5148,6 @@ function renderClientsDatalist() {
 function renderAll() {
   applyTheme();
   applyPrivacyMode();
-  applyEyeCare();
   renderHeaderRates();
   renderDebtsBadge();
   renderClientsDatalist();
@@ -5734,7 +5623,6 @@ window.addEventListener('popstate', () => {
   showToast('اضغط رجوع مرة أخرى للخروج من البرنامج');
   armBackGuard();
 });
-
 
 // Boot
 initBackNavigation();
