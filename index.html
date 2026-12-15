@@ -314,6 +314,7 @@
       transition: opacity 0.25s; box-shadow: 0 4px 16px rgba(0,0,0,0.25);
     }
     .toast.show { opacity: 1; }
+
     .divider { height: 1px; background: var(--border); margin: 10px 0; }
     .flex-between { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     .flex-gap { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
@@ -749,7 +750,6 @@
         <div class="card-title"><span>📜 سجل حركات الصناديق</span></div>
         <div id="fundMovesList"></div>
       </div>
-    </section>
 
     <!-- TAB 4: PARTNERS -->
     <section id="tab-partners" class="tab-view">
@@ -1658,7 +1658,6 @@
           <button class="btn" onclick="document.getElementById('importFile').click()">📤 استعادة نسخة</button>
           <input type="file" id="importFile" accept=".json" style="display:none" onchange="importBackupJSON(event)" />
         </div>
-        <div class="divider"></div>
         <button class="btn btn-danger btn-block" onclick="resetAllData()">🗑️ تصفير كافة البيانات</button>
       </div>
     </div>
@@ -5019,13 +5018,52 @@ function openSettingsModal() {
   openModal('settingsModal');
 }
 
-function downloadBackupFile(jsonStr, fileName) {
+async function downloadBackupFile(jsonStr, fileName) {
+  try {
+    if (window.showSaveFilePicker) {
+      const handle = await window.showSaveFilePicker({
+        suggestedName: fileName,
+        types: [{
+          description: 'JSON Backup File',
+          accept: { 'application/json': ['.json'] }
+        }]
+      });
+      const writable = await handle.createWritable();
+      await writable.write(jsonStr);
+      await writable.close();
+      showToast('تم حفظ النسخة الاحتياطية في المكان الذي اخترته');
+      return;
+    }
+  } catch (err) {
+    if (err && err.name === 'AbortError') {
+      showToast('تم إلغاء الحفظ');
+      return;
+    }
+  }
+
+  try {
+    const file = new File([jsonStr], fileName, { type: 'application/json' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({
+        files: [file],
+        title: fileName
+      });
+      showToast('اختر المكان أو التطبيق لحفظ الملف');
+      return;
+    }
+  } catch (err) {
+    if (err && err.name === 'AbortError') {
+      showToast('تم إلغاء الحفظ');
+      return;
+    }
+  }
+
   const blob = new Blob([jsonStr], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = fileName;
   a.click();
-  showToast('تم حفظ ملف النسخة الاحتياطية على الجهاز');
+  showToast('تم إرسال الملف إلى مجلد التنزيلات الافتراضي');
 }
 
 async function shareBackupFile(jsonStr, fileName) {
@@ -5148,6 +5186,7 @@ function renderClientsDatalist() {
 function renderAll() {
   applyTheme();
   applyPrivacyMode();
+  applyEyeCare();
   renderHeaderRates();
   renderDebtsBadge();
   renderClientsDatalist();
@@ -5623,6 +5662,7 @@ window.addEventListener('popstate', () => {
   showToast('اضغط رجوع مرة أخرى للخروج من البرنامج');
   armBackGuard();
 });
+
 
 // Boot
 initBackNavigation();
