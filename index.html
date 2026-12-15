@@ -314,6 +314,7 @@
       transition: opacity 0.25s; box-shadow: 0 4px 16px rgba(0,0,0,0.25);
     }
     .toast.show { opacity: 1; }
+
     .divider { height: 1px; background: var(--border); margin: 10px 0; }
     .flex-between { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     .flex-gap { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
@@ -749,7 +750,6 @@
         <div class="card-title"><span>📜 سجل حركات الصناديق</span></div>
         <div id="fundMovesList"></div>
       </div>
-    </section>
 
     <!-- TAB 4: PARTNERS -->
     <section id="tab-partners" class="tab-view">
@@ -1658,7 +1658,6 @@
           <button class="btn" onclick="document.getElementById('importFile').click()">📤 استعادة نسخة</button>
           <input type="file" id="importFile" accept=".json" style="display:none" onchange="importBackupJSON(event)" />
         </div>
-        <div class="divider"></div>
         <button class="btn btn-danger btn-block" onclick="resetAllData()">🗑️ تصفير كافة البيانات</button>
       </div>
     </div>
@@ -1872,21 +1871,63 @@ let sessionDismissedLowAlert = false;
 let sessionDismissedBackupAlert = false;
 let sessionDismissedOpeningHint = false;
 
+function normalizeLoadedState(parsed) {
+  const def = createDefaultState();
+  if (!parsed || typeof parsed !== 'object') return def;
+
+  const pSrc = (parsed.partners && typeof parsed.partners === 'object') ? parsed.partners : {};
+  const ajSrc = (pSrc.abduljalil && typeof pSrc.abduljalil === 'object') ? pSrc.abduljalil : {};
+  const abSrc = (pSrc.abubassam && typeof pSrc.abubassam === 'object') ? pSrc.abubassam : {};
+
+  const mergedPartners = {
+    abduljalil: {
+      openingTRY: Number(ajSrc.openingTRY) || 0,
+      payments: Array.isArray(ajSrc.payments) ? ajSrc.payments : [],
+      adjustments: Array.isArray(ajSrc.adjustments) ? ajSrc.adjustments : []
+    },
+    abubassam: {
+      openingUSD: Number(abSrc.openingUSD) || 0,
+      openingSYP: Number(abSrc.openingSYP) || 0,
+      payments: Array.isArray(abSrc.payments) ? abSrc.payments : [],
+      adjustments: Array.isArray(abSrc.adjustments) ? abSrc.adjustments : []
+    }
+  };
+
+  const boxes = Array.isArray(parsed.boxes) && parsed.boxes.length ? parsed.boxes : def.boxes;
+  const transfers = Array.isArray(parsed.transfers) ? parsed.transfers : [];
+  const fundMoves = Array.isArray(parsed.fundMoves) ? parsed.fundMoves : [];
+  const debts = Array.isArray(parsed.debts) ? parsed.debts : [];
+  const accounts = Array.isArray(parsed.accounts) ? parsed.accounts : def.accounts;
+  const clients = (parsed.clients && typeof parsed.clients === 'object') ? parsed.clients : {};
+  const rates = Object.assign({}, def.rates, (parsed.rates && typeof parsed.rates === 'object') ? parsed.rates : {});
+
+  const maxExistingTxId = transfers.reduce((m, t) => Math.max(m, Number(t && t.id) || 0), 0);
+  const nextTxId = Math.max(Number(parsed.nextTxId) || 1, maxExistingTxId + 1);
+
+  return Object.assign({}, def, parsed, {
+    theme: parsed.theme === 'dark' ? 'dark' : 'light',
+    officeName: parsed.officeName || def.officeName,
+    pinCode: typeof parsed.pinCode === 'string' ? parsed.pinCode : '',
+    privacyMode: !!parsed.privacyMode,
+    rates,
+    lastBackupAt: parsed.lastBackupAt || null,
+    nextTxId,
+    boxes,
+    transfers,
+    fundMoves,
+    debts,
+    accounts,
+    clients,
+    partners: mergedPartners
+  });
+}
+
 function loadState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return createDefaultState();
     const parsed = JSON.parse(raw);
-    const def = createDefaultState();
-    const mergedPartners = {
-      abduljalil: Object.assign({ openingTRY: 0, payments: [], adjustments: [] }, (parsed.partners && parsed.partners.abduljalil) || {}),
-      abubassam: Object.assign({ openingUSD: 0, openingSYP: 0, payments: [], adjustments: [] }, (parsed.partners && parsed.partners.abubassam) || {})
-    };
-    return Object.assign(def, parsed, {
-      rates: Object.assign(def.rates, parsed.rates || {}),
-      partners: mergedPartners,
-      clients: parsed.clients || {}
-    });
+    return normalizeLoadedState(parsed);
   } catch (e) {
     return createDefaultState();
   }
@@ -5019,13 +5060,57 @@ function openSettingsModal() {
   openModal('settingsModal');
 }
 
-function downloadBackupFile(jsonStr, fileName) {
-  const blob = new Blob([jsonStr], { type: 'application/json' });
+async function downloadBackupFile(jsonStr, fileName) {
+  const safeName = toEnDigits(fileName || ('hawalat_backup_' + todayStr() + '.json'));
+  const payload = String(jsonStr || '');
+
+  if (typeof window.showSaveFilePicker === 'function') {
+    try {
+      const handle = await window.showSaveFilePicker({
+        suggestedName: safeName,
+        types: [{
+          description: 'JSON Backup File',
+          accept: { 'application/json': ['.json'] }
+        }]
+      });
+      const writable = await handle.createWritable();
+      await writable.write(payload);
+      await writable.close();
+      showToast('تم حفظ النسخة الاحتياطية في المكان الذي اخترته');
+      return;
+    } catch (err) {
+      if (err && err.name === 'AbortError') {
+        showToast('تم إلغاء الحفظ');
+        return;
+      }
+    }
+  }
+
+  try {
+    const file = new File([payload], safeName, { type: 'application/json' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({
+        files: [file],
+        title: safeName
+      });
+      showToast('تم فتح قائمة اختيار مكان الحفظ');
+      return;
+    }
+  } catch (err) {
+    if (err && err.name === 'AbortError') {
+      showToast('تم إلغاء الحفظ');
+      return;
+    }
+  }
+
+  const blob = new Blob([payload], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = fileName;
+  a.href = url;
+  a.download = safeName;
   a.click();
-  showToast('تم حفظ ملف النسخة الاحتياطية على الجهاز');
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+  showToast('تم حفظ الملف في مجلد التنزيلات الافتراضي');
 }
 
 async function shareBackupFile(jsonStr, fileName) {
@@ -5108,24 +5193,31 @@ function exportBackupJSON() {
 }
 
 function importBackupJSON(ev) {
-  const file = ev.target.files[0];
+  const file = ev.target && ev.target.files && ev.target.files[0];
   if (!file) return;
   const reader = new FileReader();
   reader.onload = (e) => {
     try {
-      const parsed = JSON.parse(e.target.result);
-      if (!parsed.boxes || !Array.isArray(parsed.boxes)) throw new Error('invalid');
-      state = Object.assign(createDefaultState(), parsed);
+      const rawText = toEnDigits(String(e.target.result || '')).trim();
+      const parsed = JSON.parse(rawText);
+      const hasDataShape = parsed && (
+        Array.isArray(parsed.boxes) ||
+        Array.isArray(parsed.transfers) ||
+        Array.isArray(parsed.debts) ||
+        Array.isArray(parsed.fundMoves)
+      );
+      if (!hasDataShape) throw new Error('invalid');
+      state = normalizeLoadedState(parsed);
       saveState();
       closeModal('settingsModal');
       renderAll();
-      showToast('تمت استعادة النسخة الاحتياطية بنجاح');
+      showToast('تمت استعادة النسخة الاحتياطية وحفظها بنجاح');
     } catch (_) {
       showToast('ملف النسخة الاحتياطية غير صالح');
     }
   };
   reader.readAsText(file);
-  ev.target.value = '';
+  if (ev.target) ev.target.value = '';
 }
 
 function resetAllData() {
@@ -5623,6 +5715,7 @@ window.addEventListener('popstate', () => {
   showToast('اضغط رجوع مرة أخرى للخروج من البرنامج');
   armBackGuard();
 });
+
 
 // Boot
 initBackNavigation();
