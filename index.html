@@ -1248,6 +1248,37 @@
     </div>
   </div>
 
+  <!-- MODAL: Add Extra Debt (Increase Balance + Box Impact) -->
+  <div class="modal-backdrop" id="addDebtExtraModal">
+    <div class="modal">
+      <div class="modal-header">
+        <span id="adeTitle">➕ زيادة ذمة</span>
+        <button class="banner-close" onclick="closeModal('addDebtExtraModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="adeDebtId" />
+        <div id="adeInfo" class="stat-box" style="text-align:right;margin-bottom:10px;font-size:12.5px;"></div>
+        <div class="form-group">
+          <label class="form-label">مبلغ الزيادة</label>
+          <input type="text" inputmode="decimal" class="form-control" id="adeAmount" placeholder="0" oninput="updateDebtExtraPreview()" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" id="adeBoxLabel">الصندوق المرتبط</label>
+          <select class="form-control" id="adeBox"></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">ملاحظة / سبب الزيادة (اختياري)</label>
+          <input type="text" class="form-control" id="adeNote" placeholder="سلفة إضافية..." />
+        </div>
+        <div id="adePreview" class="stat-box" style="text-align:right;font-size:12px;"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-warn btn-block" onclick="confirmAddDebtExtra()">➕ تأكيد الزيادة وتحديث الصندوق</button>
+        <button class="btn" onclick="closeModal('addDebtExtraModal')">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL: Full Debt Settlement Box Picker -->
   <div class="modal-backdrop" id="settleDebtBoxModal">
     <div class="modal">
@@ -4044,6 +4075,94 @@ function confirmDebtPartPayment() {
   showToast(d.settled ? 'تم سداد كامل الذمة بنجاح' : 'تم تسجيل الدفعة وتحديث المتبقي');
 }
 
+function openAddDebtExtraModal(id) {
+  const d = state.debts.find(x => x.id === id);
+  if (!d || d.settled) return;
+  document.getElementById('adeDebtId').value = d.id;
+  document.getElementById('adeTitle').textContent = '➕ زيادة ذمة: ' + d.name;
+  document.getElementById('adeInfo').innerHTML =
+    '<div>النوع: <b>' + (d.type === 'for_me' ? 'ذمة لنا (سيُخصم مبلغ الزيادة من الصندوق)' : 'ذمة علينا (سيُضاف مبلغ الزيادة إلى الصندوق)') + '</b></div>' +
+    '<div>الذمة الحالية: <b class="text-primary num">' + fmtCur(d.amount, d.currency) + '</b></div>';
+  const lblEl = document.getElementById('adeBoxLabel');
+  if (lblEl) {
+    lblEl.textContent = d.type === 'for_me'
+      ? 'الصندوق الذي سيُخصم منه مبلغ الزيادة:'
+      : 'الصندوق الذي سيُضاف إليه مبلغ الزيادة:';
+  }
+  document.getElementById('adeAmount').value = '';
+  document.getElementById('adeNote').value = '';
+
+  const sel = document.getElementById('adeBox');
+  const matching = state.boxes.filter(b => b.currency === d.currency);
+  const pool = matching.length ? matching : state.boxes;
+  let opts = '<option value="">— بدون ربط بصندوق —</option>';
+  for (let i = 0; i < pool.length; i++) {
+    const b = pool[i];
+    opts += '<option value="' + b.id + '">' + escHtml(b.name) + ' (' + b.currency + ')</option>';
+  }
+  sel.innerHTML = opts;
+  if (d.boxId && state.boxes.some(b => b.id === d.boxId && getBox(b.id).currency === d.currency)) {
+    sel.value = d.boxId;
+  } else if (d.currency === 'SYP' && state.boxes.some(b => b.id === 'sham_me_syp')) {
+    sel.value = 'sham_me_syp';
+  } else if (matching.length) {
+    sel.value = matching[0].id;
+  }
+  updateDebtExtraPreview();
+  openModal('addDebtExtraModal');
+}
+
+function updateDebtExtraPreview() {
+  const id = document.getElementById('adeDebtId').value;
+  const d = state.debts.find(x => x.id === id);
+  const prev = document.getElementById('adePreview');
+  if (!d || !prev) return;
+  const extra = parseNum(document.getElementById('adeAmount').value);
+  const total = (Number(d.amount) || 0) + extra;
+  prev.innerHTML = '<div class="flex-between"><span>إجمالي الذمة بعد الزيادة:</span><b class="text-primary num">' + fmtCur(total, d.currency) + '</b></div>';
+}
+
+function confirmAddDebtExtra() {
+  const id = document.getElementById('adeDebtId').value;
+  const d = state.debts.find(x => x.id === id);
+  if (!d || d.settled) return;
+  const extra = parseNum(document.getElementById('adeAmount').value);
+  if (extra <= 0) return showToast('أدخل مبلغ الزيادة');
+
+  const boxId = document.getElementById('adeBox') ? document.getElementById('adeBox').value : '';
+  const note = document.getElementById('adeNote').value.trim();
+  const linkedBox = boxId ? getBox(boxId) : null;
+
+  if (linkedBox) {
+    if (linkedBox.currency !== d.currency) {
+      return showToast('عملة الذمة (' + d.currency + ') لا تطابق عملة الصندوق (' + linkedBox.currency + ')');
+    }
+    if (d.type === 'for_me') {
+      if (!confirmSufficientBalance(boxId, extra, 'زيادة ذمة لنا')) return;
+      linkedBox.balance -= extra;
+    } else {
+      linkedBox.balance += extra;
+    }
+  }
+
+  const prevAmt = Number(d.amount) || 0;
+  const newAmt = Number((prevAmt + extra).toFixed(2));
+  d.amount = newAmt;
+  if (!d.boxId && boxId) d.boxId = boxId;
+
+  const logNote = 'زيادة (' + todayStr() + '): +' + fmtCur(extra, d.currency) +
+    (linkedBox ? (' عبر ' + linkedBox.name) : '') +
+    (note ? (' - ' + note) : '') +
+    ' • الإجمالي: ' + fmtCur(newAmt, d.currency);
+  d.note = d.note ? (d.note + ' | ' + logNote) : logNote;
+
+  saveState();
+  closeModal('addDebtExtraModal');
+  renderAll();
+  renderDebtsList();
+  showToast(linkedBox ? ('تمت زيادة الذمة وتحديث رصيد ' + linkedBox.name) : 'تمت زيادة الذمة');
+}
+
 function deleteDebt(id) {
   const idx = state.debts.findIndex(x => x.id === id);
   if (idx === -1) return;
@@ -4087,6 +4206,7 @@ function renderDebtsList() {
       ${dueHtml}
       ${d.note ? `<div class="text-muted" style="font-size:11.5px;">${escHtml(d.note)}</div>` : ''}
       <div class="tx-actions">
+        ${!d.settled ? `<button class="btn btn-warn btn-sm" onclick="openAddDebtExtraModal('${d.id}')">➕ زيادة ذمة</button>` : ''}
         ${!d.settled ? `<button class="btn btn-primary btn-sm" onclick="openPayDebtPartModal('${d.id}')">💵 دفعة جزئية</button>` : ''}
         <button class="btn btn-sm ${d.settled ? '' : 'btn-success'}" onclick="toggleDebtSettled('${d.id}')">${d.settled ? '↩️ إعادة فتح' : '✅ تسديد'}</button>
         <button class="btn btn-sm" onclick="openEditDebtModal('${d.id}')">✏️ تعديل</button>
