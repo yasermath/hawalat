@@ -48,9 +48,6 @@
         --text: #f8fafc;
         --muted: #94a3b8;
         --border: #1f2937;
-        --primary: #3b82f6;
-        --primary-dark: #2563eb;
-        --primary-soft: rgba(59, 130, 246, 0.18);
         --shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
       }
     }
@@ -62,9 +59,6 @@
       --text: #f8fafc;
       --muted: #94a3b8;
       --border: #1f2937;
-      --primary: #3b82f6;
-      --primary-dark: #2563eb;
-      --primary-soft: rgba(59, 130, 246, 0.18);
       --shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
     }
 
@@ -1398,7 +1392,8 @@
         <div id="appAccentSwatches" class="swatches" style="margin-bottom:8px;"></div>
         <div class="flex-gap" style="margin-bottom:8px;">
           <label class="form-label" style="margin:0;flex:1;">لون مخصص:</label>
-          <input type="color" id="setAccentColorPicker" value="#0d9488" style="width:44px;height:34px;border:1px solid var(--border);border-radius:8px;background:transparent;cursor:pointer;" onchange="setAppAccentColor(this.value)" />
+          <input type="color" id="setAccentColorPicker" value="#0d9488" style="width:48px;height:36px;border:1px solid var(--border);border-radius:8px;background:transparent;cursor:pointer;" oninput="previewAccentColor(this.value)" onchange="setAppAccentColor(this.value)" />
+          <input type="text" class="form-control num" id="setAccentHexInput" placeholder="#0d9488" style="width:105px;padding:6px 8px;min-height:36px;font-size:12px;" oninput="applyHexInputColor(this.value)" />
           <button type="button" class="btn btn-sm" onclick="setAppAccentColor('#0d9488')">الافتراضي</button>
         </div>
         <div class="divider"></div>
@@ -1969,27 +1964,34 @@ function shadeHex(hex, percent) {
 }
 
 function applyAccentColor() {
-  const isDark = state.theme === 'dark';
+  const isDark = document.body.classList.contains('dark') || state.theme === 'dark';
   const rawHex = /^#[0-9a-fA-F]{6}$/.test(state.accentColor || '') ? state.accentColor : '#0d9488';
   const primaryHex = isDark ? shadeHex(rawHex, 0.14) : rawHex;
   const darkHex = isDark ? rawHex : shadeHex(rawHex, -0.18);
   const { r, g, b } = hexToRgb(primaryHex);
-  const softAlpha = isDark ? '0.18' : '0.12';
+  const softAlpha = isDark ? '0.20' : '0.12';
 
   const rootStyle = document.documentElement.style;
   rootStyle.setProperty('--primary', primaryHex);
   rootStyle.setProperty('--primary-dark', darkHex);
   rootStyle.setProperty('--primary-soft', `rgba(${r}, ${g}, ${b}, ${softAlpha})`);
 
-  const capCard = document.querySelector('.capital-card');
-  if (capCard) {
-    capCard.style.background = `linear-gradient(135deg, ${primaryHex} 0%, ${darkHex} 100%)`;
+  document.querySelectorAll('.capital-card, .kpi-card.kpi-primary').forEach(el => {
+    el.style.background = `linear-gradient(135deg, ${primaryHex} 0%, ${darkHex} 100%)`;
+  });
+
+  const pinOv = document.getElementById('pinOverlay');
+  if (pinOv) {
+    pinOv.style.background = `linear-gradient(145deg, ${darkHex} 0%, ${primaryHex} 60%, ${shadeHex(primaryHex, 0.18)} 100%)`;
   }
+
   const metaTheme = document.querySelector('meta[name="theme-color"]');
   if (metaTheme) metaTheme.setAttribute('content', primaryHex);
 
   const picker = document.getElementById('setAccentColorPicker');
   if (picker) picker.value = rawHex;
+  const hexInp = document.getElementById('setAccentHexInput');
+  if (hexInp && document.activeElement !== hexInp) hexInp.value = rawHex;
   renderAppAccentSwatches(rawHex);
 }
 
@@ -2000,6 +2002,20 @@ function renderAppAccentSwatches(selectedHex) {
     const sel = selectedHex.toLowerCase() === c.hex.toLowerCase() ? 'selected' : '';
     return `<div class="swatch ${sel}" style="background:${c.hex}" title="${c.label}" onclick="setAppAccentColor('${c.hex}')"></div>`;
   }).join('');
+}
+
+function previewAccentColor(hex) {
+  if (!/^#[0-9a-fA-F]{6}$/.test(hex)) return;
+  state.accentColor = hex;
+  applyAccentColor();
+}
+
+function applyHexInputColor(val) {
+  let v = String(val || '').trim();
+  if (v && !v.startsWith('#')) v = '#' + v;
+  if (/^#[0-9a-fA-F]{6}$/.test(v)) {
+    setAppAccentColor(v);
+  }
 }
 
 function setAppAccentColor(hex) {
