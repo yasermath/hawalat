@@ -234,6 +234,7 @@
       display: grid; grid-template-columns: repeat(4, 1fr);
       padding: 4px 6px calc(env(safe-area-inset-bottom, 0px) + 6px);
       box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.08);
+      transition: background 0.2s, border-color 0.2s;
     }
     .nav-btn {
       background: transparent; border: none; color: var(--muted);
@@ -1978,6 +1979,16 @@ function applyAccentColor() {
 
   document.querySelectorAll('.capital-card, .kpi-card.kpi-primary').forEach(el => {
     el.style.background = `linear-gradient(135deg, ${primaryHex} 0%, ${darkHex} 100%)`;
+  });
+
+  document.querySelectorAll('.nav-btn.active').forEach(btn => {
+    btn.style.color = primaryHex;
+    btn.style.background = `rgba(${r}, ${g}, ${b}, ${softAlpha})`;
+  });
+
+  document.querySelectorAll('.nav-btn:not(.active)').forEach(btn => {
+    btn.style.color = '';
+    btn.style.background = '';
   });
 
   const pinOv = document.getElementById('pinOverlay');
