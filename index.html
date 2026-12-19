@@ -3833,8 +3833,19 @@ function addDebt() {
     }
   }
 
+  const ledger = [];
+  if (linkedBox) {
+    ledger.push({
+      id: 'dl_' + Date.now(),
+      kind: 'init',
+      boxId: linkedBox.id,
+      delta: type === 'for_me' ? -amount : amount,
+      amount,
+      date: todayStr()
+    });
+  }
   if (phone) state.clients[name] = phone;
-  state.debts.push({ id: 'd_' + Date.now(), name, phone, type, amount, currency, boxId, dueDate, note, date: todayStr(), settled: false });
+  state.debts.push({ id: 'd_' + Date.now(), name, phone, type, amount, currency, boxId, dueDate, note, date: todayStr(), settled: false, ledger });
   document.getElementById('debtName').value = '';
   document.getElementById('debtPhone').value = '';
   document.getElementById('debtAmount').value = '';
@@ -3911,6 +3922,15 @@ function confirmSettleDebtWithBox() {
       if (!confirmSufficientBalance(boxId, amt, 'تسديد ذمة علينا')) return;
       linkedBox.balance -= amt;
     }
+    if (!Array.isArray(d.ledger)) d.ledger = [];
+    d.ledger.push({
+      id: 'dl_' + Date.now(),
+      kind: 'settle',
+      boxId: linkedBox.id,
+      delta: d.type === 'for_me' ? amt : -amt,
+      amount: amt,
+      date: todayStr()
+    });
     const logNote = 'تسديد كامل (' + todayStr() + '): ' + fmtCur(amt, d.currency) + ' (' + (d.type === 'for_me' ? 'إضافة إلى ' : 'خصم من ') + linkedBox.name + ')';
     d.note = d.note ? (d.note + ' | ' + logNote) : logNote;
   }
@@ -4056,6 +4076,17 @@ function confirmDebtPartPayment() {
     }
   }
 
+  if (linkedBox) {
+    if (!Array.isArray(d.ledger)) d.ledger = [];
+    d.ledger.push({
+      id: 'dl_' + Date.now(),
+      kind: 'payment',
+      boxId: linkedBox.id,
+      delta: d.type === 'for_me' ? paid : -paid,
+      amount: paid,
+      date: todayStr()
+    });
+  }
   const rem = Math.max(0, Number((curAmt - paid).toFixed(2)));
   d.amount = rem;
   if (rem <= 0.0001) {
@@ -4145,6 +4176,17 @@ function confirmAddDebtExtra() {
     }
   }
 
+  if (linkedBox) {
+    if (!Array.isArray(d.ledger)) d.ledger = [];
+    d.ledger.push({
+      id: 'dl_' + Date.now(),
+      kind: 'extra',
+      boxId: linkedBox.id,
+      delta: d.type === 'for_me' ? -extra : extra,
+      amount: extra,
+      date: todayStr()
+    });
+  }
   const prevAmt = Number(d.amount) || 0;
   const newAmt = Number((prevAmt + extra).toFixed(2));
   d.amount = newAmt;
@@ -4167,17 +4209,36 @@ function deleteDebt(id) {
   const idx = state.debts.findIndex(x => x.id === id);
   if (idx === -1) return;
   const d = state.debts[idx];
-  const msg = d.boxId ? 'حذف هذه الذمة وعكس أثرها من الصندوق المرتبط؟' : 'حذف هذه الذمة؟';
-  if (!confirm(msg)) return;
-  const linkedBox = d.boxId ? getBox(d.boxId) : null;
-  if (linkedBox) {
-    if (d.type === 'for_me') linkedBox.balance += Number(d.amount) || 0;
-    else linkedBox.balance -= Number(d.amount) || 0;
+  const hasLedger = Array.isArray(d.ledger) && d.ledger.length > 0;
+  const hasLegacyBox = !hasLedger && !d.settled && d.boxId && (Number(d.amount) || 0) > 0;
+
+  if (hasLedger || hasLegacyBox) {
+    const reverseIt = confirm('هل تريد حذف هذه الذمة **وعكس** كل حركاتها على الصناديق المرتبطة؟\n\n• موافق = حذف وعكس أثر الصناديق\n• إلغاء = عدم الحذف');
+    if (!reverseIt) return;
+    if (hasLedger) {
+      for (let i = d.ledger.length - 1; i >= 0; i--) {
+        const entry = d.ledger[i];
+        const b = entry && entry.boxId ? getBox(entry.boxId) : null;
+        if (b && typeof entry.delta === 'number') {
+          b.balance -= entry.delta;
+        }
+      }
+    } else if (hasLegacyBox) {
+      const linkedBox = getBox(d.boxId);
+      if (linkedBox && linkedBox.currency === d.currency) {
+        if (d.type === 'for_me') linkedBox.balance += Number(d.amount) || 0;
+        else linkedBox.balance -= Number(d.amount) || 0;
+      }
+    }
+  } else {
+    if (!confirm('حذف سجل هذه الذمة؟')) return;
   }
+
   state.debts.splice(idx, 1);
   saveState();
   renderAll();
   renderDebtsList();
+  showToast('تم حذف الذمة وتحديث أرصدة الصناديق');
 }
 
 function renderDebtsList() {
