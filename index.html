@@ -352,6 +352,7 @@
       <div class="brand">
         <span>💸</span>
         <span>إدارة الحوالات</span>
+        <span style="font-size:10px;background:var(--primary-soft);color:var(--primary);padding:1px 6px;border-radius:99px;font-weight:800;">v31</span>
       </div>
       <div class="header-actions">
         <button class="icon-btn" id="privacyBtn" title="إخفاء/إظهار الأرصدة" onclick="togglePrivacyMode()">👁️</button>
@@ -864,6 +865,7 @@
             <option value="مصروف عمل">🏢 مصروف عمل</option>
             <option value="مصروف شخصي">🏠 مصروف شخصي</option>
             <option value="عمولات بنكية">🏦 عمولات بنكية</option>
+            <option value="تسوية جرد / فرق رصيد">⚖️ تسوية جرد / فرق رصيد</option>
             <option value="أخرى">📌 أخرى</option>
           </select>
         </div>
@@ -1385,7 +1387,7 @@
   <div class="modal-backdrop" id="settingsModal">
     <div class="modal">
       <div class="modal-header">
-        <span>⚙️ الإعدادات والنسخ الاحتياطي</span>
+        <span>⚙️ الإعدادات والنسخ الاحتياطي <span style="font-size:11px;color:var(--muted);font-weight:700;">(v31)</span></span>
         <button class="banner-close" onclick="closeModal('settingsModal')">✕</button>
       </div>
       <div class="modal-body">
@@ -2222,11 +2224,19 @@ function renderHome() {
     }
   });
 
+  let monthAuditAdjUSD = 0;
+  const monthExpenseList = [];
   state.fundMoves.forEach(m => {
     if ((m.date || '').startsWith(monthPrefix)) {
       if (m.type === 'expense') {
         const b = getBox(m.fromBoxId);
-        monthExpense += toUSD(m.amount, b ? b.currency : 'USD');
+        const amtUSD = toUSD(m.amount, b ? b.currency : 'USD');
+        if (m.category === 'تسوية جرد / فرق رصيد') {
+          monthAuditAdjUSD += amtUSD;
+        } else {
+          monthExpense += amtUSD;
+        }
+        monthExpenseList.push(m);
       } else if (m.type === 'transfer' && m.recordFeeAsExpense && m.feeUSD > 0) {
         const fee = Number(m.feeUSD) || 0;
         monthExpense += fee;
@@ -2242,7 +2252,7 @@ function renderHome() {
 
   window._kpiDetailsData = {
     today, monthPrefix, todayProfit, todayTxCount, todayDeliveredCount, todayPendingCount, todayCommUSD, todayTxsList,
-    monthProfit, monthTxCount, monthExpense, monthBrokerFeeUSD, monthNet
+    monthProfit, monthTxCount, monthExpense, monthBrokerFeeUSD, monthAuditAdjUSD, monthExpenseList, monthNet
   };
   if (window._activeKpiDetail) {
     renderKpiDetailDrawer(window._activeKpiDetail);
@@ -2300,16 +2310,39 @@ function renderKpiDetailDrawer(mode) {
     `;
   } else if (mode === 'month') {
     const otherExpUSD = Math.max(0, d.monthExpense - d.monthBrokerFeeUSD);
+    const expRowsHtml = (d.monthExpenseList && d.monthExpenseList.length)
+      ? [...d.monthExpenseList].reverse().map(m => {
+          const b = getBox(m.fromBoxId);
+          const isAdj = m.category === 'تسوية جرد / فرق رصيد';
+          return `<div style="padding:6px 0;border-bottom:1px dashed var(--border);font-size:11.5px;">
+            <div class="flex-between">
+              <span>${isAdj ? '⚖️' : '📤'} <b>${escHtml(m.category || 'مصروف')}</b> • ${escHtml(b?.name || '')} <span class="text-muted num">(${m.date})</span></span>
+              <b class="${isAdj ? 'text-warn' : 'text-danger'} num">-${fmtCur(m.amount, b?.currency || 'USD')}</b>
+            </div>
+            ${m.note ? `<div class="text-muted" style="font-size:11px;margin-top:2px;">📝 ${escHtml(m.note)}</div>` : ''}
+            <div class="flex-gap" style="margin-top:4px;">
+              <button class="btn btn-sm" style="min-height:28px;padding:3px 8px;font-size:11px;" onclick="openEditFundMoveModal('${m.id}')">✏️ تعديل</button>
+              <button class="btn btn-sm" style="min-height:28px;padding:3px 8px;font-size:11px;" onclick="reverseFundMove('${m.id}')">↩️ عكس</button>
+              <button class="btn btn-sm" style="min-height:28px;padding:3px 8px;font-size:11px;" onclick="deleteFundMoveRecord('${m.id}')">🗑️ حذف</button>
+            </div>
+          </div>`;
+        }).join('')
+      : '<div class="text-muted" style="font-size:11.5px;text-align:center;padding:6px 0;">لا توجد مصاريف أو سحوبات مسجّلة هذا الشهر</div>';
+
     drawer.innerHTML = `
       <div class="flex-between" style="margin-bottom:8px;">
         <b>📅 تفاصيل صافي الشهر (<span class="num">${d.monthPrefix}</span>)</b>
         <button class="banner-close" onclick="toggleKpiDetail('month')" title="إغلاق">✕</button>
       </div>
       <div class="cap-row"><span>إجمالي أرباح حوالات الشهر (${d.monthTxCount} حوالة)</span><b class="text-success num">+$${fmt(d.monthProfit, 2)}</b></div>
-      <div class="cap-row"><span>مصاريف وسحوبات الشهر</span><b class="text-danger num">-$${fmt(otherExpUSD, 2)}</b></div>
+      <div class="cap-row"><span>مصاريف وسحوبات الشهر الفعلية</span><b class="text-danger num">-$${fmt(otherExpUSD, 2)}</b></div>
+      ${d.monthAuditAdjUSD > 0 ? `<div class="cap-row"><span>تسويات جرد / فرق رصيد (غير مخصومة من الربح)</span><b class="text-warn num">$${fmt(d.monthAuditAdjUSD, 2)}</b></div>` : ''}
       ${d.monthBrokerFeeUSD > 0 ? `<div class="cap-row"><span>عمولات/فروق تصريف شركات الصرافة</span><b class="text-danger num">-$${fmt(d.monthBrokerFeeUSD, 2)}</b></div>` : ''}
       <div class="divider" style="margin:7px 0;"></div>
-      <div class="cap-row" style="font-weight:800;"><span>صافي الشهر (الأرباح − المصاريف)</span><b class="${d.monthNet >= 0 ? 'text-primary' : 'text-danger'} num">$${fmt(d.monthNet, 2)}</b></div>
+      <div class="cap-row" style="font-weight:800;"><span>صافي الشهر (الأرباح − المصاريف الفعلية)</span><b class="${d.monthNet >= 0 ? 'text-primary' : 'text-danger'} num">$${fmt(d.monthNet, 2)}</b></div>
+      <div class="divider" style="margin:7px 0;"></div>
+      <div style="font-weight:800;font-size:12px;margin-bottom:4px;">📋 قيود المصاريف والتسويات هذا الشهر (تعديل سريع):</div>
+      ${expRowsHtml}
     `;
   }
 }
@@ -2367,7 +2400,7 @@ function renderBoxesTab() {
     const fb = getBox(m.fromBoxId);
     const tb = getBox(m.toBoxId);
     let desc = '';
-    let actionBtns = `${(m.type === 'expense' || m.type === 'deposit') ? `<button class="btn btn-sm" onclick="openEditFundMoveModal('${m.id}')">✏️ تعديل</button> ` : ''}<button class="btn btn-sm" onclick="reverseFundMove('${m.id}')">🗑️ عكس</button>`;
+    let actionBtns = `${(m.type === 'expense' || m.type === 'deposit') ? `<button class="btn btn-sm" onclick="openEditFundMoveModal('${m.id}')">✏️ تعديل</button> ` : ''}<button class="btn btn-sm" onclick="reverseFundMove('${m.id}')">↩️ عكس</button> <button class="btn btn-sm" onclick="deleteFundMoveRecord('${m.id}')">🗑️ حذف</button>`;
     if (m.type === 'transfer') {
       const isPendingBroker = m.brokerStatus === 'pending';
       const brokerTag = m.brokerName ? `<span class="cat-pill">💱 ${escHtml(m.brokerName)}</span> ` : '';
@@ -3113,7 +3146,7 @@ function receivePendingBrokerMove(id) {
 function reverseFundMove(id) {
   const idx = state.fundMoves.findIndex(m => m.id === id);
   if (idx === -1) return;
-  if (!confirm('هل تريد عكس هذه الحركة وإرجاع الأرصدة؟')) return;
+  if (!confirm('↩️ عكس الحركة:\nسيُرجَع المبلغ إلى الصندوق ويُحذف القيد من مصاريف الشهر.\n\nهل تريد المتابعة؟')) return;
   const m = state.fundMoves[idx];
   const fb = getBox(m.fromBoxId);
   const tb = getBox(m.toBoxId);
@@ -3129,6 +3162,18 @@ function reverseFundMove(id) {
   saveState();
   renderAll();
   showToast('تم عكس الحركة وإرجاع الأرصدة');
+}
+
+function deleteFundMoveRecord(id) {
+  const idx = state.fundMoves.findIndex(m => m.id === id);
+  if (idx === -1) return;
+  const m = state.fundMoves[idx];
+  const label = m.type === 'deposit' ? 'الإيداع' : (m.type === 'transfer' ? 'التحويل' : 'المصروف/السحب');
+  if (!confirm(`🗑️ حذف السجل فقط (${label}):\nسيُشال القيد من مصاريف الشهر والسجل **بدون** لمس رصيد الصندوق.\n\n(إذا بدك ترجّع المبلغ للصندوق اضغط إلغاء واستخدم زر «↩️ عكس»)`)) return;
+  state.fundMoves.splice(idx, 1);
+  saveState();
+  renderAll();
+  showToast('تم حذف السجل دون التأثير على رصيد الصندوق');
 }
 
 // ================= TRANSFERS (ADD / EDIT / DELIVER / DELETE) =================
@@ -4540,7 +4585,7 @@ function adjustAuditBox(boxId) {
     type: diff > 0 ? 'deposit' : 'expense',
     fromBoxId: boxId,
     amount: Math.abs(diff),
-    category: 'عمولات بنكية',
+    category: 'تسوية جرد / فرق رصيد',
     note: reason.trim() || 'تسوية جرد ومطابقة (فرق حوالات غير مسجّلة)',
     date: todayStr(), time: nowTimeStr()
   });
@@ -4572,6 +4617,7 @@ function calcReportRange(fromDate, toDate) {
   });
   exps.forEach(m => {
     if (m.type === 'expense') {
+      if (m.category === 'تسوية جرد / فرق رصيد') return;
       const b = getBox(m.fromBoxId);
       totalExpUSD += toUSD(m.amount, b ? b.currency : 'USD');
     } else {
