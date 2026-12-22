@@ -785,6 +785,7 @@
       </div>
       <div class="modal-body">
         <input type="hidden" id="fmType" />
+        <input type="hidden" id="fmEditId" />
         <div class="form-group" id="fmFromGroup">
           <label class="form-label" id="fmFromLabel">من صندوق</label>
           <select class="form-control" id="fmFromBox" onchange="updateFundMoveCalc()"></select>
@@ -865,6 +866,10 @@
             <option value="عمولات بنكية">🏦 عمولات بنكية</option>
             <option value="أخرى">📌 أخرى</option>
           </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">التاريخ</label>
+          <input type="date" class="form-control" id="fmDate" />
         </div>
         <div class="form-group">
           <label class="form-label">ملاحظة / البيان</label>
@@ -2362,7 +2367,7 @@ function renderBoxesTab() {
     const fb = getBox(m.fromBoxId);
     const tb = getBox(m.toBoxId);
     let desc = '';
-    let actionBtns = `<button class="btn btn-sm" onclick="reverseFundMove('${m.id}')">🗑️ عكس</button>`;
+    let actionBtns = `${(m.type === 'expense' || m.type === 'deposit') ? `<button class="btn btn-sm" onclick="openEditFundMoveModal('${m.id}')">✏️ تعديل</button> ` : ''}<button class="btn btn-sm" onclick="reverseFundMove('${m.id}')">🗑️ عكس</button>`;
     if (m.type === 'transfer') {
       const isPendingBroker = m.brokerStatus === 'pending';
       const brokerTag = m.brokerName ? `<span class="cat-pill">💱 ${escHtml(m.brokerName)}</span> ` : '';
@@ -2787,6 +2792,8 @@ function populateBoxSelect(selectId, selectedId = '') {
 
 function openFundMoveModal(type) {
   document.getElementById('fmType').value = type;
+  document.getElementById('fmEditId').value = '';
+  document.getElementById('fmDate').value = todayStr();
   document.getElementById('fmAmount').value = '';
   document.getElementById('fmToAmount').value = '';
   document.getElementById('fmNote').value = '';
@@ -2952,13 +2959,84 @@ function updateFundMovePreview() {
   }
 }
 
+function openEditFundMoveModal(id) {
+  const m = state.fundMoves.find(x => x.id === id);
+  if (!m || (m.type !== 'expense' && m.type !== 'deposit')) return;
+  document.getElementById('fmType').value = m.type;
+  document.getElementById('fmEditId').value = m.id;
+  document.getElementById('fmDate').value = m.date || todayStr();
+  document.getElementById('fmAmount').value = m.amount || '';
+  document.getElementById('fmNote').value = m.note || '';
+  document.getElementById('fmBrokerToggle').checked = false;
+  document.getElementById('fmBrokerSection').style.display = 'none';
+  populateBoxSelect('fmFromBox', m.fromBoxId);
+
+  const toSec = document.getElementById('fmToSection');
+  const fromLbl = document.getElementById('fmFromLabel');
+  toSec.style.display = 'none';
+  if (m.type === 'deposit') {
+    document.getElementById('fmTitle').textContent = '✏️ تعديل إيداع صندوق';
+    fromLbl.textContent = 'إلى صندوق';
+    document.getElementById('fmCatGroup').style.display = 'none';
+  } else {
+    document.getElementById('fmTitle').textContent = '✏️ تعديل مصروف / سحب';
+    fromLbl.textContent = 'من صندوق';
+    document.getElementById('fmCatGroup').style.display = 'block';
+    document.getElementById('fmCategory').value = m.category || 'مصروف عمل';
+  }
+  const maxBtn = document.getElementById('fmMaxBtn');
+  if (maxBtn) maxBtn.style.display = m.type === 'deposit' ? 'none' : 'inline-flex';
+  updateFundMoveBoxHint();
+  openModal('fundMoveModal');
+}
+
 function saveFundMove() {
+  const editId = document.getElementById('fmEditId').value;
   const type = document.getElementById('fmType').value;
   const fromBoxId = document.getElementById('fmFromBox').value;
   const amount = parseNum(document.getElementById('fmAmount').value);
+  const date = document.getElementById('fmDate').value || todayStr();
   const note = document.getElementById('fmNote').value.trim();
   const fb = getBox(fromBoxId);
   if (!fb || amount <= 0) return showToast('أدخل مبلغاً صحيحاً');
+
+  if (editId && (type === 'expense' || type === 'deposit')) {
+    const idx = state.fundMoves.findIndex(x => x.id === editId);
+    if (idx === -1) return showToast('الحركة غير موجودة');
+    const oldM = state.fundMoves[idx];
+    const oldBox = getBox(oldM.fromBoxId);
+    const oldAmt = Number(oldM.amount) || 0;
+
+    // Reverse old effect temporarily
+    if (oldBox) {
+      if (oldM.type === 'deposit') oldBox.balance -= oldAmt;
+      else oldBox.balance += oldAmt;
+    }
+
+    if (type === 'expense' && !confirmSufficientBalance(fromBoxId, amount, 'تعديل المصروف/السحب')) {
+      // Restore old effect if cancelled
+      if (oldBox) {
+        if (oldM.type === 'deposit') oldBox.balance += oldAmt;
+        else oldBox.balance -= oldAmt;
+      }
+      return;
+    }
+
+    if (type === 'deposit') {
+      fb.balance += amount;
+      state.fundMoves[idx] = { ...oldM, fromBoxId, amount, date, note };
+    } else {
+      const category = document.getElementById('fmCategory').value || 'مصروف عمل';
+      fb.balance -= amount;
+      state.fundMoves[idx] = { ...oldM, fromBoxId, amount, category, date, note };
+    }
+    saveState();
+    closeModal('fundMoveModal');
+    renderAll();
+    showToast('تم تعديل الحركة وتحديث رصيد الصندوق');
+    return;
+  }
+
   if ((type === 'transfer' || type === 'expense') && !confirmSufficientBalance(fromBoxId, amount, type === 'transfer' ? 'التحويل' : 'المصروف/السحب')) return;
 
   if (type === 'transfer') {
@@ -2995,21 +3073,21 @@ function saveFundMove() {
       feeUSD,
       recordFeeAsExpense,
       note,
-      date: todayStr(),
+      date,
       time: nowTimeStr()
     });
   } else if (type === 'deposit') {
     fb.balance += amount;
     state.fundMoves.push({
       id: 'fm_' + Date.now(), type, fromBoxId, amount,
-      note, date: todayStr(), time: nowTimeStr()
+      note, date, time: nowTimeStr()
     });
   } else {
     const category = document.getElementById('fmCategory').value || 'مصروف عمل';
     fb.balance -= amount;
     state.fundMoves.push({
       id: 'fm_' + Date.now(), type, fromBoxId, amount, category,
-      note, date: todayStr(), time: nowTimeStr()
+      note, date, time: nowTimeStr()
     });
   }
   saveState();
