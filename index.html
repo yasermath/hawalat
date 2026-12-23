@@ -352,7 +352,7 @@
       <div class="brand">
         <span>💸</span>
         <span>إدارة الحوالات</span>
-        <span style="font-size:10px;background:var(--primary-soft);color:var(--primary);padding:1px 6px;border-radius:99px;font-weight:800;">v31</span>
+        <span style="font-size:10px;background:var(--primary-soft);color:var(--primary);padding:1px 6px;border-radius:99px;font-weight:800;">v32</span>
       </div>
       <div class="header-actions">
         <button class="icon-btn" id="privacyBtn" title="إخفاء/إظهار الأرصدة" onclick="togglePrivacyMode()">👁️</button>
@@ -525,6 +525,38 @@
           <button class="btn btn-sm" onclick="exportPartnerPDF('abubassam')">📄 تحميل PDF</button>
         </div>
         <div id="abLedger"></div>
+      </div>
+
+      <!-- Ahmed -->
+      <div class="card">
+        <div class="card-title">
+          <span>🤝 الشريك: أحمد (البنك التركي 2.5%)</span>
+          <span class="pill pill-pending num sensitive" id="ahBalBadge">0 TRY</span>
+        </div>
+        <div class="flex-gap" style="margin-bottom:10px;">
+          <button class="btn btn-primary btn-sm" onclick="openPartnerPayModal('ahmed','TRY')">💸 تسديد دفعة (TRY)</button>
+          <button class="btn btn-sm" onclick="openPartnerAdjModal('ahmed')">➕ تسوية / مستحقات</button>
+          <button class="btn btn-sm" onclick="openPartnerOpeningModal('ahmed')">🏁 الرصيد الافتتاحي</button>
+          <button class="btn btn-wa btn-sm" onclick="sharePartnerWA('ahmed')">💬 واتساب</button>
+          <button class="btn btn-sm" onclick="exportPartnerPDF('ahmed')">📄 تحميل PDF</button>
+        </div>
+        <div id="ahLedger"></div>
+      </div>
+
+      <!-- Bahaa -->
+      <div class="card">
+        <div class="card-title">
+          <span>🤝 الشريك: بهاء (البنك التركي 1.25%)</span>
+          <span class="pill pill-pending num sensitive" id="bhBalBadge">0 TRY</span>
+        </div>
+        <div class="flex-gap" style="margin-bottom:10px;">
+          <button class="btn btn-primary btn-sm" onclick="openPartnerPayModal('bahaa','TRY')">💸 تسديد دفعة (TRY)</button>
+          <button class="btn btn-sm" onclick="openPartnerAdjModal('bahaa')">➕ تسوية / مستحقات</button>
+          <button class="btn btn-sm" onclick="openPartnerOpeningModal('bahaa')">🏁 الرصيد الافتتاحي</button>
+          <button class="btn btn-wa btn-sm" onclick="sharePartnerWA('bahaa')">💬 واتساب</button>
+          <button class="btn btn-sm" onclick="exportPartnerPDF('bahaa')">📄 تحميل PDF</button>
+        </div>
+        <div id="bhLedger"></div>
       </div>
     </section>
 
@@ -1387,7 +1419,7 @@
   <div class="modal-backdrop" id="settingsModal">
     <div class="modal">
       <div class="modal-header">
-        <span>⚙️ الإعدادات والنسخ الاحتياطي <span style="font-size:11px;color:var(--muted);font-weight:700;">(v31)</span></span>
+        <span>⚙️ الإعدادات والنسخ الاحتياطي <span style="font-size:11px;color:var(--muted);font-weight:700;">(v32)</span></span>
         <button class="banner-close" onclick="closeModal('settingsModal')">✕</button>
       </div>
       <div class="modal-body">
@@ -1622,6 +1654,7 @@ function createDefaultState() {
     nextTxId: 1,
     boxes: [
       { id: 'tr_bank', name: 'البنك التركي (كويت ترك)', currency: 'TRY', balance: 0, opening: 0, minAlert: 0, color: '', system: true, partnerRule: 'abduljalil_4' },
+      { id: 'tr_bank_ab', name: 'البنك التركي (أحمد وبهاء)', currency: 'TRY', balance: 0, opening: 0, minAlert: 0, color: '#2563eb', system: true, partnerRule: 'ahmed_bahaa' },
       { id: 'binance', name: 'بينانس (USDT)', currency: 'USD', balance: 0, opening: 0, minAlert: 0, color: '', system: true, partnerRule: 'none' },
       { id: 'cash_usd', name: 'كاش دولار', currency: 'USD', balance: 0, opening: 0, minAlert: 500, color: '', system: true, partnerRule: 'none' },
       { id: 'cash_syp', name: 'كاش سوري', currency: 'SYP', balance: 0, opening: 0, minAlert: 0, color: '', system: true, partnerRule: 'none' },
@@ -1640,7 +1673,9 @@ function createDefaultState() {
     ],
     partners: {
       abduljalil: { openingTRY: 0, payments: [], adjustments: [] },
-      abubassam: { openingUSD: 0, openingSYP: 0, payments: [], adjustments: [] }
+      abubassam: { openingUSD: 0, openingSYP: 0, payments: [], adjustments: [] },
+      ahmed: { openingTRY: 0, payments: [], adjustments: [] },
+      bahaa: { openingTRY: 0, payments: [], adjustments: [] }
     }
   };
 }
@@ -1658,6 +1693,9 @@ function normalizeLoadedState(parsed) {
   const ajSrc = (pSrc.abduljalil && typeof pSrc.abduljalil === 'object') ? pSrc.abduljalil : {};
   const abSrc = (pSrc.abubassam && typeof pSrc.abubassam === 'object') ? pSrc.abubassam : {};
 
+  const ahSrc = (pSrc.ahmed && typeof pSrc.ahmed === 'object') ? pSrc.ahmed : {};
+  const bhSrc = (pSrc.bahaa && typeof pSrc.bahaa === 'object') ? pSrc.bahaa : {};
+
   const mergedPartners = {
     abduljalil: {
       openingTRY: Number(ajSrc.openingTRY) || 0,
@@ -1669,10 +1707,23 @@ function normalizeLoadedState(parsed) {
       openingSYP: Number(abSrc.openingSYP) || 0,
       payments: Array.isArray(abSrc.payments) ? abSrc.payments : [],
       adjustments: Array.isArray(abSrc.adjustments) ? abSrc.adjustments : []
+    },
+    ahmed: {
+      openingTRY: Number(ahSrc.openingTRY) || 0,
+      payments: Array.isArray(ahSrc.payments) ? ahSrc.payments : [],
+      adjustments: Array.isArray(ahSrc.adjustments) ? ahSrc.adjustments : []
+    },
+    bahaa: {
+      openingTRY: Number(bhSrc.openingTRY) || 0,
+      payments: Array.isArray(bhSrc.payments) ? bhSrc.payments : [],
+      adjustments: Array.isArray(bhSrc.adjustments) ? bhSrc.adjustments : []
     }
   };
 
   const boxes = Array.isArray(parsed.boxes) && parsed.boxes.length ? parsed.boxes : def.boxes;
+  if (!boxes.some(b => b && b.id === 'tr_bank_ab')) {
+    boxes.push({ id: 'tr_bank_ab', name: 'البنك التركي (أحمد وبهاء)', currency: 'TRY', balance: 0, opening: 0, minAlert: 0, color: '#2563eb', system: true, partnerRule: 'ahmed_bahaa' });
+  }
   const transfers = Array.isArray(parsed.transfers) ? parsed.transfers : [];
   const fundMoves = Array.isArray(parsed.fundMoves) ? parsed.fundMoves : [];
   const debts = Array.isArray(parsed.debts) ? parsed.debts : [];
@@ -1764,6 +1815,10 @@ function computeTransferMetrics(inBoxId, inAmount, outBox1Id, outAmount1, outBox
     partnerComm = inAmt * 0.02;
     myComm = inAmt * 0.005;
     totalCommRate = 0.025;
+  } else if (inBox.partnerRule === 'ahmed_bahaa') {
+    partner = 'ahmed_bahaa';
+    partnerComm = inAmt * 0.0375; // أحمد 2.5% + بهاء 1.25%
+    totalCommRate = 0.0375;
   }
 
   const netToClientInCur = inAmt * (1 - totalCommRate);
@@ -1832,10 +1887,35 @@ function getPartnerBalances() {
     if (p.currency === 'SYP') abPaidSYP += Number(p.amount) || 0;
   });
 
+  // Ahmed (TRY 2.5%) & Bahaa (TRY 1.25%)
+  let ahEarned = Number(state.partners.ahmed?.openingTRY) || 0;
+  let ahPaid = 0;
+  let bhEarned = Number(state.partners.bahaa?.openingTRY) || 0;
+  let bhPaid = 0;
+  state.transfers.forEach(t => {
+    if (t.partner === 'ahmed_bahaa') {
+      const inAmt = Number(t.inAmount) || 0;
+      ahEarned += inAmt * 0.025;
+      bhEarned += inAmt * 0.0125;
+    }
+  });
+  (state.partners.ahmed?.adjustments || []).forEach(a => {
+    const amt = Number(a.amount) || 0;
+    ahEarned += (a.type === 'deduct' ? -amt : amt);
+  });
+  (state.partners.ahmed?.payments || []).forEach(p => ahPaid += Number(p.amount) || 0);
+  (state.partners.bahaa?.adjustments || []).forEach(a => {
+    const amt = Number(a.amount) || 0;
+    bhEarned += (a.type === 'deduct' ? -amt : amt);
+  });
+  (state.partners.bahaa?.payments || []).forEach(p => bhPaid += Number(p.amount) || 0);
+
   return {
     ajBalanceTRY: ajEarned - ajPaid,
     abBalanceUSD: abEarnedUSD - abPaidUSD,
-    abBalanceSYP: abEarnedSYP - abPaidSYP
+    abBalanceSYP: abEarnedSYP - abPaidSYP,
+    ahmedBalanceTRY: ahEarned - ahPaid,
+    bahaaBalanceTRY: bhEarned - bhPaid
   };
 }
 
@@ -2185,7 +2265,7 @@ function renderHome() {
   });
 
   const pBal = getPartnerBalances();
-  const partnersDuesUSD = toUSD(pBal.ajBalanceTRY, 'TRY') + pBal.abBalanceUSD + toUSD(pBal.abBalanceSYP, 'SYP');
+  const partnersDuesUSD = toUSD(pBal.ajBalanceTRY, 'TRY') + toUSD(pBal.ahmedBalanceTRY, 'TRY') + toUSD(pBal.bahaaBalanceTRY, 'TRY') + pBal.abBalanceUSD + toUSD(pBal.abBalanceSYP, 'SYP');
 
   const netCapital = boxesTotalUSD + debtsForMeUSD + brokerReceivableUSD - debtsOnMeUSD - pendingClientLiabilityUSD - partnersDuesUSD;
   document.getElementById('netCapitalVal').textContent = '$' + fmt(netCapital, 2);
@@ -2196,7 +2276,7 @@ function renderHome() {
     ${brokerReceivableUSD > 0 ? `<div class="cap-row"><span>مستحقات قيد الاستلام من شركات الصرافة</span><span class="num">+$${fmt(brokerReceivableUSD,2)}</span></div>` : ''}
     <div class="cap-row"><span>ذمم علينا للعملاء</span><span class="num">-$${fmt(debtsOnMeUSD,2)}</span></div>
     <div class="cap-row"><span>حوالات معلّقة (بانتظار التسليم)</span><span class="num">-$${fmt(pendingClientLiabilityUSD,2)}</span></div>
-    <div class="cap-row"><span>مستحقات الشركاء (عبد الجليل + أبو بسام)</span><span class="num">-$${fmt(partnersDuesUSD,2)}</span></div>
+    <div class="cap-row"><span>مستحقات الشركاء (عبد الجليل + أبو بسام + أحمد + بهاء)</span><span class="num">-$${fmt(partnersDuesUSD,2)}</span></div>
   `;
 
   // KPIs + Detailed Breakdowns
@@ -3295,6 +3375,8 @@ function recalcTransferPreview() {
     hint.textContent = `💰 عمولتك 2.5%: ${fmtCur(m.myComm, inBox.currency)} | صافي العميل المقترح (97.5%): ${fmtCur(m.netToClientInCur, inBox.currency)}`;
   } else if (inBox?.partnerRule === 'sham_ab_2_0_5') {
     hint.textContent = `🤝 أبو بسام 2%: ${fmtCur(m.partnerComm, inBox.currency)} | عمولتك 0.5%: ${fmtCur(m.myComm, inBox.currency)} | صافي العميل (97.5%): ${fmtCur(m.netToClientInCur, inBox.currency)}`;
+  } else if (inBox?.partnerRule === 'ahmed_bahaa') {
+    hint.textContent = `🤝 أحمد 2.5% (${fmtCur(inAmt*0.025, 'TRY')}) + بهاء 1.25% (${fmtCur(inAmt*0.0125, 'TRY')}) | المجموع 3.75% | صافي العميل (96.25%): ${fmtCur(m.netToClientInCur, 'TRY')}`;
   } else {
     hint.textContent = '';
   }
@@ -3698,6 +3780,48 @@ function renderPartners() {
     abRows.push({ date: p.date, desc: `تسديد دفعة (${p.note || ''})`, amt: '-' + fmtCur(p.amount, p.currency), cls: 'text-danger', delId: p.id, partner: 'abubassam' });
   });
   document.getElementById('abLedger').innerHTML = renderPartnerRows(abRows);
+
+  // Ahmed (2.5% TRY)
+  const ahEl = document.getElementById('ahBalBadge');
+  if (ahEl) ahEl.textContent = fmtCur(b.ahmedBalanceTRY, 'TRY');
+  const ahRows = [];
+  if (state.partners.ahmed?.openingTRY) {
+    ahRows.push({ date: '-', desc: 'رصيد افتتاحي منقول', amt: fmtCur(state.partners.ahmed.openingTRY, 'TRY'), cls: 'text-primary', editOpPartner: 'ahmed' });
+  }
+  state.transfers.filter(t => t.partner === 'ahmed_bahaa').forEach(t => {
+    const comm = (Number(t.inAmount) || 0) * 0.025;
+    ahRows.push({ date: t.date, desc: `عمولة 2.5% حوالة #${t.id} (${t.client})`, amt: '+' + fmtCur(comm, 'TRY'), cls: 'text-success' });
+  });
+  (state.partners.ahmed?.adjustments || []).forEach(a => {
+    const isDed = a.type === 'deduct';
+    ahRows.push({ date: a.date, desc: `${isDed ? 'تسوية خصم' : 'إضافة مستحقات'}${a.note ? ' (' + a.note + ')' : ''}`, amt: (isDed ? '-' : '+') + fmtCur(a.amount, 'TRY'), cls: isDed ? 'text-danger' : 'text-success', delAdjId: a.id, partner: 'ahmed' });
+  });
+  (state.partners.ahmed?.payments || []).forEach(p => {
+    ahRows.push({ date: p.date, desc: `تسديد دفعة (${p.note || ''})`, amt: '-' + fmtCur(p.amount, 'TRY'), cls: 'text-danger', delId: p.id, partner: 'ahmed' });
+  });
+  const ahLedgerEl = document.getElementById('ahLedger');
+  if (ahLedgerEl) ahLedgerEl.innerHTML = renderPartnerRows(ahRows);
+
+  // Bahaa (1.25% TRY)
+  const bhEl = document.getElementById('bhBalBadge');
+  if (bhEl) bhEl.textContent = fmtCur(b.bahaaBalanceTRY, 'TRY');
+  const bhRows = [];
+  if (state.partners.bahaa?.openingTRY) {
+    bhRows.push({ date: '-', desc: 'رصيد افتتاحي منقول', amt: fmtCur(state.partners.bahaa.openingTRY, 'TRY'), cls: 'text-primary', editOpPartner: 'bahaa' });
+  }
+  state.transfers.filter(t => t.partner === 'ahmed_bahaa').forEach(t => {
+    const comm = (Number(t.inAmount) || 0) * 0.0125;
+    bhRows.push({ date: t.date, desc: `عمولة 1.25% حوالة #${t.id} (${t.client})`, amt: '+' + fmtCur(comm, 'TRY'), cls: 'text-success' });
+  });
+  (state.partners.bahaa?.adjustments || []).forEach(a => {
+    const isDed = a.type === 'deduct';
+    bhRows.push({ date: a.date, desc: `${isDed ? 'تسوية خصم' : 'إضافة مستحقات'}${a.note ? ' (' + a.note + ')' : ''}`, amt: (isDed ? '-' : '+') + fmtCur(a.amount, 'TRY'), cls: isDed ? 'text-danger' : 'text-success', delAdjId: a.id, partner: 'bahaa' });
+  });
+  (state.partners.bahaa?.payments || []).forEach(p => {
+    bhRows.push({ date: p.date, desc: `تسديد دفعة (${p.note || ''})`, amt: '-' + fmtCur(p.amount, 'TRY'), cls: 'text-danger', delId: p.id, partner: 'bahaa' });
+  });
+  const bhLedgerEl = document.getElementById('bhLedger');
+  if (bhLedgerEl) bhLedgerEl.innerHTML = renderPartnerRows(bhRows);
 }
 
 function renderPartnerRows(rows) {
@@ -3721,12 +3845,13 @@ function renderPartnerRows(rows) {
 function openPartnerOpeningModal(partner) {
   document.getElementById('poPartner').value = partner;
   const cont = document.getElementById('poFieldsContainer');
-  if (partner === 'abduljalil') {
-    document.getElementById('poTitle').textContent = '🏁 الرصيد الافتتاحي: عبد الجليل';
+  if (partner === 'abduljalil' || partner === 'ahmed' || partner === 'bahaa') {
+    const pNames = { abduljalil: 'عبد الجليل', ahmed: 'أحمد', bahaa: 'بهاء' };
+    document.getElementById('poTitle').textContent = '🏁 الرصيد الافتتاحي: ' + pNames[partner];
     cont.innerHTML = `
       <div class="form-group">
         <label class="form-label">الرصيد الافتتاحي بالليرة التركية (TRY)</label>
-        <input type="text" inputmode="decimal" class="form-control" id="poInputTRY" value="${state.partners.abduljalil.openingTRY || 0}" />
+        <input type="text" inputmode="decimal" class="form-control" id="poInputTRY" value="${state.partners[partner]?.openingTRY || 0}" />
       </div>`;
   } else {
     document.getElementById('poTitle').textContent = '🏁 الرصيد الافتتاحي: أبو بسام';
@@ -3747,8 +3872,9 @@ function openPartnerOpeningModal(partner) {
 
 function savePartnerOpening() {
   const partner = document.getElementById('poPartner').value;
-  if (partner === 'abduljalil') {
-    state.partners.abduljalil.openingTRY = parseNum(document.getElementById('poInputTRY').value);
+  if (partner === 'abduljalil' || partner === 'ahmed' || partner === 'bahaa') {
+    if (!state.partners[partner]) state.partners[partner] = { openingTRY: 0, payments: [], adjustments: [] };
+    state.partners[partner].openingTRY = parseNum(document.getElementById('poInputTRY').value);
   } else {
     state.partners.abubassam.openingUSD = parseNum(document.getElementById('poInputUSD').value);
     state.partners.abubassam.openingSYP = parseNum(document.getElementById('poInputSYP').value);
@@ -3766,8 +3892,9 @@ function openPartnerAdjModal(partner) {
   document.getElementById('paDate').value = todayStr();
   document.getElementById('paNote').value = '';
   const curSel = document.getElementById('paCurrency');
-  if (partner === 'abduljalil') {
-    document.getElementById('paTitle').textContent = '➕ تسوية / مستحقات: عبد الجليل';
+  if (partner === 'abduljalil' || partner === 'ahmed' || partner === 'bahaa') {
+    const pNames = { abduljalil: 'عبد الجليل', ahmed: 'أحمد', bahaa: 'بهاء' };
+    document.getElementById('paTitle').textContent = '➕ تسوية / مستحقات: ' + pNames[partner];
     curSel.innerHTML = '<option value="TRY">ليرة تركية (TRY)</option>';
   } else {
     document.getElementById('paTitle').textContent = '➕ تسوية / مستحقات: أبو بسام';
@@ -3816,7 +3943,8 @@ function deletePartnerAdj(partner, id) {
 function openPartnerPayModal(partner, cur) {
   document.getElementById('ppPartner').value = partner;
   document.getElementById('ppCurrency').value = cur;
-  document.getElementById('ppTitle').textContent = `💸 تسديد دفعة (${partner === 'abduljalil' ? 'عبد الجليل' : 'أبو بسام'} - ${cur})`;
+  const ppNames = { abduljalil: 'عبد الجليل', abubassam: 'أبو بسام', ahmed: 'أحمد', bahaa: 'بهاء' };
+  document.getElementById('ppTitle').textContent = `💸 تسديد دفعة (${ppNames[partner] || partner} - ${cur})`;
   document.getElementById('ppAmount').value = '';
   document.getElementById('ppNote').value = '';
   const sel = document.getElementById('ppBox');
@@ -3862,6 +3990,10 @@ function sharePartnerWA(partner) {
   const b = getPartnerBalances();
   if (partner === 'abduljalil') {
     openWA('', `كشف حساب الشريك: عبد الجليل\nالتاريخ: ${todayStr()}\nالرصيد المستحق لك: ${fmtCur(b.ajBalanceTRY, 'TRY')}`);
+  } else if (partner === 'ahmed') {
+    openWA('', `كشف حساب الشريك: أحمد\nالتاريخ: ${todayStr()}\nالرصيد المستحق لك: ${fmtCur(b.ahmedBalanceTRY, 'TRY')}`);
+  } else if (partner === 'bahaa') {
+    openWA('', `كشف حساب الشريك: بهاء\nالتاريخ: ${todayStr()}\nالرصيد المستحق لك: ${fmtCur(b.bahaaBalanceTRY, 'TRY')}`);
   } else {
     openWA('', `كشف حساب الشريك: أبو بسام\nالتاريخ: ${todayStr()}\nالرصيد بالدولار: ${fmtCur(b.abBalanceUSD, 'USD')}\nالرصيد بالسوري: ${fmtCur(b.abBalanceSYP, 'SYP')}`);
   }
@@ -3869,7 +4001,8 @@ function sharePartnerWA(partner) {
 
 function exportPartnerPDF(partner) {
   const b = getPartnerBalances();
-  const title = partner === 'abduljalil' ? 'كشف حساب الشريك عبد الجليل' : 'كشف حساب الشريك أبو بسام';
+  const pTitles = { abduljalil: 'كشف حساب الشريك عبد الجليل', abubassam: 'كشف حساب الشريك أبو بسام', ahmed: 'كشف حساب الشريك أحمد', bahaa: 'كشف حساب الشريك بهاء' };
+  const title = pTitles[partner] || 'كشف حساب شريك';
   const summary = partner === 'abduljalil'
     ? `<div class="p-summary"><b>الرصيد المستحق:</b> <span class="num">${fmtCur(b.ajBalanceTRY, 'TRY')}</span></div>`
     : `<div class="p-summary"><b>الرصيد بالدولار:</b> <span class="num">${fmtCur(b.abBalanceUSD, 'USD')}</span> &nbsp;|&nbsp; <b>الرصيد بالسوري:</b> <span class="num">${fmtCur(b.abBalanceSYP, 'SYP')}</span></div>`;
@@ -4879,6 +5012,12 @@ function computeComprehensiveData() {
   }
   if (Math.abs(pBal.abBalanceSYP) > 1) {
     partnersList.push({ name: 'أبو بسام (شام كاش - سوري)', amount: pBal.abBalanceSYP, currency: 'SYP', usd: toUSD(pBal.abBalanceSYP, 'SYP') });
+  }
+  if (Math.abs(pBal.ahmedBalanceTRY) > 0.01) {
+    partnersList.push({ name: 'أحمد (البنك التركي 2.5%)', amount: pBal.ahmedBalanceTRY, currency: 'TRY', usd: toUSD(pBal.ahmedBalanceTRY, 'TRY') });
+  }
+  if (Math.abs(pBal.bahaaBalanceTRY) > 0.01) {
+    partnersList.push({ name: 'بهاء (البنك التركي 1.25%)', amount: pBal.bahaaBalanceTRY, currency: 'TRY', usd: toUSD(pBal.bahaaBalanceTRY, 'TRY') });
   }
   const partnersTotalUSD = partnersList.reduce((s, p) => s + p.usd, 0);
 
