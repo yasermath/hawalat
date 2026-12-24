@@ -352,7 +352,7 @@
       <div class="brand">
         <span>💸</span>
         <span>إدارة الحوالات</span>
-        <span style="font-size:10px;background:var(--primary-soft);color:var(--primary);padding:1px 6px;border-radius:99px;font-weight:800;">v34</span>
+        <span style="font-size:10px;background:var(--primary-soft);color:var(--primary);padding:1px 6px;border-radius:99px;font-weight:800;">v35</span>
       </div>
       <div class="header-actions">
         <button class="icon-btn" id="privacyBtn" title="إخفاء/إظهار الأرصدة" onclick="togglePrivacyMode()">👁️</button>
@@ -1456,7 +1456,7 @@
   <div class="modal-backdrop" id="settingsModal">
     <div class="modal">
       <div class="modal-header">
-        <span>⚙️ الإعدادات والنسخ الاحتياطي <span style="font-size:11px;color:var(--muted);font-weight:700;">(v34)</span></span>
+        <span>⚙️ الإعدادات والنسخ الاحتياطي <span style="font-size:11px;color:var(--muted);font-weight:700;">(v35)</span></span>
         <button class="banner-close" onclick="closeModal('settingsModal')">✕</button>
       </div>
       <div class="modal-body">
@@ -3917,8 +3917,14 @@ function renderPartners() {
   if (state.partners.abduljalil.openingTRY) {
     ajRows.push({ date: '-', desc: 'رصيد افتتاحي منقول', amt: fmtCur(state.partners.abduljalil.openingTRY, 'TRY'), cls: 'text-primary', editOpPartner: 'abduljalil' });
   }
-  state.transfers.filter(t => t.partner === 'abduljalil').forEach(t => {
-    ajRows.push({ date: t.date, desc: `عمولة 4% حوالة #${t.id} (${t.client})`, amt: '+' + fmtCur(t.partnerComm, 'TRY'), cls: 'text-success' });
+  state.transfers.filter(t => t.partner === 'abduljalil' || (t.partner === 'tr_both' && t.inBoxId === 'tr_bank')).forEach(t => {
+    let comm = Number(t.partnerComm) || 0;
+    if (t.partner === 'tr_both' && t.inBoxId === 'tr_bank') {
+      const parts = getEffectiveTrSplit(t.inBoxId, t.inAmount, t.trSplit);
+      comm = parts.reduce((s, p) => s + (p.recipient === 'abduljalil' ? (Number(p.amount) || 0) * 0.04 : 0), 0);
+      if (comm <= 0) return;
+    }
+    ajRows.push({ date: t.date, desc: `عمولة 4% حوالة #${t.id} (${t.client})`, amt: '+' + fmtCur(comm, 'TRY'), cls: 'text-success' });
   });
   (state.partners.abduljalil.adjustments || []).forEach(a => {
     const isDed = a.type === 'deduct';
@@ -3966,8 +3972,15 @@ function renderPartners() {
   if (state.partners.ahmed?.openingTRY) {
     ahRows.push({ date: '-', desc: 'رصيد افتتاحي منقول', amt: fmtCur(state.partners.ahmed.openingTRY, 'TRY'), cls: 'text-primary', editOpPartner: 'ahmed' });
   }
-  state.transfers.filter(t => t.partner === 'ahmed_bahaa').forEach(t => {
-    const comm = (Number(t.inAmount) || 0) * 0.025;
+  state.transfers.filter(t => t.partner === 'ahmed_bahaa' || (t.partner === 'tr_both' && t.inBoxId === 'tr_bank')).forEach(t => {
+    let comm = 0;
+    if (t.partner === 'ahmed_bahaa') {
+      comm = (Number(t.inAmount) || 0) * 0.025;
+    } else {
+      const parts = getEffectiveTrSplit(t.inBoxId, t.inAmount, t.trSplit);
+      comm = parts.reduce((s, p) => s + (p.recipient === 'ahmed' ? (Number(p.amount) || 0) * 0.025 : 0), 0);
+    }
+    if (comm <= 0) return;
     ahRows.push({ date: t.date, desc: `عمولة 2.5% حوالة #${t.id} (${t.client})`, amt: '+' + fmtCur(comm, 'TRY'), cls: 'text-success' });
   });
   (state.partners.ahmed?.adjustments || []).forEach(a => {
@@ -3987,8 +4000,15 @@ function renderPartners() {
   if (state.partners.bahaa?.openingTRY) {
     bhRows.push({ date: '-', desc: 'رصيد افتتاحي منقول', amt: fmtCur(state.partners.bahaa.openingTRY, 'TRY'), cls: 'text-primary', editOpPartner: 'bahaa' });
   }
-  state.transfers.filter(t => t.partner === 'ahmed_bahaa').forEach(t => {
-    const comm = (Number(t.inAmount) || 0) * 0.0125;
+  state.transfers.filter(t => t.partner === 'ahmed_bahaa' || (t.partner === 'tr_both' && t.inBoxId === 'tr_bank')).forEach(t => {
+    let comm = 0;
+    if (t.partner === 'ahmed_bahaa') {
+      comm = (Number(t.inAmount) || 0) * 0.0125;
+    } else {
+      const parts = getEffectiveTrSplit(t.inBoxId, t.inAmount, t.trSplit);
+      comm = parts.reduce((s, p) => s + (p.recipient === 'ahmed' ? (Number(p.amount) || 0) * 0.0125 : 0), 0);
+    }
+    if (comm <= 0) return;
     bhRows.push({ date: t.date, desc: `عمولة 1.25% حوالة #${t.id} (${t.client})`, amt: '+' + fmtCur(comm, 'TRY'), cls: 'text-success' });
   });
   (state.partners.bahaa?.adjustments || []).forEach(a => {
@@ -4942,12 +4962,42 @@ function renderReports() {
   initReportDates();
   const today = todayStr();
   const d = calcReportRange(today, today);
+  let dAj = 0, dAh = 0, dBh = 0, dAbUSD = 0, dAbSYP = 0;
+  d.txs.forEach(t => {
+    if (t.partner === 'abduljalil') dAj += Number(t.partnerComm) || 0;
+    else if (t.partner === 'ahmed_bahaa') {
+      const a = Number(t.inAmount) || 0;
+      dAh += a * 0.025;
+      dBh += a * 0.0125;
+    } else if (t.partner === 'tr_both' && t.inBoxId === 'tr_bank') {
+      const parts = getEffectiveTrSplit(t.inBoxId, t.inAmount, t.trSplit);
+      parts.forEach(p => {
+        const a = Number(p.amount) || 0;
+        if (p.recipient === 'ahmed') { dAh += a * 0.025; dBh += a * 0.0125; }
+        else dAj += a * 0.04;
+      });
+    } else if (t.partner === 'abubassam') {
+      if (t.partnerCur === 'USD') dAbUSD += Number(t.partnerComm) || 0;
+      if (t.partnerCur === 'SYP') dAbSYP += Number(t.partnerComm) || 0;
+    }
+  });
+  const partnerCommSummaryHtml = (dAj || dAh || dBh || dAbUSD || dAbSYP)
+    ? `<div class="stat-box" style="margin-top:8px;text-align:right;font-size:12px;">
+        <b>🤝 عمولات الشركاء اليوم:</b>
+        ${dAj ? `<div>عبد الجليل (4%): <b class="num">${fmtCur(dAj, 'TRY')}</b></div>` : ''}
+        ${dAh ? `<div>أحمد (2.5%): <b class="num">${fmtCur(dAh, 'TRY')}</b></div>` : ''}
+        ${dBh ? `<div>بهاء (1.25%): <b class="num">${fmtCur(dBh, 'TRY')}</b></div>` : ''}
+        ${dAbUSD ? `<div>أبو بسام (USD): <b class="num">${fmtCur(dAbUSD, 'USD')}</b></div>` : ''}
+        ${dAbSYP ? `<div>أبو بسام (SYP): <b class="num">${fmtCur(dAbSYP, 'SYP')}</b></div>` : ''}
+      </div>`
+    : '';
   document.getElementById('dailyReportBox').innerHTML = `
     <div class="grid-3">
       <div class="stat-box"><div class="stat-label">حوالات اليوم</div><div class="stat-val num">${d.txs.length}</div></div>
       <div class="stat-box"><div class="stat-label">إجمالي الأرباح</div><div class="stat-val text-success num">$${fmt(d.grossProfit,2)}</div></div>
       <div class="stat-box"><div class="stat-label">صافي الصافي</div><div class="stat-val text-primary num">$${fmt(d.netNet,2)}</div></div>
     </div>
+    ${partnerCommSummaryHtml}
   `;
   renderComprehensiveSummary();
   renderPeriodReport();
