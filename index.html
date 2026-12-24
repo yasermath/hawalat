@@ -377,7 +377,7 @@
       <div class="brand">
         <span>💸</span>
         <span>إدارة الحوالات</span>
-        <span style="font-size:10px;background:var(--primary-soft);color:var(--primary);padding:1px 6px;border-radius:99px;font-weight:800;">v43</span>
+        <span style="font-size:10px;background:var(--primary-soft);color:var(--primary);padding:1px 6px;border-radius:99px;font-weight:800;">v44</span>
       </div>
       <div class="header-actions">
         <button class="icon-btn" id="privacyBtn" title="إخفاء/إظهار الأرصدة" onclick="togglePrivacyMode()">👁️</button>
@@ -1481,7 +1481,7 @@
   <div class="modal-backdrop" id="settingsModal">
     <div class="modal">
       <div class="modal-header">
-        <span>⚙️ الإعدادات والنسخ الاحتياطي <span style="font-size:11px;color:var(--muted);font-weight:700;">(v43)</span></span>
+        <span>⚙️ الإعدادات والنسخ الاحتياطي <span style="font-size:11px;color:var(--muted);font-weight:700;">(v44)</span></span>
         <button class="banner-close" onclick="closeModal('settingsModal')">✕</button>
       </div>
       <div class="modal-body">
@@ -1876,7 +1876,7 @@ function getEffectiveTrSplit(inBoxId, inAmount, trSplit) {
 }
 
 function getTrBoxBreakdown() {
-  let ajIn = 0, ahIn = 0, ajOut = 0, ahOut = 0, ajComm = 0, ahComm = 0, bhComm = 0;
+  let ajIn = 0, ahIn = 0, ajComm = 0, ahComm = 0, bhComm = 0;
   state.transfers.forEach(t => {
     if (t.inBoxId !== 'tr_bank') return;
     const parts = getEffectiveTrSplit(t.inBoxId, t.inAmount, t.trSplit);
@@ -1892,29 +1892,90 @@ function getTrBoxBreakdown() {
       }
     });
   });
+
+  const trBox = getBox('tr_bank');
+  const actualBalance = Number(trBox?.balance) || 0;
+  const openingTRY = Number(trBox?.opening) || 0;
+
+  let ajExplicitOut = 0, ahExplicitOut = 0, unspecOut = 0;
+  let otherBoxIn = 0;
+
+  state.transfers.forEach(t => {
+    if (t.status === 'delivered') {
+      if (t.outBox1Id === 'tr_bank') unspecOut += Number(t.outAmount1) || 0;
+      if (t.outBox2Id === 'tr_bank') unspecOut += Number(t.outAmount2) || 0;
+    }
+  });
+
   state.fundMoves.forEach(m => {
+    if (m.type === 'deposit' && m.fromBoxId === 'tr_bank') {
+      otherBoxIn += Number(m.amount) || 0;
+    } else if (m.type === 'transfer' && m.toBoxId === 'tr_bank' && m.brokerStatus !== 'pending') {
+      otherBoxIn += Number(m.toAmount) || 0;
+    }
     if (m.fromBoxId !== 'tr_bank') return;
     const amt = Number(m.amount) || 0;
     if (amt <= 0) return;
-    if (m.trSubAccount === 'ahmed') {
-      ahOut += amt;
-    } else if (m.trSubAccount === 'abduljalil') {
-      ajOut += amt;
-    } else {
-      // Unspecified sub-account: deduct proportionally from remaining balances
-      const ajRem = Math.max(0, ajIn - ajOut);
-      const ahRem = Math.max(0, ahIn - ahOut);
-      const totRem = ajRem + ahRem;
-      if (totRem > 0) {
-        ajOut += amt * (ajRem / totRem);
-        ahOut += amt * (ahRem / totRem);
-      } else {
-        ajOut += amt;
-      }
-    }
+    if (m.trSubAccount === 'ahmed') ahExplicitOut += amt;
+    else if (m.trSubAccount === 'abduljalil') ajExplicitOut += amt;
+    else unspecOut += amt;
   });
-  const ajNet = ajIn - ajOut;
-  const ahNet = ahIn - ahOut;
+
+  state.debts.forEach(d => {
+    if (d.boxId !== 'tr_bank') return;
+    const amt = Number(d.amount) || 0;
+    if (d.type === 'for_me') unspecOut += amt;
+    else otherBoxIn += amt;
+  });
+
+  ['abduljalil', 'abubassam', 'ahmed', 'bahaa'].forEach(pKey => {
+    (state.partners[pKey]?.payments || []).forEach(p => {
+      if (p.boxId === 'tr_bank') {
+        const amt = Number(p.amount) || 0;
+        if (pKey === 'ahmed' || pKey === 'bahaa') ahExplicitOut += amt;
+        else if (pKey === 'abduljalil') ajExplicitOut += amt;
+        else unspecOut += amt;
+      }
+    });
+  });
+
+  const totalIn = ajIn + ahIn + openingTRY + otherBoxIn;
+  const totalOutRecorded = ajExplicitOut + ahExplicitOut + unspecOut;
+  const impliedDiff = (totalIn - totalOutRecorded) - actualBalance;
+  const totalUnspecOut = unspecOut + impliedDiff;
+
+  let ajOut = ajExplicitOut;
+  let ahOut = ahExplicitOut;
+
+  if (Math.abs(totalUnspecOut) > 0.0001) {
+    const ajBase = Math.max(0, ajIn - ajExplicitOut);
+    const ahBase = Math.max(0, ahIn - ahExplicitOut);
+    const baseSum = ajBase + ahBase;
+    if (baseSum > 0) {
+      ajOut += totalUnspecOut * (ajBase / baseSum);
+      ahOut += totalUnspecOut * (ahBase / baseSum);
+    } else if (ajIn + ahIn > 0) {
+      ajOut += totalUnspecOut * (ajIn / (ajIn + ahIn));
+      ahOut += totalUnspecOut * (ahIn / (ajIn + ahIn));
+    } else {
+      ajOut += totalUnspecOut;
+    }
+  }
+
+  let ajNet = ajIn - ajOut;
+  let ahNet = ahIn - ahOut;
+
+  const netSum = ajNet + ahNet;
+  const targetNet = actualBalance - openingTRY - otherBoxIn;
+  if (Math.abs(netSum - targetNet) > 0.02 && (ajIn + ahIn) > 0) {
+    const adj = targetNet - netSum;
+    const wAj = ajIn / (ajIn + ahIn);
+    ajNet += adj * wAj;
+    ahNet += adj * (1 - wAj);
+    ajOut = ajIn - ajNet;
+    ahOut = ahIn - ahNet;
+  }
+
   return { ajIn, ahIn, ajOut, ahOut, ajNet, ahNet, ajComm, ahComm, bhComm };
 }
 
