@@ -362,8 +362,9 @@
       body > *:not(#printArea) { display: none !important; }
       #printArea { display: block !important; position: static !important; width: 100% !important; margin: 0 !important; padding: 0 !important; }
       #printArea .print-sheet { border: none !important; border-radius: 0 !important; padding: 0 !important; }
-      .stmt-cards { display: none !important; }
-      .stmt-desktop-table { display: block !important; }
+      .stmt-cards { display: flex !important; flex-direction: column; gap: 8px; }
+      .stmt-desktop-table { display: none !important; }
+      .stmt-row-card { break-inside: avoid; page-break-inside: avoid; }
       #printArea tr { page-break-inside: avoid; }
     }
   </style>
@@ -376,7 +377,7 @@
       <div class="brand">
         <span>💸</span>
         <span>إدارة الحوالات</span>
-        <span style="font-size:10px;background:var(--primary-soft);color:var(--primary);padding:1px 6px;border-radius:99px;font-weight:800;">v41</span>
+        <span style="font-size:10px;background:var(--primary-soft);color:var(--primary);padding:1px 6px;border-radius:99px;font-weight:800;">v42</span>
       </div>
       <div class="header-actions">
         <button class="icon-btn" id="privacyBtn" title="إخفاء/إظهار الأرصدة" onclick="togglePrivacyMode()">👁️</button>
@@ -1480,7 +1481,7 @@
   <div class="modal-backdrop" id="settingsModal">
     <div class="modal">
       <div class="modal-header">
-        <span>⚙️ الإعدادات والنسخ الاحتياطي <span style="font-size:11px;color:var(--muted);font-weight:700;">(v41)</span></span>
+        <span>⚙️ الإعدادات والنسخ الاحتياطي <span style="font-size:11px;color:var(--muted);font-weight:700;">(v42)</span></span>
         <button class="banner-close" onclick="closeModal('settingsModal')">✕</button>
       </div>
       <div class="modal-body">
@@ -5271,7 +5272,13 @@ function downloadReportHTML() {
     .print-sheet .p-footer { margin-top: 16px; padding-top: 8px; border-top: 1px dashed #cbd5e1; font-size: 11px; color: #64748b; display: flex; justify-content: space-between; }
     .no-print { margin-bottom: 14px; }
     .no-print button { background: #0d9488; color: #fff; border: none; padding: 8px 16px; border-radius: 8px; font-size: 14px; font-weight: bold; cursor: pointer; }
-    @media print { .no-print { display: none; } body { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+    @media print {
+      .no-print { display: none; }
+      .stmt-cards { display: flex !important; flex-direction: column; gap: 8px; }
+      .stmt-desktop-table { display: none !important; }
+      .stmt-row-card { break-inside: avoid; page-break-inside: avoid; }
+      body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
   </style>
 </head>
 <body>
