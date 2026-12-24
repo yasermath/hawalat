@@ -352,7 +352,7 @@
       <div class="brand">
         <span>💸</span>
         <span>إدارة الحوالات</span>
-        <span style="font-size:10px;background:var(--primary-soft);color:var(--primary);padding:1px 6px;border-radius:99px;font-weight:800;">v33</span>
+        <span style="font-size:10px;background:var(--primary-soft);color:var(--primary);padding:1px 6px;border-radius:99px;font-weight:800;">v34</span>
       </div>
       <div class="header-actions">
         <button class="icon-btn" id="privacyBtn" title="إخفاء/إظهار الأرصدة" onclick="togglePrivacyMode()">👁️</button>
@@ -851,6 +851,14 @@
         <div class="form-group" id="fmFromGroup">
           <label class="form-label" id="fmFromLabel">من صندوق</label>
           <select class="form-control" id="fmFromBox" onchange="updateFundMoveCalc()"></select>
+        </div>
+        <div class="form-group" id="fmTrSubAccountGroup" style="display:none;">
+          <label class="form-label">🇹🇷 من حساب (في البنك التركي)</label>
+          <select class="form-control" id="fmTrSubAccount">
+            <option value="">— غير محدد / الكل —</option>
+            <option value="abduljalil">حساب عبد الجليل (4%)</option>
+            <option value="ahmed">حساب أحمد (2.5%) + بهاء (1.25%)</option>
+          </select>
         </div>
         <div class="form-group">
           <div class="flex-between" style="margin-bottom:4px;">
@@ -1448,7 +1456,7 @@
   <div class="modal-backdrop" id="settingsModal">
     <div class="modal">
       <div class="modal-header">
-        <span>⚙️ الإعدادات والنسخ الاحتياطي <span style="font-size:11px;color:var(--muted);font-weight:700;">(v33)</span></span>
+        <span>⚙️ الإعدادات والنسخ الاحتياطي <span style="font-size:11px;color:var(--muted);font-weight:700;">(v34)</span></span>
         <button class="banner-close" onclick="closeModal('settingsModal')">✕</button>
       </div>
       <div class="modal-body">
@@ -2576,7 +2584,8 @@ function renderBoxesTab() {
       const statusTag = isPendingBroker ? `<span class="pill pill-pending">⏳ بانتظار الاستلام</span> ` : '';
       const feeTag = (m.feeUSD && m.feeUSD > 0.005) ? ` <span class="text-danger num" style="font-size:11px;">(عمولة/فرق: $${fmt(m.feeUSD, 2)})</span>` : '';
       const destLabel = isPendingBroker ? `مستحق إلى <b>${escHtml(tb?.name||'')}</b>` : `إيداع في ${escHtml(tb?.name||'')}`;
-      desc = `${brokerTag}${statusTag}🔄 سحب <b class="num">${fmtCur(m.amount, fb?.currency||'USD')}</b> (${escHtml(fb?.name||'')}) ⬅️ <b class="num">${fmtCur(m.toAmount, tb?.currency||'USD')}</b> (${destLabel}) <span class="text-muted num">(صرف: ${fmt(m.rate, 4)})</span>${feeTag}`;
+      const subLbl = m.trSubAccount === 'abduljalil' ? ' [حساب عبد الجليل]' : (m.trSubAccount === 'ahmed' ? ' [حساب أحمد]' : '');
+      desc = `${brokerTag}${statusTag}🔄 سحب <b class="num">${fmtCur(m.amount, fb?.currency||'USD')}</b> (${escHtml(fb?.name||'')}${subLbl}) ⬅️ <b class="num">${fmtCur(m.toAmount, tb?.currency||'USD')}</b> (${destLabel}) <span class="text-muted num">(صرف: ${fmt(m.rate, 4)})</span>${feeTag}`;
       if (isPendingBroker) {
         actionBtns = `<button class="btn btn-success btn-sm" onclick="receivePendingBrokerMove('${m.id}')">✅ استلام</button> ` + actionBtns;
       }
@@ -3020,6 +3029,8 @@ function openFundMoveModal(type) {
   document.getElementById('fmAmount').value = '';
   document.getElementById('fmToAmount').value = '';
   document.getElementById('fmNote').value = '';
+  const trSubEl = document.getElementById('fmTrSubAccount');
+  if (trSubEl) trSubEl.value = '';
   document.getElementById('fmBrokerToggle').checked = false;
   document.getElementById('fmBrokerSection').style.display = 'none';
   document.getElementById('fmBrokerName').value = 'شركة العيد للصرافة';
@@ -3055,6 +3066,10 @@ function openFundMoveModal(type) {
 function updateFundMoveBoxHint() {
   const hint = document.getElementById('fmBoxBalHint');
   const fb = getBox(document.getElementById('fmFromBox')?.value);
+  const trSubGrp = document.getElementById('fmTrSubAccountGroup');
+  if (trSubGrp) {
+    trSubGrp.style.display = (fb && fb.id === 'tr_bank') ? 'block' : 'none';
+  }
   if (!hint) return;
   if (fb) {
     hint.textContent = 'المتاح: ' + fmtCur(fb.balance, fb.currency);
@@ -3190,6 +3205,8 @@ function openEditFundMoveModal(id) {
   document.getElementById('fmDate').value = m.date || todayStr();
   document.getElementById('fmAmount').value = m.amount || '';
   document.getElementById('fmNote').value = m.note || '';
+  const trSubEl = document.getElementById('fmTrSubAccount');
+  if (trSubEl) trSubEl.value = m.trSubAccount || '';
   document.getElementById('fmBrokerToggle').checked = false;
   document.getElementById('fmBrokerSection').style.display = 'none';
   populateBoxSelect('fmFromBox', m.fromBoxId);
@@ -3247,11 +3264,13 @@ function saveFundMove() {
 
     if (type === 'deposit') {
       fb.balance += amount;
-      state.fundMoves[idx] = { ...oldM, fromBoxId, amount, date, note };
+      const trSubAccount = (fromBoxId === 'tr_bank') ? (document.getElementById('fmTrSubAccount')?.value || '') : '';
+      state.fundMoves[idx] = { ...oldM, fromBoxId, amount, date, note, trSubAccount };
     } else {
       const category = document.getElementById('fmCategory').value || 'مصروف عمل';
       fb.balance -= amount;
-      state.fundMoves[idx] = { ...oldM, fromBoxId, amount, category, date, note };
+      const trSubAccount = (fromBoxId === 'tr_bank') ? (document.getElementById('fmTrSubAccount')?.value || '') : '';
+      state.fundMoves[idx] = { ...oldM, fromBoxId, amount, category, date, note, trSubAccount };
     }
     saveState();
     closeModal('fundMoveModal');
@@ -3283,6 +3302,7 @@ function saveFundMove() {
       tb.balance += toAmount;
     }
 
+    const trSubAccount = (fromBoxId === 'tr_bank') ? (document.getElementById('fmTrSubAccount')?.value || '') : '';
     state.fundMoves.push({
       id: 'fm_' + Date.now(),
       type,
@@ -3295,6 +3315,7 @@ function saveFundMove() {
       brokerStatus,
       feeUSD,
       recordFeeAsExpense,
+      trSubAccount,
       note,
       date,
       time: nowTimeStr()
@@ -3865,7 +3886,7 @@ function renderTransfers() {
           <span class="pill ${t.status === 'delivered' ? 'pill-done' : 'pill-pending'}">${badgeText}</span>
         </div>
         <div class="tx-body">
-          <div>📥 الوارد: <b class="num">${fmtCur(t.inAmount, inBox?.currency||'USD')}</b> <span class="text-muted">(${escHtml(inBox?.name||'')})</span></div>
+          <div>📥 الوارد: <b class="num">${fmtCur(t.inAmount, inBox?.currency||'USD')}</b> <span class="text-muted">(${escHtml(inBox?.name||'')})</span>${t.inBoxId === 'tr_bank' ? `<div style="font-size:11px;color:var(--primary);margin-top:2px;">🇹🇷 ${getEffectiveTrSplit(t.inBoxId, t.inAmount, t.trSplit).map(p => (p.recipient === 'ahmed' ? 'أحمد (2.5%) + بهاء (1.25%): ' : 'عبد الجليل (4%): ') + fmtCur(p.amount, 'TRY')).join(' • ')}</div>` : ''}</div>
           <div>📤 التسليم: ${outStr}</div>
           <div class="flex-between" style="margin-top:4px;">
             <span class="text-muted num" style="font-size:11.5px;">📅 ${t.date} ${t.time||''}</span>
@@ -5434,7 +5455,15 @@ ${partnersTxt}
 function exportDailyPDF() {
   const today = todayStr();
   const d = calcReportRange(today, today);
-  const rows = d.txs.map(t => `<tr><td class="num">#${t.id}</td><td>${escHtml(t.client)}</td><td class="num">${fmtCur(t.inAmount, getBox(t.inBoxId)?.currency||'USD')}</td><td class="num">$${fmt(t.profitUSD,2)}</td></tr>`).join('');
+  const rows = d.txs.map(t => {
+    const ib = getBox(t.inBoxId);
+    let splitTxt = '';
+    if (t.inBoxId === 'tr_bank') {
+      const parts = getEffectiveTrSplit(t.inBoxId, t.inAmount, t.trSplit);
+      splitTxt = parts.map(p => (p.recipient === 'ahmed' ? 'أحمد/بهاء: ' : 'عبد الجليل: ') + fmtCur(p.amount, 'TRY')).join(' | ');
+    }
+    return `<tr><td class="num">#${t.id}</td><td>${escHtml(t.client)}${splitTxt ? `<div style="font-size:10px;color:#475569;">${splitTxt}</div>` : ''}</td><td class="num">${fmtCur(t.inAmount, ib?.currency||'USD')}</td><td class="num">$${fmt(t.profitUSD,2)}</td></tr>`;
+  }).join('');
   const boxRows = state.boxes.map(b => `<tr><td>${escHtml(b.name)}</td><td class="num"><b>${fmtCur(b.balance, b.currency)}</b></td></tr>`).join('');
   generatePDF('تقرير_اغلاق_اليوم', `
     <h2>تقرير إغلاق اليوم - ${today}</h2>
