@@ -377,7 +377,7 @@
       <div class="brand">
         <span>💸</span>
         <span>إدارة الحوالات</span>
-        <span style="font-size:10px;background:var(--primary-soft);color:var(--primary);padding:1px 6px;border-radius:99px;font-weight:800;">v48</span>
+        <span style="font-size:10px;background:var(--primary-soft);color:var(--primary);padding:1px 6px;border-radius:99px;font-weight:800;">v49</span>
       </div>
       <div class="header-actions">
         <button class="icon-btn" id="privacyBtn" title="إخفاء/إظهار الأرصدة" onclick="togglePrivacyMode()">👁️</button>
@@ -1481,7 +1481,7 @@
   <div class="modal-backdrop" id="settingsModal">
     <div class="modal">
       <div class="modal-header">
-        <span>⚙️ الإعدادات والنسخ الاحتياطي <span style="font-size:11px;color:var(--muted);font-weight:700;">(v48)</span></span>
+        <span>⚙️ الإعدادات والنسخ الاحتياطي <span style="font-size:11px;color:var(--muted);font-weight:700;">(v49)</span></span>
         <button class="banner-close" onclick="closeModal('settingsModal')">✕</button>
       </div>
       <div class="modal-body">
@@ -2656,7 +2656,7 @@ function renderBoxesTab() {
     const fb = getBox(m.fromBoxId);
     const tb = getBox(m.toBoxId);
     let desc = '';
-    let actionBtns = `${(m.type === 'expense' || m.type === 'deposit') ? `<button class="btn btn-sm" onclick="openEditFundMoveModal('${m.id}')">✏️ تعديل</button> ` : ''}<button class="btn btn-sm" onclick="reverseFundMove('${m.id}')">↩️ عكس</button> <button class="btn btn-sm" onclick="deleteFundMoveRecord('${m.id}')">🗑️ حذف</button>`;
+    let actionBtns = `<button class="btn btn-sm" onclick="openEditFundMoveModal('${m.id}')">✏️ تعديل</button> <button class="btn btn-sm" onclick="reverseFundMove('${m.id}')">↩️ عكس</button> <button class="btn btn-sm" onclick="deleteFundMoveRecord('${m.id}')">🗑️ حذف</button>`;
     if (m.type === 'transfer') {
       const isPendingBroker = m.brokerStatus === 'pending';
       const brokerTag = m.brokerName ? `<span class="cat-pill">💱 ${escHtml(m.brokerName)}</span> ` : '';
@@ -3002,13 +3002,13 @@ function openBoxHistoryModal(boxId) {
           <div class="stat-box" style="background:var(--card);padding:8px;">
             <div class="stat-label">صندوق عبد الجليل (4%)</div>
             <div class="stat-val text-primary num sensitive" style="font-size:13.5px;">متبقي: ${fmtCur(tb.ajNet, 'TRY')}</div>
-            <div class="text-muted num" style="font-size:10.5px;">وارد: ${fmtCur(tb.ajIn, 'TRY')} • مسحوب صريح: ${fmtCur(tb.ajOut, 'TRY')}</div>
+            <div class="text-muted num" style="font-size:10.5px;">وارد: ${fmtCur(tb.ajIn, 'TRY')} • مسحوب محدّد: ${fmtCur(tb.ajOut, 'TRY')}</div>
             <div class="text-muted num" style="font-size:11px;">مستحق: ${fmtCur(pBal.ajBalanceTRY, 'TRY')}</div>
           </div>
           <div class="stat-box" style="background:var(--card);padding:8px;">
             <div class="stat-label">صندوق أحمد (2.5%) + بهاء (1.25%)</div>
             <div class="stat-val text-primary num sensitive" style="font-size:13.5px;">متبقي: ${fmtCur(tb.ahNet, 'TRY')}</div>
-            <div class="text-muted num" style="font-size:10.5px;">وارد: ${fmtCur(tb.ahIn, 'TRY')} • مسحوب صريح: ${fmtCur(tb.ahOut, 'TRY')}</div>
+            <div class="text-muted num" style="font-size:10.5px;">وارد: ${fmtCur(tb.ahIn, 'TRY')} • مسحوب محدّد: ${fmtCur(tb.ahOut, 'TRY')}</div>
             <div class="text-muted num" style="font-size:11px;">أحمد: ${fmtCur(pBal.ahmedBalanceTRY, 'TRY')} • بهاء: ${fmtCur(pBal.bahaaBalanceTRY, 'TRY')}</div>
           </div>
         </div>
@@ -3111,6 +3111,8 @@ function populateBoxSelect(selectId, selectedId = '') {
 }
 
 function openFundMoveModal(type) {
+  document.getElementById('fmAmount').disabled = false;
+  document.getElementById('fmFromBox').disabled = false;
   document.getElementById('fmType').value = type;
   document.getElementById('fmEditId').value = '';
   document.getElementById('fmDate').value = todayStr();
@@ -3287,7 +3289,7 @@ function updateFundMovePreview() {
 
 function openEditFundMoveModal(id) {
   const m = state.fundMoves.find(x => x.id === id);
-  if (!m || (m.type !== 'expense' && m.type !== 'deposit')) return;
+  if (!m) return;
   document.getElementById('fmType').value = m.type;
   document.getElementById('fmEditId').value = m.id;
   document.getElementById('fmDate').value = m.date || todayStr();
@@ -3301,16 +3303,27 @@ function openEditFundMoveModal(id) {
 
   const toSec = document.getElementById('fmToSection');
   const fromLbl = document.getElementById('fmFromLabel');
-  toSec.style.display = 'none';
-  if (m.type === 'deposit') {
-    document.getElementById('fmTitle').textContent = '✏️ تعديل إيداع صندوق';
-    fromLbl.textContent = 'إلى صندوق';
+  if (m.type === 'transfer') {
+    document.getElementById('fmTitle').textContent = '✏️ تعديل بيانات التحويل (الحساب الفرعي / الملاحظة)';
+    fromLbl.textContent = 'من صندوق (سحب)';
+    toSec.style.display = 'none';
     document.getElementById('fmCatGroup').style.display = 'none';
+    document.getElementById('fmAmount').disabled = true;
+    document.getElementById('fmFromBox').disabled = true;
   } else {
-    document.getElementById('fmTitle').textContent = '✏️ تعديل مصروف / سحب';
-    fromLbl.textContent = 'من صندوق';
-    document.getElementById('fmCatGroup').style.display = 'block';
-    document.getElementById('fmCategory').value = m.category || 'مصروف عمل';
+    document.getElementById('fmAmount').disabled = false;
+    document.getElementById('fmFromBox').disabled = false;
+    toSec.style.display = 'none';
+    if (m.type === 'deposit') {
+      document.getElementById('fmTitle').textContent = '✏️ تعديل إيداع صندوق';
+      fromLbl.textContent = 'إلى صندوق';
+      document.getElementById('fmCatGroup').style.display = 'none';
+    } else {
+      document.getElementById('fmTitle').textContent = '✏️ تعديل مصروف / سحب';
+      fromLbl.textContent = 'من صندوق';
+      document.getElementById('fmCatGroup').style.display = 'block';
+      document.getElementById('fmCategory').value = m.category || 'مصروف عمل';
+    }
   }
   const maxBtn = document.getElementById('fmMaxBtn');
   if (maxBtn) maxBtn.style.display = m.type === 'deposit' ? 'none' : 'inline-flex';
@@ -3327,6 +3340,19 @@ function saveFundMove() {
   const note = document.getElementById('fmNote').value.trim();
   const fb = getBox(fromBoxId);
   if (!fb || amount <= 0) return showToast('أدخل مبلغاً صحيحاً');
+
+  if (editId && type === 'transfer') {
+    const idx = state.fundMoves.findIndex(x => x.id === editId);
+    if (idx === -1) return showToast('الحركة غير موجودة');
+    const oldM = state.fundMoves[idx];
+    const trSubAccount = (oldM.fromBoxId === 'tr_bank') ? (document.getElementById('fmTrSubAccount')?.value || '') : '';
+    state.fundMoves[idx] = { ...oldM, date, note, trSubAccount };
+    saveState();
+    closeModal('fundMoveModal');
+    renderAll();
+    showToast('تم تحديث الحساب الفرعي والملاحظة للتحويل');
+    return;
+  }
 
   if (editId && (type === 'expense' || type === 'deposit')) {
     const idx = state.fundMoves.findIndex(x => x.id === editId);
