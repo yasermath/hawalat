@@ -352,7 +352,7 @@
       <div class="brand">
         <span>💸</span>
         <span>إدارة الحوالات</span>
-        <span style="font-size:10px;background:var(--primary-soft);color:var(--primary);padding:1px 6px;border-radius:99px;font-weight:800;">v37</span>
+        <span style="font-size:10px;background:var(--primary-soft);color:var(--primary);padding:1px 6px;border-radius:99px;font-weight:800;">v38</span>
       </div>
       <div class="header-actions">
         <button class="icon-btn" id="privacyBtn" title="إخفاء/إظهار الأرصدة" onclick="togglePrivacyMode()">👁️</button>
@@ -1456,7 +1456,7 @@
   <div class="modal-backdrop" id="settingsModal">
     <div class="modal">
       <div class="modal-header">
-        <span>⚙️ الإعدادات والنسخ الاحتياطي <span style="font-size:11px;color:var(--muted);font-weight:700;">(v37)</span></span>
+        <span>⚙️ الإعدادات والنسخ الاحتياطي <span style="font-size:11px;color:var(--muted);font-weight:700;">(v38)</span></span>
         <button class="banner-close" onclick="closeModal('settingsModal')">✕</button>
       </div>
       <div class="modal-body">
@@ -4240,37 +4240,39 @@ function exportPartnerPDF(partner) {
     const inCur = ib?.currency || t.partnerCur || 'TRY';
     if (partner === 'abduljalil') {
       if (t.partner === 'abduljalil') {
-        rows += `<tr><td class="num">${t.date}</td><td>عمولة 4% حوالة #${t.id} (${escHtml(t.client)})</td><td class="num">${fmtCur(t.inAmount, inCur)}</td><td class="num">+${fmtCur(t.partnerComm, 'TRY')}</td></tr>`;
+        const comm = Number(t.partnerComm) || 0;
+        rows += `<tr><td class="num">${t.date}</td><td>حوالة #${t.id} (${escHtml(t.client)}) • عمولة 4%</td><td class="num">${fmtCur(t.inAmount, inCur)}</td><td class="num">+${fmtCur(comm, 'TRY')}</td></tr>`;
       } else if (t.partner === 'tr_both' && t.inBoxId === 'tr_bank') {
         const parts = getEffectiveTrSplit(t.inBoxId, t.inAmount, t.trSplit);
         const ajAmt = parts.reduce((s, p) => s + (p.recipient === 'abduljalil' ? (Number(p.amount) || 0) : 0), 0);
         const comm = ajAmt * 0.04;
-        if (comm > 0) rows += `<tr><td class="num">${t.date}</td><td>عمولة 4% حوالة #${t.id} (${escHtml(t.client)})</td><td class="num">${fmtCur(ajAmt, 'TRY')}</td><td class="num">+${fmtCur(comm, 'TRY')}</td></tr>`;
+        if (comm > 0) rows += `<tr><td class="num">${t.date}</td><td>حوالة #${t.id} (${escHtml(t.client)}) • عمولة 4%</td><td class="num">${fmtCur(ajAmt, 'TRY')}</td><td class="num">+${fmtCur(comm, 'TRY')}</td></tr>`;
       }
     } else if (partner === 'ahmed') {
       if (t.partner === 'ahmed_bahaa') {
         const inAmt = Number(t.inAmount) || 0;
         const comm = inAmt * 0.025;
-        rows += `<tr><td class="num">${t.date}</td><td>عمولة 2.5% حوالة #${t.id} (${escHtml(t.client)})</td><td class="num">${fmtCur(inAmt, 'TRY')}</td><td class="num">+${fmtCur(comm, 'TRY')}</td></tr>`;
+        rows += `<tr><td class="num">${t.date}</td><td>حوالة #${t.id} (${escHtml(t.client)}) • عمولة 2.5%</td><td class="num">${fmtCur(inAmt, 'TRY')}</td><td class="num">+${fmtCur(comm, 'TRY')}</td></tr>`;
       } else if (t.partner === 'tr_both' && t.inBoxId === 'tr_bank') {
         const parts = getEffectiveTrSplit(t.inBoxId, t.inAmount, t.trSplit);
         const ahAmt = parts.reduce((s, p) => s + (p.recipient === 'ahmed' ? (Number(p.amount) || 0) : 0), 0);
         const comm = ahAmt * 0.025;
-        if (comm > 0) rows += `<tr><td class="num">${t.date}</td><td>عمولة 2.5% حوالة #${t.id} (${escHtml(t.client)})</td><td class="num">${fmtCur(ahAmt, 'TRY')}</td><td class="num">+${fmtCur(comm, 'TRY')}</td></tr>`;
+        if (comm > 0) rows += `<tr><td class="num">${t.date}</td><td>حوالة #${t.id} (${escHtml(t.client)}) • عمولة 2.5%</td><td class="num">${fmtCur(ahAmt, 'TRY')}</td><td class="num">+${fmtCur(comm, 'TRY')}</td></tr>`;
       }
     } else if (partner === 'bahaa') {
       if (t.partner === 'ahmed_bahaa') {
         const inAmt = Number(t.inAmount) || 0;
         const comm = inAmt * 0.0125;
-        rows += `<tr><td class="num">${t.date}</td><td>عمولة 1.25% حوالة #${t.id} (${escHtml(t.client)})</td><td class="num">${fmtCur(inAmt, 'TRY')}</td><td class="num">+${fmtCur(comm, 'TRY')}</td></tr>`;
+        rows += `<tr><td class="num">${t.date}</td><td>حوالة #${t.id} (${escHtml(t.client)}) • عمولة 1.25%</td><td class="num">${fmtCur(inAmt, 'TRY')}</td><td class="num">+${fmtCur(comm, 'TRY')}</td></tr>`;
       } else if (t.partner === 'tr_both' && t.inBoxId === 'tr_bank') {
         const parts = getEffectiveTrSplit(t.inBoxId, t.inAmount, t.trSplit);
         const ahAmt = parts.reduce((s, p) => s + (p.recipient === 'ahmed' ? (Number(p.amount) || 0) : 0), 0);
         const comm = ahAmt * 0.0125;
-        if (comm > 0) rows += `<tr><td class="num">${t.date}</td><td>عمولة 1.25% حوالة #${t.id} (${escHtml(t.client)})</td><td class="num">${fmtCur(ahAmt, 'TRY')}</td><td class="num">+${fmtCur(comm, 'TRY')}</td></tr>`;
+        if (comm > 0) rows += `<tr><td class="num">${t.date}</td><td>حوالة #${t.id} (${escHtml(t.client)}) • عمولة 1.25%</td><td class="num">${fmtCur(ahAmt, 'TRY')}</td><td class="num">+${fmtCur(comm, 'TRY')}</td></tr>`;
       }
     } else if (partner === 'abubassam' && t.partner === 'abubassam') {
-      rows += `<tr><td class="num">${t.date}</td><td>عمولة 2% حوالة #${t.id} (${escHtml(t.client)})</td><td class="num">${fmtCur(t.inAmount, inCur)}</td><td class="num">+${fmtCur(t.partnerComm, t.partnerCur)}</td></tr>`;
+      const comm = Number(t.partnerComm) || 0;
+      rows += `<tr><td class="num">${t.date}</td><td>حوالة #${t.id} (${escHtml(t.client)}) • عمولة 2%</td><td class="num">${fmtCur(t.inAmount, inCur)}</td><td class="num">+${fmtCur(comm, t.partnerCur)}</td></tr>`;
     }
   });
 
