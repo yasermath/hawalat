@@ -352,7 +352,7 @@
       <div class="brand">
         <span>💸</span>
         <span>إدارة الحوالات</span>
-        <span style="font-size:10px;background:var(--primary-soft);color:var(--primary);padding:1px 6px;border-radius:99px;font-weight:800;">v32</span>
+        <span style="font-size:10px;background:var(--primary-soft);color:var(--primary);padding:1px 6px;border-radius:99px;font-weight:800;">v33</span>
       </div>
       <div class="header-actions">
         <button class="icon-btn" id="privacyBtn" title="إخفاء/إظهار الأرصدة" onclick="togglePrivacyMode()">👁️</button>
@@ -688,6 +688,35 @@
           </div>
         </div>
 
+        <div id="txTrSplitSection" style="display:none;background:var(--card2);padding:10px;border-radius:10px;border:1px solid var(--border);margin-bottom:8px;">
+          <div style="font-size:12px;font-weight:800;margin-bottom:6px;color:var(--primary);">🇹🇷 توزيع الحوالة التركية (اختياري — في حال كانت مقسّمة بين عبد الجليل وأحمد)</div>
+          <div class="form-row" style="margin-bottom:6px;">
+            <div>
+              <label class="form-label">المبلغ (1)</label>
+              <input type="text" inputmode="decimal" class="form-control" id="txTrAmt1" placeholder="0" oninput="onTxTrSplitInput(1)" />
+            </div>
+            <div>
+              <label class="form-label">المستلم (1)</label>
+              <select class="form-control" id="txTrRec1" onchange="recalcTransferPreview()">
+                <option value="abduljalil">عبد الجليل (4%)</option>
+                <option value="ahmed">أحمد (2.5%) + بهاء (1.25%)</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-row">
+            <div>
+              <label class="form-label">المبلغ (2)</label>
+              <input type="text" inputmode="decimal" class="form-control" id="txTrAmt2" placeholder="0" oninput="onTxTrSplitInput(2)" />
+            </div>
+            <div>
+              <label class="form-label">المستلم (2)</label>
+              <select class="form-control" id="txTrRec2" onchange="recalcTransferPreview()">
+                <option value="ahmed">أحمد (2.5%) + بهاء (1.25%)</option>
+                <option value="abduljalil">عبد الجليل (4%)</option>
+              </select>
+            </div>
+          </div>
+        </div>
         <div id="txCommissionHint" style="font-size:11.5px;color:var(--primary);margin:-4px 0 8px;font-weight:700;"></div>
 
         <div class="form-row">
@@ -1419,7 +1448,7 @@
   <div class="modal-backdrop" id="settingsModal">
     <div class="modal">
       <div class="modal-header">
-        <span>⚙️ الإعدادات والنسخ الاحتياطي <span style="font-size:11px;color:var(--muted);font-weight:700;">(v32)</span></span>
+        <span>⚙️ الإعدادات والنسخ الاحتياطي <span style="font-size:11px;color:var(--muted);font-weight:700;">(v33)</span></span>
         <button class="banner-close" onclick="closeModal('settingsModal')">✕</button>
       </div>
       <div class="modal-body">
@@ -1653,8 +1682,7 @@ function createDefaultState() {
     lastBackupAt: null,
     nextTxId: 1,
     boxes: [
-      { id: 'tr_bank', name: 'البنك التركي (كويت ترك)', currency: 'TRY', balance: 0, opening: 0, minAlert: 0, color: '', system: true, partnerRule: 'abduljalil_4' },
-      { id: 'tr_bank_ab', name: 'البنك التركي (أحمد وبهاء)', currency: 'TRY', balance: 0, opening: 0, minAlert: 0, color: '#2563eb', system: true, partnerRule: 'ahmed_bahaa' },
+      { id: 'tr_bank', name: 'البنك التركي (TRY)', currency: 'TRY', balance: 0, opening: 0, minAlert: 0, color: '#2563eb', system: true, partnerRule: 'tr_split' },
       { id: 'binance', name: 'بينانس (USDT)', currency: 'USD', balance: 0, opening: 0, minAlert: 0, color: '', system: true, partnerRule: 'none' },
       { id: 'cash_usd', name: 'كاش دولار', currency: 'USD', balance: 0, opening: 0, minAlert: 500, color: '', system: true, partnerRule: 'none' },
       { id: 'cash_syp', name: 'كاش سوري', currency: 'SYP', balance: 0, opening: 0, minAlert: 0, color: '', system: true, partnerRule: 'none' },
@@ -1720,9 +1748,19 @@ function normalizeLoadedState(parsed) {
     }
   };
 
-  const boxes = Array.isArray(parsed.boxes) && parsed.boxes.length ? parsed.boxes : def.boxes;
-  if (!boxes.some(b => b && b.id === 'tr_bank_ab')) {
-    boxes.push({ id: 'tr_bank_ab', name: 'البنك التركي (أحمد وبهاء)', currency: 'TRY', balance: 0, opening: 0, minAlert: 0, color: '#2563eb', system: true, partnerRule: 'ahmed_bahaa' });
+  let boxes = Array.isArray(parsed.boxes) && parsed.boxes.length ? parsed.boxes : def.boxes;
+  const legacyAbBox = boxes.find(b => b && b.id === 'tr_bank_ab');
+  let trBox = boxes.find(b => b && b.id === 'tr_bank');
+  if (!trBox) {
+    trBox = { id: 'tr_bank', name: 'البنك التركي (TRY)', currency: 'TRY', balance: 0, opening: 0, minAlert: 0, color: '#2563eb', system: true, partnerRule: 'tr_split' };
+    boxes.unshift(trBox);
+  }
+  trBox.name = 'البنك التركي (TRY)';
+  trBox.partnerRule = 'tr_split';
+  if (legacyAbBox) {
+    trBox.balance = (Number(trBox.balance) || 0) + (Number(legacyAbBox.balance) || 0);
+    trBox.opening = (Number(trBox.opening) || 0) + (Number(legacyAbBox.opening) || 0);
+    boxes = boxes.filter(b => b.id !== 'tr_bank_ab');
   }
   const transfers = Array.isArray(parsed.transfers) ? parsed.transfers : [];
   const fundMoves = Array.isArray(parsed.fundMoves) ? parsed.fundMoves : [];
@@ -1792,7 +1830,39 @@ function getBox(id) {
 }
 
 // ================= COMMISSION & PROFIT ENGINE =================
-function computeTransferMetrics(inBoxId, inAmount, outBox1Id, outAmount1, outBox2Id, outAmount2, status) {
+function getEffectiveTrSplit(inBoxId, inAmount, trSplit) {
+  const inBox = getBox(inBoxId);
+  const amt = Number(inAmount) || 0;
+  if (!inBox || inBox.currency !== 'TRY' || amt <= 0) return [];
+  if (trSplit && Array.isArray(trSplit) && trSplit.length) {
+    return trSplit.filter(x => (Number(x.amount) || 0) > 0);
+  }
+  if (inBox.partnerRule === 'abduljalil_4') return [{ recipient: 'abduljalil', amount: amt }];
+  if (inBox.partnerRule === 'ahmed_bahaa') return [{ recipient: 'ahmed', amount: amt }];
+  return [{ recipient: 'abduljalil', amount: amt }];
+}
+
+function getTrBoxBreakdown() {
+  let ajIn = 0, ahIn = 0, ajComm = 0, ahComm = 0, bhComm = 0;
+  state.transfers.forEach(t => {
+    if (t.inBoxId !== 'tr_bank') return;
+    const parts = getEffectiveTrSplit(t.inBoxId, t.inAmount, t.trSplit);
+    parts.forEach(p => {
+      const a = Number(p.amount) || 0;
+      if (p.recipient === 'ahmed') {
+        ahIn += a;
+        ahComm += a * 0.025;
+        bhComm += a * 0.0125;
+      } else {
+        ajIn += a;
+        ajComm += a * 0.04;
+      }
+    });
+  });
+  return { ajIn, ahIn, ajComm, ahComm, bhComm };
+}
+
+function computeTransferMetrics(inBoxId, inAmount, outBox1Id, outAmount1, outBox2Id, outAmount2, status, trSplit = null) {
   const inBox = getBox(inBoxId);
   if (!inBox) return { partner: null, partnerComm: 0, partnerCur: 'USD', myComm: 0, netToClientInCur: 0, profitUSD: 0, inUSD: 0, outUSD: 0 };
   const inAmt = Number(inAmount) || 0;
@@ -1803,10 +1873,19 @@ function computeTransferMetrics(inBoxId, inAmount, outBox1Id, outAmount1, outBox
   let myComm = 0;
   let totalCommRate = 0;
 
-  if (inBox.partnerRule === 'abduljalil_4') {
-    partner = 'abduljalil';
-    partnerComm = inAmt * 0.04;
-    totalCommRate = 0.04;
+  if (inBox.partnerRule === 'tr_split' || inBox.partnerRule === 'abduljalil_4' || inBox.partnerRule === 'ahmed_bahaa') {
+    const parts = getEffectiveTrSplit(inBoxId, inAmt, trSplit);
+    let ajAmt = 0, ahAmt = 0;
+    parts.forEach(p => {
+      if (p.recipient === 'ahmed') ahAmt += Number(p.amount) || 0;
+      else ajAmt += Number(p.amount) || 0;
+    });
+    const ajComm = ajAmt * 0.04;
+    const ahComm = ahAmt * 0.025;
+    const bhComm = ahAmt * 0.0125;
+    partnerComm = ajComm + ahComm + bhComm;
+    partner = (ajAmt > 0 && ahAmt > 0) ? 'tr_both' : (ahAmt > 0 ? 'ahmed_bahaa' : 'abduljalil');
+    totalCommRate = inAmt > 0 ? (partnerComm / inAmt) : 0;
   } else if (inBox.partnerRule === 'sham_me_2_5') {
     myComm = inAmt * 0.025;
     totalCommRate = 0.025;
@@ -1815,10 +1894,6 @@ function computeTransferMetrics(inBoxId, inAmount, outBox1Id, outAmount1, outBox
     partnerComm = inAmt * 0.02;
     myComm = inAmt * 0.005;
     totalCommRate = 0.025;
-  } else if (inBox.partnerRule === 'ahmed_bahaa') {
-    partner = 'ahmed_bahaa';
-    partnerComm = inAmt * 0.0375; // أحمد 2.5% + بهاء 1.25%
-    totalCommRate = 0.0375;
   }
 
   const netToClientInCur = inAmt * (1 - totalCommRate);
@@ -1857,7 +1932,12 @@ function getPartnerBalances() {
   let ajEarned = Number(state.partners.abduljalil.openingTRY) || 0;
   let ajPaid = 0;
   state.transfers.forEach(t => {
-    if (t.partner === 'abduljalil') ajEarned += Number(t.partnerComm) || 0;
+    if (t.partner === 'abduljalil') {
+      ajEarned += Number(t.partnerComm) || 0;
+    } else if (t.partner === 'tr_both' && t.inBoxId === 'tr_bank') {
+      const parts = getEffectiveTrSplit(t.inBoxId, t.inAmount, t.trSplit);
+      parts.forEach(p => { if (p.recipient === 'abduljalil') ajEarned += (Number(p.amount) || 0) * 0.04; });
+    }
   });
   (state.partners.abduljalil.adjustments || []).forEach(a => {
     const amt = Number(a.amount) || 0;
@@ -1897,6 +1977,15 @@ function getPartnerBalances() {
       const inAmt = Number(t.inAmount) || 0;
       ahEarned += inAmt * 0.025;
       bhEarned += inAmt * 0.0125;
+    } else if (t.partner === 'tr_both' && t.inBoxId === 'tr_bank') {
+      const parts = getEffectiveTrSplit(t.inBoxId, t.inAmount, t.trSplit);
+      parts.forEach(p => {
+        if (p.recipient === 'ahmed') {
+          const a = Number(p.amount) || 0;
+          ahEarned += a * 0.025;
+          bhEarned += a * 0.0125;
+        }
+      });
     }
   });
   (state.partners.ahmed?.adjustments || []).forEach(a => {
@@ -2814,11 +2903,32 @@ function openBoxHistoryModal(boxId) {
   const allItems = collectBoxMovements(boxId);
   const inCount = allItems.filter(x => x.dir === 'in').length;
   const outCount = allItems.filter(x => x.dir === 'out').length;
+  let extraBreakdown = '';
+  if (boxId === 'tr_bank') {
+    const tb = getTrBoxBreakdown();
+    const pBal = getPartnerBalances();
+    extraBreakdown = `
+      <div class="card" style="background:var(--card2);padding:10px;margin-bottom:10px;font-size:12px;">
+        <div style="font-weight:800;margin-bottom:6px;">🇹🇷 تفصيل رصيد البنك التركي حسب المستلم:</div>
+        <div class="grid-2" style="gap:8px;">
+          <div class="stat-box" style="background:var(--card);padding:8px;">
+            <div class="stat-label">صندوق عبد الجليل (4%)</div>
+            <div class="stat-val text-primary num sensitive" style="font-size:13.5px;">وارد: ${fmtCur(tb.ajIn, 'TRY')}</div>
+            <div class="text-muted num" style="font-size:11px;">مستحق: ${fmtCur(pBal.ajBalanceTRY, 'TRY')}</div>
+          </div>
+          <div class="stat-box" style="background:var(--card);padding:8px;">
+            <div class="stat-label">صندوق أحمد (2.5%) + بهاء (1.25%)</div>
+            <div class="stat-val text-primary num sensitive" style="font-size:13.5px;">وارد: ${fmtCur(tb.ahIn, 'TRY')}</div>
+            <div class="text-muted num" style="font-size:11px;">أحمد: ${fmtCur(pBal.ahmedBalanceTRY, 'TRY')} • بهاء: ${fmtCur(pBal.bahaaBalanceTRY, 'TRY')}</div>
+          </div>
+        </div>
+      </div>`;
+  }
   document.getElementById('boxHistSummary').innerHTML = `
     <div class="stat-box"><div class="stat-label">الرصيد الحالي</div><div class="stat-val text-primary num sensitive">${fmtCur(b.balance, b.currency)}</div></div>
     <div class="stat-box"><div class="stat-label">حركات واردة (+)</div><div class="stat-val text-success num">${inCount}</div></div>
     <div class="stat-box"><div class="stat-label">حركات صادرة (-)</div><div class="stat-val text-danger num">${outCount}</div></div>
-  `;
+  ` + (extraBreakdown ? `</div><div style="grid-column:1/-1;">${extraBreakdown}` : '');
 
   renderBoxHistoryList();
   openModal('boxHistoryModal');
@@ -3278,6 +3388,11 @@ function openTransferModal(editId = '', prefill = null) {
     document.getElementById('txPhone').value = t.phone || '';
     document.getElementById('txInBox').value = t.inBoxId;
     document.getElementById('txInAmount').value = t.inAmount;
+    const sp = Array.isArray(t.trSplit) ? t.trSplit : [];
+    document.getElementById('txTrAmt1').value = sp[0]?.amount || '';
+    document.getElementById('txTrRec1').value = sp[0]?.recipient || 'abduljalil';
+    document.getElementById('txTrAmt2').value = sp[1]?.amount || '';
+    document.getElementById('txTrRec2').value = sp[1]?.recipient || 'ahmed';
     document.getElementById('txStatus').value = t.status;
     document.getElementById('txDate').value = t.date || todayStr();
     document.getElementById('txOutBox1').value = t.outBox1Id || 'cash_usd';
@@ -3293,6 +3408,10 @@ function openTransferModal(editId = '', prefill = null) {
     document.getElementById('txPhone').value = '';
     document.getElementById('txInBox').value = prefill?.inBoxId || 'tr_bank';
     document.getElementById('txInAmount').value = prefill?.inAmount || '';
+    document.getElementById('txTrAmt1').value = '';
+    document.getElementById('txTrRec1').value = 'abduljalil';
+    document.getElementById('txTrAmt2').value = '';
+    document.getElementById('txTrRec2').value = 'ahmed';
     document.getElementById('txStatus').value = 'delivered';
     document.getElementById('txDate').value = todayStr();
     document.getElementById('txOutBox1').value = prefill?.outBox1Id || 'cash_usd';
@@ -3326,7 +3445,41 @@ function onTxInAmountChange() {
   suggestOut1Amount();
 }
 
+function syncTrSplitVisibility() {
+  const inBox = getBox(document.getElementById('txInBox')?.value);
+  const sec = document.getElementById('txTrSplitSection');
+  if (!sec) return;
+  const isTr = !!(inBox && inBox.currency === 'TRY' && inBox.partnerRule === 'tr_split');
+  sec.style.display = isTr ? 'block' : 'none';
+}
+
+function getFormTrSplit() {
+  const inBox = getBox(document.getElementById('txInBox')?.value);
+  if (!inBox || inBox.currency !== 'TRY' || inBox.partnerRule !== 'tr_split') return null;
+  const a1 = parseNum(document.getElementById('txTrAmt1')?.value);
+  const r1 = document.getElementById('txTrRec1')?.value || 'abduljalil';
+  const a2 = parseNum(document.getElementById('txTrAmt2')?.value);
+  const r2 = document.getElementById('txTrRec2')?.value || 'ahmed';
+  const arr = [];
+  if (a1 > 0) arr.push({ recipient: r1, amount: a1 });
+  if (a2 > 0) arr.push({ recipient: r2, amount: a2 });
+  return arr.length ? arr : null;
+}
+
+function onTxTrSplitInput(which) {
+  const a1 = parseNum(document.getElementById('txTrAmt1')?.value);
+  const a2 = parseNum(document.getElementById('txTrAmt2')?.value);
+  const sum = a1 + a2;
+  if (sum > 0) {
+    document.getElementById('txInAmount').value = Number(sum.toFixed(2));
+    suggestOut1Amount();
+  } else {
+    recalcTransferPreview();
+  }
+}
+
 function suggestOut1Amount() {
+  syncTrSplitVisibility();
   const inBoxId = document.getElementById('txInBox').value;
   const inAmt = parseNum(document.getElementById('txInAmount').value);
   const outBox1 = getBox(document.getElementById('txOutBox1').value);
@@ -3367,16 +3520,19 @@ function recalcTransferPreview() {
   const outBox2Id = mixed ? document.getElementById('txOutBox2').value : null;
   const outAmt2 = mixed ? parseNum(document.getElementById('txOutAmount2').value) : 0;
 
-  const m = computeTransferMetrics(inBoxId, inAmt, outBox1Id, outAmt1, outBox2Id, outAmt2, status);
+  syncTrSplitVisibility();
+  const trSplit = getFormTrSplit();
+  const m = computeTransferMetrics(inBoxId, inAmt, outBox1Id, outAmt1, outBox2Id, outAmt2, status, trSplit);
   const hint = document.getElementById('txCommissionHint');
-  if (inBox?.partnerRule === 'abduljalil_4') {
-    hint.textContent = `🤝 عمولة عبد الجليل 4%: ${fmtCur(m.partnerComm, 'TRY')} | صافي العميل المقترح (96%): ${fmtCur(m.netToClientInCur, 'TRY')}`;
+  if (inBox?.partnerRule === 'tr_split' && inAmt > 0) {
+    const parts = getEffectiveTrSplit(inBoxId, inAmt, trSplit);
+    let ajA = 0, ahA = 0;
+    parts.forEach(p => { if (p.recipient === 'ahmed') ahA += Number(p.amount)||0; else ajA += Number(p.amount)||0; });
+    hint.textContent = `🇹🇷 عبد الجليل (4%): ${fmtCur(ajA*0.04,'TRY')} | أحمد (2.5%): ${fmtCur(ahA*0.025,'TRY')} + بهاء (1.25%): ${fmtCur(ahA*0.0125,'TRY')} | الصافي: ${fmtCur(m.netToClientInCur,'TRY')}`;
   } else if (inBox?.partnerRule === 'sham_me_2_5') {
     hint.textContent = `💰 عمولتك 2.5%: ${fmtCur(m.myComm, inBox.currency)} | صافي العميل المقترح (97.5%): ${fmtCur(m.netToClientInCur, inBox.currency)}`;
   } else if (inBox?.partnerRule === 'sham_ab_2_0_5') {
     hint.textContent = `🤝 أبو بسام 2%: ${fmtCur(m.partnerComm, inBox.currency)} | عمولتك 0.5%: ${fmtCur(m.myComm, inBox.currency)} | صافي العميل (97.5%): ${fmtCur(m.netToClientInCur, inBox.currency)}`;
-  } else if (inBox?.partnerRule === 'ahmed_bahaa') {
-    hint.textContent = `🤝 أحمد 2.5% (${fmtCur(inAmt*0.025, 'TRY')}) + بهاء 1.25% (${fmtCur(inAmt*0.0125, 'TRY')}) | المجموع 3.75% | صافي العميل (96.25%): ${fmtCur(m.netToClientInCur, 'TRY')}`;
   } else {
     hint.textContent = '';
   }
@@ -3434,7 +3590,8 @@ function saveTransfer() {
   if (phone) state.clients[client] = phone;
   else if (!state.clients[client]) state.clients[client] = '';
 
-  const m = computeTransferMetrics(inBoxId, inAmount, outBox1Id, outAmount1, outBox2Id, outAmount2, status);
+  const trSplit = getFormTrSplit();
+  const m = computeTransferMetrics(inBoxId, inAmount, outBox1Id, outAmount1, outBox2Id, outAmount2, status, trSplit);
 
   if (editId) {
     const idx = state.transfers.findIndex(x => String(x.id) === String(editId));
@@ -3444,7 +3601,7 @@ function saveTransfer() {
       const updated = {
         ...state.transfers[idx],
         client, phone, inBoxId, inAmount, status, date,
-        outBox1Id, outAmount1, outBox2Id, outAmount2, note,
+        outBox1Id, outAmount1, outBox2Id, outAmount2, trSplit, note,
         partner: m.partner, partnerComm: m.partnerComm, partnerCur: m.partnerCur,
         myComm: m.myComm, profitUSD: m.profitUSD
       };
@@ -3455,7 +3612,7 @@ function saveTransfer() {
     const newTx = {
       id: state.nextTxId++,
       client, phone, inBoxId, inAmount, status, date, time: nowTimeStr(),
-      outBox1Id, outAmount1, outBox2Id, outAmount2, note,
+      outBox1Id, outAmount1, outBox2Id, outAmount2, trSplit, note,
       partner: m.partner, partnerComm: m.partnerComm, partnerCur: m.partnerCur,
       myComm: m.myComm, profitUSD: m.profitUSD
     };
