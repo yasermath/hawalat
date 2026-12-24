@@ -377,7 +377,7 @@
       <div class="brand">
         <span>💸</span>
         <span>إدارة الحوالات</span>
-        <span style="font-size:10px;background:var(--primary-soft);color:var(--primary);padding:1px 6px;border-radius:99px;font-weight:800;">v46</span>
+        <span style="font-size:10px;background:var(--primary-soft);color:var(--primary);padding:1px 6px;border-radius:99px;font-weight:800;">v47</span>
       </div>
       <div class="header-actions">
         <button class="icon-btn" id="privacyBtn" title="إخفاء/إظهار الأرصدة" onclick="togglePrivacyMode()">👁️</button>
@@ -1481,7 +1481,7 @@
   <div class="modal-backdrop" id="settingsModal">
     <div class="modal">
       <div class="modal-header">
-        <span>⚙️ الإعدادات والنسخ الاحتياطي <span style="font-size:11px;color:var(--muted);font-weight:700;">(v46)</span></span>
+        <span>⚙️ الإعدادات والنسخ الاحتياطي <span style="font-size:11px;color:var(--muted);font-weight:700;">(v47)</span></span>
         <button class="banner-close" onclick="closeModal('settingsModal')">✕</button>
       </div>
       <div class="modal-body">
@@ -1931,28 +1931,24 @@ function getTrBoxBreakdown() {
     });
   });
 
-  // Deduct unspecified withdrawals from Abdul Jalil first, then overflow to Ahmed if needed
-  let ajOut = ajExplicitOut;
-  let ahOut = ahExplicitOut;
-  if (unspecOut > 0) {
-    const ajAvail = Math.max(0, ajIn - ajOut);
-    const fromAj = Math.min(ajAvail, unspecOut);
-    ajOut += fromAj;
-    ahOut += (unspecOut - fromAj);
-  }
+  const ajOut = ajExplicitOut;
+  const ahOut = ahExplicitOut;
 
-  let ajNet = ajIn - ajOut;
-  let ahNet = ahIn - ahOut;
+  const ajRawNet = ajIn - ajOut;
+  const ahRawNet = ahIn - ahOut;
+  const rawSum = ajRawNet + ahRawNet;
 
-  // Reconcile against actual box balance on Abdul Jalil's share (preserving Ahmed's recorded balance)
-  const netSum = ajNet + ahNet;
-  if (Math.abs(netSum - actualBalance) > 0.02) {
-    const diff = actualBalance - netSum;
-    ajNet += diff;
-    ajOut = ajIn - ajNet;
-  }
+  const unallocatedDiff = actualBalance - rawSum;
 
-  return { ajIn, ahIn, ajOut, ahOut, ajNet, ahNet, ajComm, ahComm, bhComm };
+  return {
+    ajIn, ahIn,
+    ajOut, ahOut,
+    ajNet: ajRawNet,
+    ahNet: ahRawNet,
+    unspecOut,
+    unallocatedDiff,
+    ajComm, ahComm, bhComm
+  };
 }
 function computeTransferMetrics(inBoxId, inAmount, outBox1Id, outAmount1, outBox2Id, outAmount2, status, trSplit = null) {
   const inBox = getBox(inBoxId);
@@ -3007,15 +3003,22 @@ function openBoxHistoryModal(boxId) {
           <div class="stat-box" style="background:var(--card);padding:8px;">
             <div class="stat-label">صندوق عبد الجليل (4%)</div>
             <div class="stat-val text-primary num sensitive" style="font-size:13.5px;">متبقي: ${fmtCur(tb.ajNet, 'TRY')}</div>
-            <div class="text-muted num" style="font-size:10.5px;">وارد: ${fmtCur(tb.ajIn, 'TRY')} • مسحوب: ${fmtCur(tb.ajOut, 'TRY')}</div>
+            <div class="text-muted num" style="font-size:10.5px;">وارد: ${fmtCur(tb.ajIn, 'TRY')} • مسحوب صريح: ${fmtCur(tb.ajOut, 'TRY')}</div>
             <div class="text-muted num" style="font-size:11px;">مستحق: ${fmtCur(pBal.ajBalanceTRY, 'TRY')}</div>
           </div>
           <div class="stat-box" style="background:var(--card);padding:8px;">
             <div class="stat-label">صندوق أحمد (2.5%) + بهاء (1.25%)</div>
             <div class="stat-val text-primary num sensitive" style="font-size:13.5px;">متبقي: ${fmtCur(tb.ahNet, 'TRY')}</div>
-            <div class="text-muted num" style="font-size:10.5px;">وارد: ${fmtCur(tb.ahIn, 'TRY')} • مسحوب: ${fmtCur(tb.ahOut, 'TRY')}</div>
+            <div class="text-muted num" style="font-size:10.5px;">وارد: ${fmtCur(tb.ahIn, 'TRY')} • مسحوب صريح: ${fmtCur(tb.ahOut, 'TRY')}</div>
             <div class="text-muted num" style="font-size:11px;">أحمد: ${fmtCur(pBal.ahmedBalanceTRY, 'TRY')} • بهاء: ${fmtCur(pBal.bahaaBalanceTRY, 'TRY')}</div>
           </div>
+        </div>
+        ${(Math.abs(tb.unspecOut) > 0.01 || Math.abs(tb.unallocatedDiff) > 0.01) ? `
+          <div style="margin-top:8px;padding:7px 9px;border-radius:8px;background:var(--card);border:1px dashed var(--border);font-size:11px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;">
+            <span>سحوبات غير محددة الحساب: <b class="num">${fmtCur(tb.unspecOut, 'TRY')}</b></span>
+            <span>فرق مطابقة مع الرصيد الحالي: <b class="${tb.unallocatedDiff >= 0 ? 'text-success' : 'text-danger'} num">${tb.unallocatedDiff >= 0 ? '+' : ''}${fmtCur(tb.unallocatedDiff, 'TRY')}</b></span>
+          </div>
+        ` : ''}
         </div>
       </div>`;
   }
