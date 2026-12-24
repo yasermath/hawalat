@@ -352,7 +352,7 @@
       <div class="brand">
         <span>💸</span>
         <span>إدارة الحوالات</span>
-        <span style="font-size:10px;background:var(--primary-soft);color:var(--primary);padding:1px 6px;border-radius:99px;font-weight:800;">v36</span>
+        <span style="font-size:10px;background:var(--primary-soft);color:var(--primary);padding:1px 6px;border-radius:99px;font-weight:800;">v37</span>
       </div>
       <div class="header-actions">
         <button class="icon-btn" id="privacyBtn" title="إخفاء/إظهار الأرصدة" onclick="togglePrivacyMode()">👁️</button>
@@ -1456,7 +1456,7 @@
   <div class="modal-backdrop" id="settingsModal">
     <div class="modal">
       <div class="modal-header">
-        <span>⚙️ الإعدادات والنسخ الاحتياطي <span style="font-size:11px;color:var(--muted);font-weight:700;">(v36)</span></span>
+        <span>⚙️ الإعدادات والنسخ الاحتياطي <span style="font-size:11px;color:var(--muted);font-weight:700;">(v37)</span></span>
         <button class="banner-close" onclick="closeModal('settingsModal')">✕</button>
       </div>
       <div class="modal-body">
@@ -4222,48 +4222,55 @@ function exportPartnerPDF(partner) {
   const pData = state.partners[partner] || { openingTRY: 0, openingUSD: 0, openingSYP: 0, adjustments: [], payments: [] };
 
   if (partner === 'abduljalil' && pData.openingTRY) {
-    rows += `<tr><td class="num">-</td><td>رصيد افتتاحي منقول</td><td class="num">+${fmtCur(pData.openingTRY, 'TRY')}</td></tr>`;
+    rows += `<tr><td class="num">-</td><td>رصيد افتتاحي منقول</td><td class="num">-</td><td class="num">+${fmtCur(pData.openingTRY, 'TRY')}</td></tr>`;
   }
   if (partner === 'ahmed' && pData.openingTRY) {
-    rows += `<tr><td class="num">-</td><td>رصيد افتتاحي منقول</td><td class="num">+${fmtCur(pData.openingTRY, 'TRY')}</td></tr>`;
+    rows += `<tr><td class="num">-</td><td>رصيد افتتاحي منقول</td><td class="num">-</td><td class="num">+${fmtCur(pData.openingTRY, 'TRY')}</td></tr>`;
   }
   if (partner === 'bahaa' && pData.openingTRY) {
-    rows += `<tr><td class="num">-</td><td>رصيد افتتاحي منقول</td><td class="num">+${fmtCur(pData.openingTRY, 'TRY')}</td></tr>`;
+    rows += `<tr><td class="num">-</td><td>رصيد افتتاحي منقول</td><td class="num">-</td><td class="num">+${fmtCur(pData.openingTRY, 'TRY')}</td></tr>`;
   }
   if (partner === 'abubassam') {
-    if (pData.openingUSD) rows += `<tr><td class="num">-</td><td>رصيد افتتاحي منقول (USD)</td><td class="num">+${fmtCur(pData.openingUSD, 'USD')}</td></tr>`;
-    if (pData.openingSYP) rows += `<tr><td class="num">-</td><td>رصيد افتتاحي منقول (SYP)</td><td class="num">+${fmtCur(pData.openingSYP, 'SYP')}</td></tr>`;
+    if (pData.openingUSD) rows += `<tr><td class="num">-</td><td>رصيد افتتاحي منقول (USD)</td><td class="num">-</td><td class="num">+${fmtCur(pData.openingUSD, 'USD')}</td></tr>`;
+    if (pData.openingSYP) rows += `<tr><td class="num">-</td><td>رصيد افتتاحي منقول (SYP)</td><td class="num">-</td><td class="num">+${fmtCur(pData.openingSYP, 'SYP')}</td></tr>`;
   }
 
   state.transfers.forEach(t => {
+    const ib = getBox(t.inBoxId);
+    const inCur = ib?.currency || t.partnerCur || 'TRY';
     if (partner === 'abduljalil') {
       if (t.partner === 'abduljalil') {
-        rows += `<tr><td class="num">${t.date}</td><td>عمولة 4% حوالة #${t.id} (${escHtml(t.client)})</td><td class="num">+${fmtCur(t.partnerComm, 'TRY')}</td></tr>`;
+        rows += `<tr><td class="num">${t.date}</td><td>عمولة 4% حوالة #${t.id} (${escHtml(t.client)})</td><td class="num">${fmtCur(t.inAmount, inCur)}</td><td class="num">+${fmtCur(t.partnerComm, 'TRY')}</td></tr>`;
       } else if (t.partner === 'tr_both' && t.inBoxId === 'tr_bank') {
         const parts = getEffectiveTrSplit(t.inBoxId, t.inAmount, t.trSplit);
-        const comm = parts.reduce((s, p) => s + (p.recipient === 'abduljalil' ? (Number(p.amount) || 0) * 0.04 : 0), 0);
-        if (comm > 0) rows += `<tr><td class="num">${t.date}</td><td>عمولة 4% حوالة #${t.id} (${escHtml(t.client)})</td><td class="num">+${fmtCur(comm, 'TRY')}</td></tr>`;
+        const ajAmt = parts.reduce((s, p) => s + (p.recipient === 'abduljalil' ? (Number(p.amount) || 0) : 0), 0);
+        const comm = ajAmt * 0.04;
+        if (comm > 0) rows += `<tr><td class="num">${t.date}</td><td>عمولة 4% حوالة #${t.id} (${escHtml(t.client)})</td><td class="num">${fmtCur(ajAmt, 'TRY')}</td><td class="num">+${fmtCur(comm, 'TRY')}</td></tr>`;
       }
     } else if (partner === 'ahmed') {
       if (t.partner === 'ahmed_bahaa') {
-        const comm = (Number(t.inAmount) || 0) * 0.025;
-        rows += `<tr><td class="num">${t.date}</td><td>عمولة 2.5% حوالة #${t.id} (${escHtml(t.client)})</td><td class="num">+${fmtCur(comm, 'TRY')}</td></tr>`;
+        const inAmt = Number(t.inAmount) || 0;
+        const comm = inAmt * 0.025;
+        rows += `<tr><td class="num">${t.date}</td><td>عمولة 2.5% حوالة #${t.id} (${escHtml(t.client)})</td><td class="num">${fmtCur(inAmt, 'TRY')}</td><td class="num">+${fmtCur(comm, 'TRY')}</td></tr>`;
       } else if (t.partner === 'tr_both' && t.inBoxId === 'tr_bank') {
         const parts = getEffectiveTrSplit(t.inBoxId, t.inAmount, t.trSplit);
-        const comm = parts.reduce((s, p) => s + (p.recipient === 'ahmed' ? (Number(p.amount) || 0) * 0.025 : 0), 0);
-        if (comm > 0) rows += `<tr><td class="num">${t.date}</td><td>عمولة 2.5% حوالة #${t.id} (${escHtml(t.client)})</td><td class="num">+${fmtCur(comm, 'TRY')}</td></tr>`;
+        const ahAmt = parts.reduce((s, p) => s + (p.recipient === 'ahmed' ? (Number(p.amount) || 0) : 0), 0);
+        const comm = ahAmt * 0.025;
+        if (comm > 0) rows += `<tr><td class="num">${t.date}</td><td>عمولة 2.5% حوالة #${t.id} (${escHtml(t.client)})</td><td class="num">${fmtCur(ahAmt, 'TRY')}</td><td class="num">+${fmtCur(comm, 'TRY')}</td></tr>`;
       }
     } else if (partner === 'bahaa') {
       if (t.partner === 'ahmed_bahaa') {
-        const comm = (Number(t.inAmount) || 0) * 0.0125;
-        rows += `<tr><td class="num">${t.date}</td><td>عمولة 1.25% حوالة #${t.id} (${escHtml(t.client)})</td><td class="num">+${fmtCur(comm, 'TRY')}</td></tr>`;
+        const inAmt = Number(t.inAmount) || 0;
+        const comm = inAmt * 0.0125;
+        rows += `<tr><td class="num">${t.date}</td><td>عمولة 1.25% حوالة #${t.id} (${escHtml(t.client)})</td><td class="num">${fmtCur(inAmt, 'TRY')}</td><td class="num">+${fmtCur(comm, 'TRY')}</td></tr>`;
       } else if (t.partner === 'tr_both' && t.inBoxId === 'tr_bank') {
         const parts = getEffectiveTrSplit(t.inBoxId, t.inAmount, t.trSplit);
-        const comm = parts.reduce((s, p) => s + (p.recipient === 'ahmed' ? (Number(p.amount) || 0) * 0.0125 : 0), 0);
-        if (comm > 0) rows += `<tr><td class="num">${t.date}</td><td>عمولة 1.25% حوالة #${t.id} (${escHtml(t.client)})</td><td class="num">+${fmtCur(comm, 'TRY')}</td></tr>`;
+        const ahAmt = parts.reduce((s, p) => s + (p.recipient === 'ahmed' ? (Number(p.amount) || 0) : 0), 0);
+        const comm = ahAmt * 0.0125;
+        if (comm > 0) rows += `<tr><td class="num">${t.date}</td><td>عمولة 1.25% حوالة #${t.id} (${escHtml(t.client)})</td><td class="num">${fmtCur(ahAmt, 'TRY')}</td><td class="num">+${fmtCur(comm, 'TRY')}</td></tr>`;
       }
     } else if (partner === 'abubassam' && t.partner === 'abubassam') {
-      rows += `<tr><td class="num">${t.date}</td><td>عمولة 2% حوالة #${t.id} (${escHtml(t.client)})</td><td class="num">+${fmtCur(t.partnerComm, t.partnerCur)}</td></tr>`;
+      rows += `<tr><td class="num">${t.date}</td><td>عمولة 2% حوالة #${t.id} (${escHtml(t.client)})</td><td class="num">${fmtCur(t.inAmount, inCur)}</td><td class="num">+${fmtCur(t.partnerComm, t.partnerCur)}</td></tr>`;
     }
   });
 
@@ -4272,10 +4279,10 @@ function exportPartnerPDF(partner) {
   rows += adjs.map(a => {
     const isDed = a.type === 'deduct';
     const cur = (partner === 'abduljalil' || partner === 'ahmed' || partner === 'bahaa') ? 'TRY' : a.currency;
-    return `<tr><td class="num">${a.date}</td><td>${isDed ? 'تسوية خصم' : 'إضافة مستحقات'}${a.note ? ' (' + escHtml(a.note) + ')' : ''}</td><td class="num">${isDed ? '-' : '+'}${fmtCur(a.amount, cur)}</td></tr>`;
+    return `<tr><td class="num">${a.date}</td><td>${isDed ? 'تسوية خصم' : 'إضافة مستحقات'}${a.note ? ' (' + escHtml(a.note) + ')' : ''}</td><td class="num">-</td><td class="num">${isDed ? '-' : '+'}${fmtCur(a.amount, cur)}</td></tr>`;
   }).join('');
-  rows += pays.map(p => `<tr><td class="num">${p.date}</td><td>تسديد دفعة (${escHtml(p.note||'')})</td><td class="num">-${fmtCur(p.amount, p.currency)}</td></tr>`).join('');
-  generatePDF(title, `<h2>${title}</h2><div class="p-meta">التاريخ: <b class="num">${todayStr()}</b></div>${summary}<table><thead><tr><th>التاريخ</th><th>البيان</th><th>المبلغ</th></tr></thead><tbody>${rows || '<tr><td colspan="3">لا توجد حركات</td></tr>'}</tbody></table>`);
+  rows += pays.map(p => `<tr><td class="num">${p.date}</td><td>تسديد دفعة (${escHtml(p.note||'')})</td><td class="num">-</td><td class="num">-${fmtCur(p.amount, p.currency)}</td></tr>`).join('');
+  generatePDF(title, `<h2>${title}</h2><div class="p-meta">التاريخ: <b class="num">${todayStr()}</b></div>${summary}<table><thead><tr><th>التاريخ</th><th>البيان</th><th>المبلغ الوارد</th><th>العمولة المستحقة</th></tr></thead><tbody>${rows || '<tr><td colspan="4">لا توجد حركات</td></tr>'}</tbody></table>`);
 }
 
 // ================= DEBTS =================
