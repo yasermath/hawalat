@@ -303,46 +303,58 @@
     .receipt-img-wrap { text-align: center; }
     .receipt-img-wrap img { max-width: 100%; border-radius: 12px; border: 1px solid var(--border); box-shadow: var(--shadow); }
 
-    /* 14. PRINT / PDF ENGINE */
+    /* 14. PRINT / PDF ENGINE (Clean Mobile Cards + A4 Print Table, Zero Scroll) */
     #printArea { display: none; }
-    .print-sheet { background: #fff; color: #0f172a; border: 1px solid #cbd5e1; border-radius: 8px; padding: 20px; direction: rtl; text-align: right; font-size: 12.5px; line-height: 1.6; }
-    .print-sheet h2 { color: #0f172a; margin: 0 0 6px; font-size: 17px; border-bottom: 2px solid #2563eb; padding-bottom: 6px; }
-    .print-sheet .acc-header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2.5px solid #0f172a; padding-bottom: 12px; margin-bottom: 14px; gap: 10px; }
-    .print-sheet .acc-org { font-size: 17px; font-weight: 900; }
-    .print-sheet .acc-doc-title { font-size: 14px; font-weight: 800; color: #2563eb; margin-top: 3px; }
-    .print-sheet .acc-meta-box { text-align: left; font-size: 11.5px; color: #334155; line-height: 1.7; }
-    .print-sheet .acc-rates-strip { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 6px; padding: 7px 10px; font-size: 11.5px; color: #334155; margin-bottom: 14px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
-    .print-sheet .acc-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
-    .print-sheet .acc-kpi { border: 1px solid #cbd5e1; border-radius: 6px; padding: 9px 8px; text-align: center; background: #f8fafc; }
-    .print-sheet .acc-kpi.net { background: #eff6ff; border-color: #2563eb; }
-    .print-sheet .acc-kpi-lbl { font-size: 11px; color: #475569; font-weight: 700; margin-bottom: 3px; }
-    .print-sheet .acc-kpi-val { font-size: 15px; font-weight: 900; }
-    .print-sheet .acc-sec-title { background: #0f172a; color: #fff; padding: 6px 10px; font-size: 13px; font-weight: 800; border-radius: 4px; margin: 16px 0 8px; display: flex; justify-content: space-between; }
-    .print-sheet .acc-sec-title.liab { background: #7f1d1d; }
-    .print-sheet .acc-sec-title.summary { background: #1d4ed8; }
-    .print-sheet .acc-sub-title { font-size: 12px; font-weight: 800; color: #1e293b; margin: 10px 0 4px; padding-right: 6px; border-right: 3px solid #2563eb; }
-    .print-sheet .acc-sub-title.liab { border-right-color: #dc2626; }
-    .print-sheet .p-meta { color: #475569; font-size: 12px; margin-bottom: 10px; }
-    .print-sheet .p-summary { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px; margin: 10px 0 12px; }
-    .print-sheet { padding: 14px; overflow-x: auto; -webkit-overflow-scrolling: touch; }
-    .print-sheet table { width: 100%; min-width: 520px; border-collapse: collapse; margin: 8px 0 10px; font-size: 11.5px; table-layout: fixed; }
-    .print-sheet th, .print-sheet td { border: 1px solid #cbd5e1; padding: 7px 6px; text-align: right; color: #0f172a; vertical-align: middle; overflow-wrap: anywhere; }
-    .print-sheet th.col-date, .print-sheet td.col-date { width: 18%; white-space: nowrap; text-align: center; font-size: 10.5px; }
-    .print-sheet th.col-desc, .print-sheet td.col-desc { width: 38%; }
-    .print-sheet th.col-in, .print-sheet td.col-in { width: 22%; white-space: nowrap; text-align: center; font-size: 10.5px; }
-    .print-sheet th.col-comm, .print-sheet td.col-comm { width: 22%; white-space: nowrap; text-align: center; font-size: 10.5px; }
-    @media print {
-      .print-sheet { padding: 0; overflow-x: visible; }
-      .print-sheet table { min-width: 0; }
+    .print-sheet {
+      background: #fff; color: #0f172a; border: 1px solid #cbd5e1; border-radius: 12px;
+      padding: 16px; direction: rtl; text-align: right; font-size: 12.5px; line-height: 1.6;
+      width: 100%; max-width: 100%; overflow: hidden;
     }
+    .print-sheet h2 { color: #0f172a; margin: 0 0 6px; font-size: 16px; border-bottom: 2px solid #0d9488; padding-bottom: 6px; }
+    .print-sheet .acc-header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2.5px solid #0f172a; padding-bottom: 10px; margin-bottom: 12px; gap: 10px; flex-wrap: wrap; }
+    .print-sheet .acc-org { font-size: 16px; font-weight: 900; }
+    .print-sheet .acc-doc-title { font-size: 13px; font-weight: 800; color: #0d9488; margin-top: 2px; }
+    .print-sheet .acc-meta-box { text-align: left; font-size: 11px; color: #334155; line-height: 1.6; }
+    .print-sheet .acc-rates-strip { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 7px 10px; font-size: 11px; color: #334155; margin-bottom: 12px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; }
+    .print-sheet .acc-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
+    .print-sheet .acc-kpi { border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px; text-align: center; background: #f8fafc; }
+    .print-sheet .acc-kpi.net { background: #f0fdfa; border-color: #0d9488; }
+    .print-sheet .acc-kpi-lbl { font-size: 10.5px; color: #475569; font-weight: 700; margin-bottom: 2px; }
+    .print-sheet .acc-kpi-val { font-size: 14px; font-weight: 900; }
+    .print-sheet .acc-sec-title { background: #0f172a; color: #fff; padding: 6px 10px; font-size: 12.5px; font-weight: 800; border-radius: 6px; margin: 14px 0 8px; display: flex; justify-content: space-between; }
+    .print-sheet .acc-sec-title.liab { background: #7f1d1d; }
+    .print-sheet .acc-sec-title.summary { background: #0f766e; }
+    .print-sheet .acc-sub-title { font-size: 12px; font-weight: 800; color: #1e293b; margin: 10px 0 4px; padding-right: 6px; border-right: 3px solid #0d9488; }
+    .print-sheet .acc-sub-title.liab { border-right-color: #dc2626; }
+    .print-sheet .p-meta { color: #475569; font-size: 11.5px; margin-bottom: 8px; }
+    .print-sheet .p-summary { background: #f0fdfa; border: 1px solid #99f6e4; border-radius: 10px; padding: 10px 12px; margin: 8px 0 12px; font-size: 13px; }
+
+    /* Partner Statement Clean Layout (No horizontal scroll) */
+    .stmt-cards { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+    .stmt-row-card { border: 1px solid #cbd5e1; border-radius: 10px; padding: 10px 12px; background: #f8fafc; }
+    .stmt-row-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+    .stmt-row-desc { font-weight: 800; font-size: 12.5px; color: #0f172a; }
+    .stmt-row-date { font-size: 11px; color: #64748b; white-space: nowrap; }
+    .stmt-row-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .stmt-metric { background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 6px 8px; }
+    .stmt-metric-lbl { font-size: 10.5px; color: #64748b; font-weight: 700; }
+    .stmt-metric-val { font-size: 12.5px; font-weight: 900; color: #0f172a; direction: ltr; unicode-bidi: isolate; }
+    .stmt-desktop-table { display: none; }
+
+    .print-sheet table { width: 100%; border-collapse: collapse; margin: 8px 0 10px; font-size: 11.5px; }
+    .print-sheet th, .print-sheet td { border: 1px solid #cbd5e1; padding: 7px 8px; text-align: right; color: #0f172a; vertical-align: middle; }
     .print-sheet th { background: #f1f5f9; font-weight: 800; color: #1e293b; }
     .print-sheet tr:nth-child(even) td { background: #fcfcfd; }
     .print-sheet tr.subtotal-row td { background: #f1f5f9 !important; font-weight: 800; border-top: 1.5px solid #64748b; }
     .print-sheet tr.grand-total-row td { background: #eff6ff !important; font-weight: 900; font-size: 13px; color: #1d4ed8; border-top: 2px solid #2563eb; border-bottom: 3px double #2563eb; }
     .print-sheet .acc-sigs { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 22px; padding-top: 12px; border-top: 1px solid #e2e8f0; font-size: 11.5px; color: #475569; text-align: center; }
     .print-sheet .acc-sig-line { margin-top: 26px; border-top: 1px dashed #94a3b8; width: 70%; margin: 26px auto 0; padding-top: 4px; }
-    .print-sheet td.num { direction: ltr; unicode-bidi: isolate; }
     .print-sheet .p-footer { margin-top: 14px; padding-top: 8px; border-top: 1px dashed #cbd5e1; font-size: 10.5px; color: #64748b; display: flex; justify-content: space-between; }
+
+    @media (min-width: 640px) {
+      .stmt-cards { display: none; }
+      .stmt-desktop-table { display: block; }
+    }
 
     @media print {
       @page { size: A4 portrait; margin: 12mm; }
@@ -350,6 +362,8 @@
       body > *:not(#printArea) { display: none !important; }
       #printArea { display: block !important; position: static !important; width: 100% !important; margin: 0 !important; padding: 0 !important; }
       #printArea .print-sheet { border: none !important; border-radius: 0 !important; padding: 0 !important; }
+      .stmt-cards { display: none !important; }
+      .stmt-desktop-table { display: block !important; }
       #printArea tr { page-break-inside: avoid; }
     }
   </style>
@@ -362,7 +376,7 @@
       <div class="brand">
         <span>💸</span>
         <span>إدارة الحوالات</span>
-        <span style="font-size:10px;background:var(--primary-soft);color:var(--primary);padding:1px 6px;border-radius:99px;font-weight:800;">v40</span>
+        <span style="font-size:10px;background:var(--primary-soft);color:var(--primary);padding:1px 6px;border-radius:99px;font-weight:800;">v41</span>
       </div>
       <div class="header-actions">
         <button class="icon-btn" id="privacyBtn" title="إخفاء/إظهار الأرصدة" onclick="togglePrivacyMode()">👁️</button>
@@ -1466,7 +1480,7 @@
   <div class="modal-backdrop" id="settingsModal">
     <div class="modal">
       <div class="modal-header">
-        <span>⚙️ الإعدادات والنسخ الاحتياطي <span style="font-size:11px;color:var(--muted);font-weight:700;">(v40)</span></span>
+        <span>⚙️ الإعدادات والنسخ الاحتياطي <span style="font-size:11px;color:var(--muted);font-weight:700;">(v41)</span></span>
         <button class="banner-close" onclick="closeModal('settingsModal')">✕</button>
       </div>
       <div class="modal-body">
@@ -4228,24 +4242,21 @@ function exportPartnerPDF(partner) {
     summary = `<div class="p-summary"><b>الرصيد بالدولار:</b> <span class="num">${fmtCur(b.abBalanceUSD, 'USD')}</span> &nbsp;|&nbsp; <b>الرصيد بالسوري:</b> <span class="num">${fmtCur(b.abBalanceSYP, 'SYP')}</span></div>`;
   }
 
-  let rows = '';
+  const items = [];
   const pData = state.partners[partner] || { openingTRY: 0, openingUSD: 0, openingSYP: 0, adjustments: [], payments: [] };
 
-  const mkRow = (dateStrVal, descHtml, inVal, commVal, commCls = '') =>
-    `<tr><td class="col-date num">${dateStrVal}</td><td class="col-desc">${descHtml}</td><td class="col-in num">${inVal}</td><td class="col-comm num ${commCls}"><b>${commVal}</b></td></tr>`;
-
   if (partner === 'abduljalil' && pData.openingTRY) {
-    rows += mkRow('-', 'رصيد افتتاحي منقول', '-', '+' + fmtCur(pData.openingTRY, 'TRY'), 'text-primary');
+    items.push({ date: '-', desc: 'رصيد افتتاحي منقول', inAmt: '-', comm: '+' + fmtCur(pData.openingTRY, 'TRY'), cls: 'text-primary' });
   }
   if (partner === 'ahmed' && pData.openingTRY) {
-    rows += mkRow('-', 'رصيد افتتاحي منقول', '-', '+' + fmtCur(pData.openingTRY, 'TRY'), 'text-primary');
+    items.push({ date: '-', desc: 'رصيد افتتاحي منقول', inAmt: '-', comm: '+' + fmtCur(pData.openingTRY, 'TRY'), cls: 'text-primary' });
   }
   if (partner === 'bahaa' && pData.openingTRY) {
-    rows += mkRow('-', 'رصيد افتتاحي منقول', '-', '+' + fmtCur(pData.openingTRY, 'TRY'), 'text-primary');
+    items.push({ date: '-', desc: 'رصيد افتتاحي منقول', inAmt: '-', comm: '+' + fmtCur(pData.openingTRY, 'TRY'), cls: 'text-primary' });
   }
   if (partner === 'abubassam') {
-    if (pData.openingUSD) rows += mkRow('-', 'رصيد افتتاحي منقول (USD)', '-', '+' + fmtCur(pData.openingUSD, 'USD'), 'text-primary');
-    if (pData.openingSYP) rows += mkRow('-', 'رصيد افتتاحي منقول (SYP)', '-', '+' + fmtCur(pData.openingSYP, 'SYP'), 'text-primary');
+    if (pData.openingUSD) items.push({ date: '-', desc: 'رصيد افتتاحي منقول (USD)', inAmt: '-', comm: '+' + fmtCur(pData.openingUSD, 'USD'), cls: 'text-primary' });
+    if (pData.openingSYP) items.push({ date: '-', desc: 'رصيد افتتاحي منقول (SYP)', inAmt: '-', comm: '+' + fmtCur(pData.openingSYP, 'SYP'), cls: 'text-primary' });
   }
 
   state.transfers.forEach(t => {
@@ -4254,65 +4265,104 @@ function exportPartnerPDF(partner) {
     if (partner === 'abduljalil') {
       if (t.partner === 'abduljalil') {
         const comm = Number(t.partnerComm) || 0;
-        rows += mkRow(t.date, `حوالة #${t.id} (${escHtml(t.client)}) • 4%`, fmtCur(t.inAmount, inCur), '+' + fmtCur(comm, 'TRY'), 'text-success');
+        items.push({ date: t.date, desc: `حوالة #${t.id} (${escHtml(t.client)}) • 4%`, inAmt: fmtCur(t.inAmount, inCur), comm: '+' + fmtCur(comm, 'TRY'), cls: 'text-success' });
       } else if (t.partner === 'tr_both' && t.inBoxId === 'tr_bank') {
         const parts = getEffectiveTrSplit(t.inBoxId, t.inAmount, t.trSplit);
         const ajAmt = parts.reduce((s, p) => s + (p.recipient === 'abduljalil' ? (Number(p.amount) || 0) : 0), 0);
         const comm = ajAmt * 0.04;
-        if (comm > 0) rows += mkRow(t.date, `حوالة #${t.id} (${escHtml(t.client)}) • 4%`, fmtCur(ajAmt, 'TRY'), '+' + fmtCur(comm, 'TRY'), 'text-success');
+        if (comm > 0) items.push({ date: t.date, desc: `حوالة #${t.id} (${escHtml(t.client)}) • 4%`, inAmt: fmtCur(ajAmt, 'TRY'), comm: '+' + fmtCur(comm, 'TRY'), cls: 'text-success' });
       }
     } else if (partner === 'ahmed') {
       if (t.partner === 'ahmed_bahaa') {
         const inAmt = Number(t.inAmount) || 0;
-        const comm = inAmt * 0.025;
-        rows += mkRow(t.date, `حوالة #${t.id} (${escHtml(t.client)}) • 2.5%`, fmtCur(inAmt, 'TRY'), '+' + fmtCur(comm, 'TRY'), 'text-success');
+        items.push({ date: t.date, desc: `حوالة #${t.id} (${escHtml(t.client)}) • 2.5%`, inAmt: fmtCur(inAmt, 'TRY'), comm: '+' + fmtCur(inAmt * 0.025, 'TRY'), cls: 'text-success' });
       } else if (t.partner === 'tr_both' && t.inBoxId === 'tr_bank') {
         const parts = getEffectiveTrSplit(t.inBoxId, t.inAmount, t.trSplit);
         const ahAmt = parts.reduce((s, p) => s + (p.recipient === 'ahmed' ? (Number(p.amount) || 0) : 0), 0);
         const comm = ahAmt * 0.025;
-        if (comm > 0) rows += mkRow(t.date, `حوالة #${t.id} (${escHtml(t.client)}) • 2.5%`, fmtCur(ahAmt, 'TRY'), '+' + fmtCur(comm, 'TRY'), 'text-success');
+        if (comm > 0) items.push({ date: t.date, desc: `حوالة #${t.id} (${escHtml(t.client)}) • 2.5%`, inAmt: fmtCur(ahAmt, 'TRY'), comm: '+' + fmtCur(comm, 'TRY'), cls: 'text-success' });
       }
     } else if (partner === 'bahaa') {
       if (t.partner === 'ahmed_bahaa') {
         const inAmt = Number(t.inAmount) || 0;
-        const comm = inAmt * 0.0125;
-        rows += mkRow(t.date, `حوالة #${t.id} (${escHtml(t.client)}) • 1.25%`, fmtCur(inAmt, 'TRY'), '+' + fmtCur(comm, 'TRY'), 'text-success');
+        items.push({ date: t.date, desc: `حوالة #${t.id} (${escHtml(t.client)}) • 1.25%`, inAmt: fmtCur(inAmt, 'TRY'), comm: '+' + fmtCur(inAmt * 0.0125, 'TRY'), cls: 'text-success' });
       } else if (t.partner === 'tr_both' && t.inBoxId === 'tr_bank') {
         const parts = getEffectiveTrSplit(t.inBoxId, t.inAmount, t.trSplit);
         const ahAmt = parts.reduce((s, p) => s + (p.recipient === 'ahmed' ? (Number(p.amount) || 0) : 0), 0);
         const comm = ahAmt * 0.0125;
-        if (comm > 0) rows += mkRow(t.date, `حوالة #${t.id} (${escHtml(t.client)}) • 1.25%`, fmtCur(ahAmt, 'TRY'), '+' + fmtCur(comm, 'TRY'), 'text-success');
+        if (comm > 0) items.push({ date: t.date, desc: `حوالة #${t.id} (${escHtml(t.client)}) • 1.25%`, inAmt: fmtCur(ahAmt, 'TRY'), comm: '+' + fmtCur(comm, 'TRY'), cls: 'text-success' });
       }
     } else if (partner === 'abubassam' && t.partner === 'abubassam') {
       const comm = Number(t.partnerComm) || 0;
-      rows += mkRow(t.date, `حوالة #${t.id} (${escHtml(t.client)}) • 2%`, fmtCur(t.inAmount, inCur), '+' + fmtCur(comm, t.partnerCur), 'text-success');
+      items.push({ date: t.date, desc: `حوالة #${t.id} (${escHtml(t.client)}) • 2%`, inAmt: fmtCur(t.inAmount, inCur), comm: '+' + fmtCur(comm, t.partnerCur), cls: 'text-success' });
     }
   });
 
-  const adjs = pData.adjustments || [];
-  const pays = pData.payments || [];
-  rows += adjs.map(a => {
+  (pData.adjustments || []).forEach(a => {
     const isDed = a.type === 'deduct';
     const cur = (partner === 'abduljalil' || partner === 'ahmed' || partner === 'bahaa') ? 'TRY' : a.currency;
-    return mkRow(a.date, `${isDed ? 'تسوية خصم' : 'إضافة مستحقات'}${a.note ? ' (' + escHtml(a.note) + ')' : ''}`, '-', (isDed ? '-' : '+') + fmtCur(a.amount, cur), isDed ? 'text-danger' : 'text-success');
-  }).join('');
-  rows += pays.map(p => mkRow(p.date, `تسديد دفعة (${escHtml(p.note||'')})`, '-', '-' + fmtCur(p.amount, p.currency), 'text-danger')).join('');
+    items.push({
+      date: a.date,
+      desc: `${isDed ? 'تسوية خصم' : 'إضافة مستحقات'}${a.note ? ' (' + escHtml(a.note) + ')' : ''}`,
+      inAmt: '-',
+      comm: (isDed ? '-' : '+') + fmtCur(a.amount, cur),
+      cls: isDed ? 'text-danger' : 'text-success'
+    });
+  });
+
+  (pData.payments || []).forEach(p => {
+    items.push({ date: p.date, desc: `تسديد دفعة (${escHtml(p.note||'')})`, inAmt: '-', comm: '-' + fmtCur(p.amount, p.currency), cls: 'text-danger' });
+  });
+
+  const mobileCardsHtml = items.length
+    ? `<div class="stmt-cards">` + items.map(it => `
+        <div class="stmt-row-card">
+          <div class="stmt-row-top">
+            <div class="stmt-row-desc">${it.desc}</div>
+            <div class="stmt-row-date num">${it.date}</div>
+          </div>
+          <div class="stmt-row-metrics">
+            <div class="stmt-metric">
+              <div class="stmt-metric-lbl">المبلغ الوارد</div>
+              <div class="stmt-metric-val">${it.inAmt}</div>
+            </div>
+            <div class="stmt-metric">
+              <div class="stmt-metric-lbl">العمولة المستحقة</div>
+              <div class="stmt-metric-val ${it.cls}">${it.comm}</div>
+            </div>
+          </div>
+        </div>
+      `).join('') + `</div>`
+    : `<div class="p-summary" style="text-align:center;color:#64748b;">لا توجد حركات</div>`;
+
+  const desktopTableHtml = `
+    <div class="stmt-desktop-table">
+      <table>
+        <thead>
+          <tr>
+            <th>التاريخ</th>
+            <th>البيان</th>
+            <th>المبلغ الوارد</th>
+            <th>العمولة المستحقة</th>
+          </tr>
+        </thead>
+        <tbody>${items.length ? items.map(it => `
+          <tr>
+            <td class="num">${it.date}</td>
+            <td>${it.desc}</td>
+            <td class="num">${it.inAmt}</td>
+            <td class="num ${it.cls}"><b>${it.comm}</b></td>
+          </tr>
+        `).join('') : '<tr><td colspan="4" style="text-align:center;">لا توجد حركات</td></tr>'}</tbody>
+      </table>
+    </div>`;
 
   generatePDF(title, `
     <h2>${title}</h2>
     <div class="p-meta">التاريخ: <b class="num">${todayStr()}</b></div>
     ${summary}
-    <table>
-      <thead>
-        <tr>
-          <th class="col-date">التاريخ</th>
-          <th class="col-desc">البيان</th>
-          <th class="col-in">المبلغ الوارد</th>
-          <th class="col-comm">العمولة المستحقة</th>
-        </tr>
-      </thead>
-      <tbody>${rows || '<tr><td colspan="4" style="text-align:center;">لا توجد حركات</td></tr>'}</tbody>
-    </table>
+    ${mobileCardsHtml}
+    ${desktopTableHtml}
   `);
 }
 
