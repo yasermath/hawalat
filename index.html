@@ -324,8 +324,12 @@
     .print-sheet .acc-sub-title.liab { border-right-color: #dc2626; }
     .print-sheet .p-meta { color: #475569; font-size: 12px; margin-bottom: 10px; }
     .print-sheet .p-summary { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px; margin: 10px 0 12px; }
-    .print-sheet table { width: 100%; border-collapse: collapse; margin: 5px 0 8px; font-size: 11.5px; }
-    .print-sheet th, .print-sheet td { border: 1px solid #cbd5e1; padding: 6px 8px; text-align: right; color: #0f172a; }
+    .print-sheet table { width: 100%; border-collapse: collapse; margin: 8px 0 10px; font-size: 11.5px; table-layout: fixed; }
+    .print-sheet th, .print-sheet td { border: 1px solid #cbd5e1; padding: 7px 8px; text-align: right; color: #0f172a; vertical-align: middle; word-wrap: break-word; }
+    .print-sheet th.col-date, .print-sheet td.col-date { width: 17%; white-space: nowrap; text-align: center; }
+    .print-sheet th.col-desc, .print-sheet td.col-desc { width: 41%; }
+    .print-sheet th.col-in, .print-sheet td.col-in { width: 21%; white-space: nowrap; text-align: center; }
+    .print-sheet th.col-comm, .print-sheet td.col-comm { width: 21%; white-space: nowrap; text-align: center; }
     .print-sheet th { background: #f1f5f9; font-weight: 800; color: #1e293b; }
     .print-sheet tr:nth-child(even) td { background: #fcfcfd; }
     .print-sheet tr.subtotal-row td { background: #f1f5f9 !important; font-weight: 800; border-top: 1.5px solid #64748b; }
@@ -352,7 +356,7 @@
       <div class="brand">
         <span>💸</span>
         <span>إدارة الحوالات</span>
-        <span style="font-size:10px;background:var(--primary-soft);color:var(--primary);padding:1px 6px;border-radius:99px;font-weight:800;">v38</span>
+        <span style="font-size:10px;background:var(--primary-soft);color:var(--primary);padding:1px 6px;border-radius:99px;font-weight:800;">v39</span>
       </div>
       <div class="header-actions">
         <button class="icon-btn" id="privacyBtn" title="إخفاء/إظهار الأرصدة" onclick="togglePrivacyMode()">👁️</button>
@@ -1456,7 +1460,7 @@
   <div class="modal-backdrop" id="settingsModal">
     <div class="modal">
       <div class="modal-header">
-        <span>⚙️ الإعدادات والنسخ الاحتياطي <span style="font-size:11px;color:var(--muted);font-weight:700;">(v38)</span></span>
+        <span>⚙️ الإعدادات والنسخ الاحتياطي <span style="font-size:11px;color:var(--muted);font-weight:700;">(v39)</span></span>
         <button class="banner-close" onclick="closeModal('settingsModal')">✕</button>
       </div>
       <div class="modal-body">
@@ -4221,18 +4225,21 @@ function exportPartnerPDF(partner) {
   let rows = '';
   const pData = state.partners[partner] || { openingTRY: 0, openingUSD: 0, openingSYP: 0, adjustments: [], payments: [] };
 
+  const mkRow = (dateStrVal, descHtml, inVal, commVal, commCls = '') =>
+    `<tr><td class="col-date num">${dateStrVal}</td><td class="col-desc">${descHtml}</td><td class="col-in num">${inVal}</td><td class="col-comm num ${commCls}"><b>${commVal}</b></td></tr>`;
+
   if (partner === 'abduljalil' && pData.openingTRY) {
-    rows += `<tr><td class="num">-</td><td>رصيد افتتاحي منقول</td><td class="num">-</td><td class="num">+${fmtCur(pData.openingTRY, 'TRY')}</td></tr>`;
+    rows += mkRow('-', 'رصيد افتتاحي منقول', '-', '+' + fmtCur(pData.openingTRY, 'TRY'), 'text-primary');
   }
   if (partner === 'ahmed' && pData.openingTRY) {
-    rows += `<tr><td class="num">-</td><td>رصيد افتتاحي منقول</td><td class="num">-</td><td class="num">+${fmtCur(pData.openingTRY, 'TRY')}</td></tr>`;
+    rows += mkRow('-', 'رصيد افتتاحي منقول', '-', '+' + fmtCur(pData.openingTRY, 'TRY'), 'text-primary');
   }
   if (partner === 'bahaa' && pData.openingTRY) {
-    rows += `<tr><td class="num">-</td><td>رصيد افتتاحي منقول</td><td class="num">-</td><td class="num">+${fmtCur(pData.openingTRY, 'TRY')}</td></tr>`;
+    rows += mkRow('-', 'رصيد افتتاحي منقول', '-', '+' + fmtCur(pData.openingTRY, 'TRY'), 'text-primary');
   }
   if (partner === 'abubassam') {
-    if (pData.openingUSD) rows += `<tr><td class="num">-</td><td>رصيد افتتاحي منقول (USD)</td><td class="num">-</td><td class="num">+${fmtCur(pData.openingUSD, 'USD')}</td></tr>`;
-    if (pData.openingSYP) rows += `<tr><td class="num">-</td><td>رصيد افتتاحي منقول (SYP)</td><td class="num">-</td><td class="num">+${fmtCur(pData.openingSYP, 'SYP')}</td></tr>`;
+    if (pData.openingUSD) rows += mkRow('-', 'رصيد افتتاحي منقول (USD)', '-', '+' + fmtCur(pData.openingUSD, 'USD'), 'text-primary');
+    if (pData.openingSYP) rows += mkRow('-', 'رصيد افتتاحي منقول (SYP)', '-', '+' + fmtCur(pData.openingSYP, 'SYP'), 'text-primary');
   }
 
   state.transfers.forEach(t => {
@@ -4241,38 +4248,38 @@ function exportPartnerPDF(partner) {
     if (partner === 'abduljalil') {
       if (t.partner === 'abduljalil') {
         const comm = Number(t.partnerComm) || 0;
-        rows += `<tr><td class="num">${t.date}</td><td>حوالة #${t.id} (${escHtml(t.client)}) • عمولة 4%</td><td class="num">${fmtCur(t.inAmount, inCur)}</td><td class="num">+${fmtCur(comm, 'TRY')}</td></tr>`;
+        rows += mkRow(t.date, `حوالة #${t.id} (${escHtml(t.client)}) • 4%`, fmtCur(t.inAmount, inCur), '+' + fmtCur(comm, 'TRY'), 'text-success');
       } else if (t.partner === 'tr_both' && t.inBoxId === 'tr_bank') {
         const parts = getEffectiveTrSplit(t.inBoxId, t.inAmount, t.trSplit);
         const ajAmt = parts.reduce((s, p) => s + (p.recipient === 'abduljalil' ? (Number(p.amount) || 0) : 0), 0);
         const comm = ajAmt * 0.04;
-        if (comm > 0) rows += `<tr><td class="num">${t.date}</td><td>حوالة #${t.id} (${escHtml(t.client)}) • عمولة 4%</td><td class="num">${fmtCur(ajAmt, 'TRY')}</td><td class="num">+${fmtCur(comm, 'TRY')}</td></tr>`;
+        if (comm > 0) rows += mkRow(t.date, `حوالة #${t.id} (${escHtml(t.client)}) • 4%`, fmtCur(ajAmt, 'TRY'), '+' + fmtCur(comm, 'TRY'), 'text-success');
       }
     } else if (partner === 'ahmed') {
       if (t.partner === 'ahmed_bahaa') {
         const inAmt = Number(t.inAmount) || 0;
         const comm = inAmt * 0.025;
-        rows += `<tr><td class="num">${t.date}</td><td>حوالة #${t.id} (${escHtml(t.client)}) • عمولة 2.5%</td><td class="num">${fmtCur(inAmt, 'TRY')}</td><td class="num">+${fmtCur(comm, 'TRY')}</td></tr>`;
+        rows += mkRow(t.date, `حوالة #${t.id} (${escHtml(t.client)}) • 2.5%`, fmtCur(inAmt, 'TRY'), '+' + fmtCur(comm, 'TRY'), 'text-success');
       } else if (t.partner === 'tr_both' && t.inBoxId === 'tr_bank') {
         const parts = getEffectiveTrSplit(t.inBoxId, t.inAmount, t.trSplit);
         const ahAmt = parts.reduce((s, p) => s + (p.recipient === 'ahmed' ? (Number(p.amount) || 0) : 0), 0);
         const comm = ahAmt * 0.025;
-        if (comm > 0) rows += `<tr><td class="num">${t.date}</td><td>حوالة #${t.id} (${escHtml(t.client)}) • عمولة 2.5%</td><td class="num">${fmtCur(ahAmt, 'TRY')}</td><td class="num">+${fmtCur(comm, 'TRY')}</td></tr>`;
+        if (comm > 0) rows += mkRow(t.date, `حوالة #${t.id} (${escHtml(t.client)}) • 2.5%`, fmtCur(ahAmt, 'TRY'), '+' + fmtCur(comm, 'TRY'), 'text-success');
       }
     } else if (partner === 'bahaa') {
       if (t.partner === 'ahmed_bahaa') {
         const inAmt = Number(t.inAmount) || 0;
         const comm = inAmt * 0.0125;
-        rows += `<tr><td class="num">${t.date}</td><td>حوالة #${t.id} (${escHtml(t.client)}) • عمولة 1.25%</td><td class="num">${fmtCur(inAmt, 'TRY')}</td><td class="num">+${fmtCur(comm, 'TRY')}</td></tr>`;
+        rows += mkRow(t.date, `حوالة #${t.id} (${escHtml(t.client)}) • 1.25%`, fmtCur(inAmt, 'TRY'), '+' + fmtCur(comm, 'TRY'), 'text-success');
       } else if (t.partner === 'tr_both' && t.inBoxId === 'tr_bank') {
         const parts = getEffectiveTrSplit(t.inBoxId, t.inAmount, t.trSplit);
         const ahAmt = parts.reduce((s, p) => s + (p.recipient === 'ahmed' ? (Number(p.amount) || 0) : 0), 0);
         const comm = ahAmt * 0.0125;
-        if (comm > 0) rows += `<tr><td class="num">${t.date}</td><td>حوالة #${t.id} (${escHtml(t.client)}) • عمولة 1.25%</td><td class="num">${fmtCur(ahAmt, 'TRY')}</td><td class="num">+${fmtCur(comm, 'TRY')}</td></tr>`;
+        if (comm > 0) rows += mkRow(t.date, `حوالة #${t.id} (${escHtml(t.client)}) • 1.25%`, fmtCur(ahAmt, 'TRY'), '+' + fmtCur(comm, 'TRY'), 'text-success');
       }
     } else if (partner === 'abubassam' && t.partner === 'abubassam') {
       const comm = Number(t.partnerComm) || 0;
-      rows += `<tr><td class="num">${t.date}</td><td>حوالة #${t.id} (${escHtml(t.client)}) • عمولة 2%</td><td class="num">${fmtCur(t.inAmount, inCur)}</td><td class="num">+${fmtCur(comm, t.partnerCur)}</td></tr>`;
+      rows += mkRow(t.date, `حوالة #${t.id} (${escHtml(t.client)}) • 2%`, fmtCur(t.inAmount, inCur), '+' + fmtCur(comm, t.partnerCur), 'text-success');
     }
   });
 
@@ -4281,10 +4288,26 @@ function exportPartnerPDF(partner) {
   rows += adjs.map(a => {
     const isDed = a.type === 'deduct';
     const cur = (partner === 'abduljalil' || partner === 'ahmed' || partner === 'bahaa') ? 'TRY' : a.currency;
-    return `<tr><td class="num">${a.date}</td><td>${isDed ? 'تسوية خصم' : 'إضافة مستحقات'}${a.note ? ' (' + escHtml(a.note) + ')' : ''}</td><td class="num">-</td><td class="num">${isDed ? '-' : '+'}${fmtCur(a.amount, cur)}</td></tr>`;
+    return mkRow(a.date, `${isDed ? 'تسوية خصم' : 'إضافة مستحقات'}${a.note ? ' (' + escHtml(a.note) + ')' : ''}`, '-', (isDed ? '-' : '+') + fmtCur(a.amount, cur), isDed ? 'text-danger' : 'text-success');
   }).join('');
-  rows += pays.map(p => `<tr><td class="num">${p.date}</td><td>تسديد دفعة (${escHtml(p.note||'')})</td><td class="num">-</td><td class="num">-${fmtCur(p.amount, p.currency)}</td></tr>`).join('');
-  generatePDF(title, `<h2>${title}</h2><div class="p-meta">التاريخ: <b class="num">${todayStr()}</b></div>${summary}<table><thead><tr><th>التاريخ</th><th>البيان</th><th>المبلغ الوارد</th><th>العمولة المستحقة</th></tr></thead><tbody>${rows || '<tr><td colspan="4">لا توجد حركات</td></tr>'}</tbody></table>`);
+  rows += pays.map(p => mkRow(p.date, `تسديد دفعة (${escHtml(p.note||'')})`, '-', '-' + fmtCur(p.amount, p.currency), 'text-danger')).join('');
+
+  generatePDF(title, `
+    <h2>${title}</h2>
+    <div class="p-meta">التاريخ: <b class="num">${todayStr()}</b></div>
+    ${summary}
+    <table>
+      <thead>
+        <tr>
+          <th class="col-date">التاريخ</th>
+          <th class="col-desc">البيان</th>
+          <th class="col-in">المبلغ الوارد</th>
+          <th class="col-comm">العمولة المستحقة</th>
+        </tr>
+      </thead>
+      <tbody>${rows || '<tr><td colspan="4" style="text-align:center;">لا توجد حركات</td></tr>'}</tbody>
+    </table>
+  `);
 }
 
 // ================= DEBTS =================
