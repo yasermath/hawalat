@@ -377,7 +377,7 @@
       <div class="brand">
         <span>💸</span>
         <span>إدارة الحوالات</span>
-        <span style="font-size:10px;background:var(--primary-soft);color:var(--primary);padding:1px 6px;border-radius:99px;font-weight:800;">v47</span>
+        <span style="font-size:10px;background:var(--primary-soft);color:var(--primary);padding:1px 6px;border-radius:99px;font-weight:800;">v48</span>
       </div>
       <div class="header-actions">
         <button class="icon-btn" id="privacyBtn" title="إخفاء/إظهار الأرصدة" onclick="togglePrivacyMode()">👁️</button>
@@ -1481,7 +1481,7 @@
   <div class="modal-backdrop" id="settingsModal">
     <div class="modal">
       <div class="modal-header">
-        <span>⚙️ الإعدادات والنسخ الاحتياطي <span style="font-size:11px;color:var(--muted);font-weight:700;">(v47)</span></span>
+        <span>⚙️ الإعدادات والنسخ الاحتياطي <span style="font-size:11px;color:var(--muted);font-weight:700;">(v48)</span></span>
         <button class="banner-close" onclick="closeModal('settingsModal')">✕</button>
       </div>
       <div class="modal-body">
@@ -1931,20 +1931,19 @@ function getTrBoxBreakdown() {
     });
   });
 
-  const ajOut = ajExplicitOut;
   const ahOut = ahExplicitOut;
+  const ahNet = ahIn - ahOut;
 
-  const ajRawNet = ajIn - ajOut;
-  const ahRawNet = ahIn - ahOut;
-  const rawSum = ajRawNet + ahRawNet;
+  // Abdul Jalil's remaining balance is reconciled directly against actual box balance minus Ahmed's net
+  const ajNet = actualBalance - ahNet;
+  const ajOut = ajIn - ajNet;
 
-  const unallocatedDiff = actualBalance - rawSum;
+  const unallocatedDiff = actualBalance - (ajNet + ahNet);
 
   return {
     ajIn, ahIn,
     ajOut, ahOut,
-    ajNet: ajRawNet,
-    ahNet: ahRawNet,
+    ajNet, ahNet,
     unspecOut,
     unallocatedDiff,
     ajComm, ahComm, bhComm
