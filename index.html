@@ -377,7 +377,7 @@
       <div class="brand">
         <span>💸</span>
         <span>إدارة الحوالات</span>
-        <span style="font-size:10px;background:var(--primary-soft);color:var(--primary);padding:1px 6px;border-radius:99px;font-weight:800;">v42</span>
+        <span style="font-size:10px;background:var(--primary-soft);color:var(--primary);padding:1px 6px;border-radius:99px;font-weight:800;">v43</span>
       </div>
       <div class="header-actions">
         <button class="icon-btn" id="privacyBtn" title="إخفاء/إظهار الأرصدة" onclick="togglePrivacyMode()">👁️</button>
@@ -1481,7 +1481,7 @@
   <div class="modal-backdrop" id="settingsModal">
     <div class="modal">
       <div class="modal-header">
-        <span>⚙️ الإعدادات والنسخ الاحتياطي <span style="font-size:11px;color:var(--muted);font-weight:700;">(v42)</span></span>
+        <span>⚙️ الإعدادات والنسخ الاحتياطي <span style="font-size:11px;color:var(--muted);font-weight:700;">(v43)</span></span>
         <button class="banner-close" onclick="closeModal('settingsModal')">✕</button>
       </div>
       <div class="modal-body">
@@ -1876,7 +1876,7 @@ function getEffectiveTrSplit(inBoxId, inAmount, trSplit) {
 }
 
 function getTrBoxBreakdown() {
-  let ajIn = 0, ahIn = 0, ajComm = 0, ahComm = 0, bhComm = 0;
+  let ajIn = 0, ahIn = 0, ajOut = 0, ahOut = 0, ajComm = 0, ahComm = 0, bhComm = 0;
   state.transfers.forEach(t => {
     if (t.inBoxId !== 'tr_bank') return;
     const parts = getEffectiveTrSplit(t.inBoxId, t.inAmount, t.trSplit);
@@ -1892,7 +1892,30 @@ function getTrBoxBreakdown() {
       }
     });
   });
-  return { ajIn, ahIn, ajComm, ahComm, bhComm };
+  state.fundMoves.forEach(m => {
+    if (m.fromBoxId !== 'tr_bank') return;
+    const amt = Number(m.amount) || 0;
+    if (amt <= 0) return;
+    if (m.trSubAccount === 'ahmed') {
+      ahOut += amt;
+    } else if (m.trSubAccount === 'abduljalil') {
+      ajOut += amt;
+    } else {
+      // Unspecified sub-account: deduct proportionally from remaining balances
+      const ajRem = Math.max(0, ajIn - ajOut);
+      const ahRem = Math.max(0, ahIn - ahOut);
+      const totRem = ajRem + ahRem;
+      if (totRem > 0) {
+        ajOut += amt * (ajRem / totRem);
+        ahOut += amt * (ahRem / totRem);
+      } else {
+        ajOut += amt;
+      }
+    }
+  });
+  const ajNet = ajIn - ajOut;
+  const ahNet = ahIn - ahOut;
+  return { ajIn, ahIn, ajOut, ahOut, ajNet, ahNet, ajComm, ahComm, bhComm };
 }
 
 function computeTransferMetrics(inBoxId, inAmount, outBox1Id, outAmount1, outBox2Id, outAmount2, status, trSplit = null) {
@@ -2947,12 +2970,14 @@ function openBoxHistoryModal(boxId) {
         <div class="grid-2" style="gap:8px;">
           <div class="stat-box" style="background:var(--card);padding:8px;">
             <div class="stat-label">صندوق عبد الجليل (4%)</div>
-            <div class="stat-val text-primary num sensitive" style="font-size:13.5px;">وارد: ${fmtCur(tb.ajIn, 'TRY')}</div>
+            <div class="stat-val text-primary num sensitive" style="font-size:13.5px;">متبقي: ${fmtCur(tb.ajNet, 'TRY')}</div>
+            <div class="text-muted num" style="font-size:10.5px;">وارد: ${fmtCur(tb.ajIn, 'TRY')} • مسحوب: ${fmtCur(tb.ajOut, 'TRY')}</div>
             <div class="text-muted num" style="font-size:11px;">مستحق: ${fmtCur(pBal.ajBalanceTRY, 'TRY')}</div>
           </div>
           <div class="stat-box" style="background:var(--card);padding:8px;">
             <div class="stat-label">صندوق أحمد (2.5%) + بهاء (1.25%)</div>
-            <div class="stat-val text-primary num sensitive" style="font-size:13.5px;">وارد: ${fmtCur(tb.ahIn, 'TRY')}</div>
+            <div class="stat-val text-primary num sensitive" style="font-size:13.5px;">متبقي: ${fmtCur(tb.ahNet, 'TRY')}</div>
+            <div class="text-muted num" style="font-size:10.5px;">وارد: ${fmtCur(tb.ahIn, 'TRY')} • مسحوب: ${fmtCur(tb.ahOut, 'TRY')}</div>
             <div class="text-muted num" style="font-size:11px;">أحمد: ${fmtCur(pBal.ahmedBalanceTRY, 'TRY')} • بهاء: ${fmtCur(pBal.bahaaBalanceTRY, 'TRY')}</div>
           </div>
         </div>
