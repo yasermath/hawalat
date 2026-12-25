@@ -377,7 +377,7 @@
       <div class="brand">
         <span>💸</span>
         <span>إدارة الحوالات</span>
-        <span style="font-size:10px;background:var(--primary-soft);color:var(--primary);padding:1px 6px;border-radius:99px;font-weight:800;">v49</span>
+        <span style="font-size:10px;background:var(--primary-soft);color:var(--primary);padding:1px 6px;border-radius:99px;font-weight:800;">v49.1</span>
       </div>
       <div class="header-actions">
         <button class="icon-btn" id="privacyBtn" title="إخفاء/إظهار الأرصدة" onclick="togglePrivacyMode()">👁️</button>
@@ -1060,9 +1060,10 @@
         </div>
         <div id="boxHistList"></div>
       </div>
-      <div class="modal-footer">
-        <button class="btn btn-sm" id="boxHistSettingsBtn" onclick="openBoxFromHistory()">⚙️ إعدادات الصندوق</button>
-        <button class="btn btn-primary btn-block" onclick="closeModal('boxHistoryModal')">إغلاق</button>
+      <div class="modal-footer" style="flex-wrap:wrap;">
+        <button class="btn btn-sm btn-primary" onclick="openBoxReportImage()">🖼️ تقرير صورة</button>
+        <button class="btn btn-sm" id="boxHistSettingsBtn" onclick="openBoxFromHistory()">⚙️ إعدادات</button>
+        <button class="btn btn-sm" style="flex:1;" onclick="closeModal('boxHistoryModal')">إغلاق</button>
       </div>
     </div>
   </div>
@@ -1481,7 +1482,7 @@
   <div class="modal-backdrop" id="settingsModal">
     <div class="modal">
       <div class="modal-header">
-        <span>⚙️ الإعدادات والنسخ الاحتياطي <span style="font-size:11px;color:var(--muted);font-weight:700;">(v49)</span></span>
+        <span>⚙️ الإعدادات والنسخ الاحتياطي <span style="font-size:11px;color:var(--muted);font-weight:700;">(v49.1)</span></span>
         <button class="banner-close" onclick="closeModal('settingsModal')">✕</button>
       </div>
       <div class="modal-body">
@@ -3058,6 +3059,154 @@ function renderBoxHistoryList() {
       ${x.note ? `<div class="text-muted" style="font-size:11.5px;margin-top:3px;">📝 ${escHtml(x.note)}</div>` : ''}
     </div>
   `).join('');
+}
+
+function openBoxReportImage() {
+  const boxId = document.getElementById('boxHistId').value;
+  const b = getBox(boxId);
+  if (!b) return;
+
+  const allItems = collectBoxMovements(boxId);
+  const inCount = allItems.filter(x => x.dir === 'in').length;
+  const outCount = allItems.filter(x => x.dir === 'out').length;
+  const recentItems = allItems.slice(0, 7);
+
+  const canvas = document.createElement('canvas');
+  const W = 800;
+  const baseH = 540;
+  const rowH = 68;
+  const extraTrH = boxId === 'tr_bank' ? 140 : 0;
+  const H = baseH + extraTrH + Math.max(1, recentItems.length) * rowH;
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+
+  // Background
+  ctx.fillStyle = '#f8fafc';
+  ctx.fillRect(0, 0, W, H);
+
+  // Header
+  const grad = ctx.createLinearGradient(0, 0, W, 190);
+  grad.addColorStop(0, '#0d9488');
+  grad.addColorStop(1, '#0f766e');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, 195);
+
+  ctx.fillStyle = '#ffffff';
+  ctx.textAlign = 'center';
+  ctx.direction = 'rtl';
+  ctx.font = 'bold 36px Tahoma, Arial, sans-serif';
+  ctx.fillText(toEnDigits(state.officeName || 'مكتب إدارة الحوالات'), W / 2, 74);
+
+  ctx.fillStyle = 'rgba(255,255,255,0.92)';
+  ctx.font = 'bold 26px Tahoma, Arial, sans-serif';
+  ctx.fillText('تقرير صندوق: ' + toEnDigits(b.name), W / 2, 126);
+
+  ctx.fillStyle = 'rgba(255,255,255,0.82)';
+  ctx.font = '20px Tahoma, Arial, sans-serif';
+  ctx.fillText(toEnDigits('التاريخ: ' + todayStr() + '  ' + nowTimeStr()), W / 2, 166);
+
+  // Balance Summary Card
+  ctx.fillStyle = '#ffffff';
+  ctx.strokeStyle = '#e2e8f0';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(40, 222, W - 80, 150, 18);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#64748b';
+  ctx.font = 'bold 22px Tahoma, Arial, sans-serif';
+  ctx.fillText('الرصيد الحالي للصندوق', W - 68, 270);
+
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#0f766e';
+  ctx.font = 'bold 36px Tahoma, Arial, sans-serif';
+  ctx.fillText(toEnDigits(fmtCur(b.balance, b.currency)), 68, 276);
+
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#334155';
+  ctx.font = 'bold 20px Tahoma, Arial, sans-serif';
+  ctx.fillText(toEnDigits('حركات واردة (+): ' + inCount + '   |   حركات صادرة (-): ' + outCount), W - 68, 336);
+
+  let y = 404;
+
+  // Turkish Bank breakdown if tr_bank
+  if (boxId === 'tr_bank') {
+    const tb = getTrBoxBreakdown();
+    const pBal = getPartnerBalances();
+    ctx.fillStyle = '#ffffff';
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.beginPath();
+    ctx.roundRect(40, y, W - 80, 118, 16);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#0f172a';
+    ctx.font = 'bold 20px Tahoma, Arial, sans-serif';
+    ctx.fillText(toEnDigits('عبد الجليل (4%): متبقي ' + fmtCur(tb.ajNet, 'TRY') + '  |  مستحق ' + fmtCur(pBal.ajBalanceTRY, 'TRY')), W - 64, y + 42);
+    ctx.fillStyle = '#334155';
+    ctx.fillText(toEnDigits('أحمد (2.5%) + بهاء (1.25%): متبقي ' + fmtCur(tb.ahNet, 'TRY') + '  |  أحمد ' + fmtCur(pBal.ahmedBalanceTRY, 'TRY')), W - 64, y + 86);
+    y += 140;
+  }
+
+  // Recent Movements Title
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#0f172a';
+  ctx.font = 'bold 23px Tahoma, Arial, sans-serif';
+  ctx.fillText('آخر الحركات والتفاصيل', W - 44, y + 26);
+  y += 44;
+
+  // Movements List
+  ctx.fillStyle = '#ffffff';
+  ctx.strokeStyle = '#e2e8f0';
+  const listH = Math.max(1, recentItems.length) * rowH + 16;
+  ctx.beginPath();
+  ctx.roundRect(40, y, W - 80, listH, 16);
+  ctx.fill();
+  ctx.stroke();
+
+  let ry = y + 42;
+  if (!recentItems.length) {
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#64748b';
+    ctx.font = '21px Tahoma, Arial, sans-serif';
+    ctx.fillText('لا توجد حركات مسجّلة على هذا الصندوق', W / 2, ry + 8);
+  } else {
+    recentItems.forEach((it, idx) => {
+      if (idx > 0) {
+        ctx.strokeStyle = '#f1f5f9';
+        ctx.beginPath();
+        ctx.moveTo(64, ry - 26);
+        ctx.lineTo(W - 64, ry - 26);
+        ctx.stroke();
+      }
+      const plainDesc = toEnDigits(String(it.desc || '').replace(/<[^>]+>/g, ''));
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 19px Tahoma, Arial, sans-serif';
+      ctx.fillText(toEnDigits(it.badge + ' — ' + plainDesc).slice(0, 52), W - 64, ry);
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = it.dir === 'in' ? '#16a34a' : '#dc2626';
+      ctx.font = 'bold 21px Tahoma, Arial, sans-serif';
+      ctx.fillText(toEnDigits(it.amountStr), 64, ry);
+
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#64748b';
+      ctx.font = '15px Tahoma, Arial, sans-serif';
+      ctx.fillText(toEnDigits(it.date + (it.time ? ' ' + it.time : '')), W - 64, ry + 22);
+
+      ry += rowH;
+    });
+  }
+
+  _lastReceiptDataUrl = canvas.toDataURL('image/png');
+  _lastReceiptFileName = 'box_' + boxId + '_' + todayStr() + '.png';
+  document.getElementById('receiptImgWrap').innerHTML = '<img src="' + _lastReceiptDataUrl + '" alt="تقرير الصندوق" />';
+  openModal('receiptImgModal');
 }
 
 function openBoxFromHistory() {
