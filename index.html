@@ -377,7 +377,7 @@
       <div class="brand">
         <span>💸</span>
         <span>إدارة الحوالات</span>
-        <span style="font-size:10px;background:var(--primary-soft);color:var(--primary);padding:1px 6px;border-radius:99px;font-weight:800;">v53</span>
+        <span style="font-size:10px;background:var(--primary-soft);color:var(--primary);padding:1px 6px;border-radius:99px;font-weight:800;">v54</span>
       </div>
       <div class="header-actions">
         <button class="icon-btn" id="privacyBtn" title="إخفاء/إظهار الأرصدة" onclick="togglePrivacyMode()">👁️</button>
@@ -557,7 +557,7 @@
       <!-- Ahmed -->
       <div class="card">
         <div class="card-title">
-          <span>🤝 الشريك: أحمد (البنك التركي 2.5%)</span>
+          <span>🤝 الشريك: أيمن (البنك التركي 2.5%)</span>
           <span class="pill pill-pending num sensitive" id="ahBalBadge">0 TRY</span>
         </div>
         <div class="flex-gap" style="margin-bottom:10px;">
@@ -718,7 +718,7 @@
         </div>
 
         <div id="txTrSplitSection" style="display:none;background:var(--card2);padding:10px;border-radius:10px;border:1px solid var(--border);margin-bottom:8px;">
-          <div style="font-size:12px;font-weight:800;margin-bottom:6px;color:var(--primary);">🇹🇷 توزيع الحوالة التركية (اختياري — في حال كانت مقسّمة بين عبد الجليل وأحمد)</div>
+          <div style="font-size:12px;font-weight:800;margin-bottom:6px;color:var(--primary);">🇹🇷 توزيع الحوالة التركية (اختياري — في حال كانت مقسّمة بين عبد الجليل وأيمن)</div>
           <div class="form-row" style="margin-bottom:6px;">
             <div>
               <label class="form-label">المبلغ (1)</label>
@@ -728,7 +728,7 @@
               <label class="form-label">المستلم (1)</label>
               <select class="form-control" id="txTrRec1" onchange="recalcTransferPreview()">
                 <option value="abduljalil">عبد الجليل (4%)</option>
-                <option value="ahmed">أحمد (2.5%) + بهاء (1.25%)</option>
+                <option value="ahmed">أيمن (2.5%) + بهاء (1.25%)</option>
               </select>
             </div>
           </div>
@@ -740,7 +740,7 @@
             <div>
               <label class="form-label">المستلم (2)</label>
               <select class="form-control" id="txTrRec2" onchange="recalcTransferPreview()">
-                <option value="ahmed">أحمد (2.5%) + بهاء (1.25%)</option>
+                <option value="ahmed">أيمن (2.5%) + بهاء (1.25%)</option>
                 <option value="abduljalil">عبد الجليل (4%)</option>
               </select>
             </div>
@@ -886,7 +886,7 @@
           <select class="form-control" id="fmTrSubAccount">
             <option value="">— غير محدد / الكل —</option>
             <option value="abduljalil">حساب عبد الجليل (4%)</option>
-            <option value="ahmed">حساب أحمد (2.5%) + بهاء (1.25%)</option>
+            <option value="ahmed">حساب أيمن (2.5%) + بهاء (1.25%)</option>
           </select>
         </div>
         <div class="form-group">
@@ -1527,7 +1527,7 @@
   <div class="modal-backdrop" id="settingsModal">
     <div class="modal">
       <div class="modal-header">
-        <span>⚙️ الإعدادات والنسخ الاحتياطي <span style="font-size:11px;color:var(--muted);font-weight:700;">(v53)</span></span>
+        <span>⚙️ الإعدادات والنسخ الاحتياطي <span style="font-size:11px;color:var(--muted);font-weight:700;">(v54)</span></span>
         <button class="banner-close" onclick="closeModal('settingsModal')">✕</button>
       </div>
       <div class="modal-body">
@@ -2498,7 +2498,7 @@ function renderHome() {
     ${brokerReceivableUSD > 0 ? `<div class="cap-row"><span>مستحقات قيد الاستلام من شركات الصرافة</span><span class="num">+$${fmt(brokerReceivableUSD,2)}</span></div>` : ''}
     <div class="cap-row"><span>ذمم علينا للعملاء</span><span class="num">-$${fmt(debtsOnMeUSD,2)}</span></div>
     <div class="cap-row"><span>حوالات معلّقة (بانتظار التسليم)</span><span class="num">-$${fmt(pendingClientLiabilityUSD,2)}</span></div>
-    <div class="cap-row"><span>مستحقات الشركاء (عبد الجليل + أبو بسام + أحمد + بهاء)</span><span class="num">-$${fmt(partnersDuesUSD,2)}</span></div>
+    <div class="cap-row"><span>مستحقات الشركاء (عبد الجليل + أبو بسام + أيمن + بهاء)</span><span class="num">-$${fmt(partnersDuesUSD,2)}</span></div>
   `;
 
   // KPIs + Detailed Breakdowns
@@ -2709,7 +2709,7 @@ function renderBoxesTab() {
       const statusTag = isPendingBroker ? `<span class="pill pill-pending">⏳ بانتظار الاستلام</span> ` : '';
       const feeTag = (m.feeUSD && m.feeUSD > 0.005) ? ` <span class="text-danger num" style="font-size:11px;">(عمولة/فرق: $${fmt(m.feeUSD, 2)})</span>` : '';
       const destLabel = isPendingBroker ? `مستحق إلى <b>${escHtml(tb?.name||'')}</b>` : `إيداع في ${escHtml(tb?.name||'')}`;
-      const subLbl = m.trSubAccount === 'abduljalil' ? ' [حساب عبد الجليل]' : (m.trSubAccount === 'ahmed' ? ' [حساب أحمد]' : '');
+      const subLbl = m.trSubAccount === 'abduljalil' ? ' [حساب عبد الجليل]' : (m.trSubAccount === 'ahmed' ? ' [حساب أيمن]' : '');
       desc = `${brokerTag}${statusTag}🔄 سحب <b class="num">${fmtCur(m.amount, fb?.currency||'USD')}</b> (${escHtml(fb?.name||'')}${subLbl}) ⬅️ <b class="num">${fmtCur(m.toAmount, tb?.currency||'USD')}</b> (${destLabel}) <span class="text-muted num">(صرف: ${fmt(m.rate, 4)})</span>${feeTag}`;
       if (isPendingBroker) {
         actionBtns = `<button class="btn btn-success btn-sm" onclick="receivePendingBrokerMove('${m.id}')">✅ استلام</button> ` + actionBtns;
@@ -3003,7 +3003,7 @@ function collectBoxMovements(boxId) {
   });
 
   ['abduljalil', 'abubassam', 'ahmed', 'bahaa'].forEach(pKey => {
-    const pNames = { abduljalil: 'عبد الجليل', abubassam: 'أبو بسام', ahmed: 'أحمد', bahaa: 'بهاء' };
+    const pNames = { abduljalil: 'عبد الجليل', abubassam: 'أبو بسام', ahmed: 'أيمن', bahaa: 'بهاء' };
     const pName = pNames[pKey] || pKey;
     (state.partners[pKey]?.payments || []).forEach(p => {
       if (p.boxId === boxId) {
@@ -3056,10 +3056,10 @@ function openBoxHistoryModal(boxId) {
             <div style="font-size:10.5px;color:var(--primary);margin-top:4px;font-weight:800;">📋 تفاصيل / 🖼️ مشاركة صورة</div>
           </div>
           <div class="stat-box" style="background:var(--card);padding:8px;cursor:pointer;border-color:var(--primary);" onclick="openTrRecipientModal('ahmed_bahaa')">
-            <div class="stat-label">صندوق أحمد (2.5%) + بهاء (1.25%)</div>
+            <div class="stat-label">صندوق أيمن (2.5%) + بهاء (1.25%)</div>
             <div class="stat-val text-primary num sensitive" style="font-size:13.5px;">متبقي: ${fmtCur(tb.ahNet, 'TRY')}</div>
             <div class="text-muted num" style="font-size:10.5px;">وارد: ${fmtCur(tb.ahIn, 'TRY')} • مسحوب محدّد: ${fmtCur(tb.ahOut, 'TRY')}</div>
-            <div class="text-muted num" style="font-size:11px;">أحمد: ${fmtCur(pBal.ahmedBalanceTRY, 'TRY')} • بهاء: ${fmtCur(pBal.bahaaBalanceTRY, 'TRY')}</div>
+            <div class="text-muted num" style="font-size:11px;">أيمن: ${fmtCur(pBal.ahmedBalanceTRY, 'TRY')} • بهاء: ${fmtCur(pBal.bahaaBalanceTRY, 'TRY')}</div>
             <div style="font-size:10.5px;color:var(--primary);margin-top:4px;font-weight:800;">📋 تفاصيل / 🖼️ مشاركة صورة</div>
           </div>
         </div>
@@ -3198,7 +3198,7 @@ function openBoxReportImage() {
     ctx.font = 'bold 20px Tahoma, Arial, sans-serif';
     ctx.fillText(toEnDigits('عبد الجليل (4%): متبقي ' + fmtCur(tb.ajNet, 'TRY') + '  |  مستحق ' + fmtCur(pBal.ajBalanceTRY, 'TRY')), W - 64, y + 42);
     ctx.fillStyle = '#334155';
-    ctx.fillText(toEnDigits('أحمد (2.5%) + بهاء (1.25%): متبقي ' + fmtCur(tb.ahNet, 'TRY') + '  |  أحمد ' + fmtCur(pBal.ahmedBalanceTRY, 'TRY')), W - 64, y + 86);
+    ctx.fillText(toEnDigits('أيمن (2.5%) + بهاء (1.25%): متبقي ' + fmtCur(tb.ahNet, 'TRY') + '  |  أيمن ' + fmtCur(pBal.ahmedBalanceTRY, 'TRY')), W - 64, y + 86);
     y += 140;
   }
 
@@ -3306,7 +3306,7 @@ function collectTrRecipientMovements(recipientKey) {
   });
 
   const pKeys = isAhmed ? ['ahmed', 'bahaa'] : ['abduljalil'];
-  const pNames = { abduljalil: 'عبد الجليل', ahmed: 'أحمد', bahaa: 'بهاء' };
+  const pNames = { abduljalil: 'عبد الجليل', ahmed: 'أيمن', bahaa: 'بهاء' };
   pKeys.forEach(pKey => {
     (state.partners[pKey]?.payments || []).forEach(p => {
       if (p.boxId !== 'tr_bank') return;
@@ -3334,7 +3334,7 @@ function openTrRecipientModal(recipientKey) {
   const tb = getTrBoxBreakdown();
   const pBal = getPartnerBalances();
   const isAhmed = recipientKey === 'ahmed_bahaa';
-  const title = isAhmed ? 'صندوق أحمد (2.5%) + بهاء (1.25%)' : 'صندوق عبد الجليل (4%)';
+  const title = isAhmed ? 'صندوق أيمن (2.5%) + بهاء (1.25%)' : 'صندوق عبد الجليل (4%)';
 
   document.getElementById('trRecKeyInput').value = recipientKey;
   document.getElementById('trRecModalTitle').textContent = '🇹🇷 ' + title;
@@ -3361,7 +3361,7 @@ function openTrRecipientModal(recipientKey) {
     summaryHtml += `
     <div class="stat-box">
       <div class="stat-label">المستحقات</div>
-      <div class="stat-val num sensitive" style="font-size:12.5px;">أحمد: ${fmtCur(pBal.ahmedBalanceTRY, 'TRY')}<br/>بهاء: ${fmtCur(pBal.bahaaBalanceTRY, 'TRY')}</div>
+      <div class="stat-val num sensitive" style="font-size:12.5px;">أيمن: ${fmtCur(pBal.ahmedBalanceTRY, 'TRY')}<br/>بهاء: ${fmtCur(pBal.bahaaBalanceTRY, 'TRY')}</div>
     </div>`;
   } else {
     summaryHtml += `
@@ -3399,12 +3399,12 @@ function shareTrRecipientWA(recipientKey) {
   const tb = getTrBoxBreakdown();
   const pBal = getPartnerBalances();
   const isAhmed = recipientKey === 'ahmed_bahaa';
-  const title = isAhmed ? 'صندوق أحمد (2.5%)' : 'صندوق عبد الجليل (4%)';
+  const title = isAhmed ? 'صندوق أيمن (2.5%)' : 'صندوق عبد الجليل (4%)';
   const netVal = isAhmed ? tb.ahNet : tb.ajNet;
   const inVal = isAhmed ? tb.ahIn : tb.ajIn;
   const outVal = isAhmed ? tb.ahOut : tb.ajOut;
   const dues = isAhmed
-    ? `مستحق أحمد (2.5%): ${fmtCur(pBal.ahmedBalanceTRY, 'TRY')}`
+    ? `مستحق أيمن (2.5%): ${fmtCur(pBal.ahmedBalanceTRY, 'TRY')}`
     : `مستحق عبد الجليل (4%): ${fmtCur(pBal.ajBalanceTRY, 'TRY')}`;
   const msg = `🇹🇷 تقرير ${title}
 التاريخ: ${todayStr()}
@@ -3420,7 +3420,7 @@ function openTrRecipientReportImage(recipientKey) {
   const pBal = getPartnerBalances();
   const isAhmed = recipientKey === 'ahmed_bahaa';
 
-  const title = isAhmed ? 'صندوق أحمد (2.5%)' : 'صندوق عبد الجليل (4%)';
+  const title = isAhmed ? 'صندوق أيمن (2.5%)' : 'صندوق عبد الجليل (4%)';
   const netVal = isAhmed ? tb.ahNet : tb.ajNet;
   const inVal = isAhmed ? tb.ahIn : tb.ajIn;
   const outVal = isAhmed ? tb.ahOut : tb.ajOut;
@@ -3431,7 +3431,7 @@ function openTrRecipientReportImage(recipientKey) {
     ['المسحوب المحدّد', fmtCur(outVal, 'TRY')]
   ];
   if (isAhmed) {
-    summaryRows.push(['مستحق أحمد (2.5%)', fmtCur(pBal.ahmedBalanceTRY, 'TRY')]);
+    summaryRows.push(['مستحق أيمن (2.5%)', fmtCur(pBal.ahmedBalanceTRY, 'TRY')]);
   } else {
     summaryRows.push(['مستحق عبد الجليل (4%)', fmtCur(pBal.ajBalanceTRY, 'TRY')]);
   }
@@ -4143,7 +4143,7 @@ function recalcTransferPreview() {
     const parts = getEffectiveTrSplit(inBoxId, inAmt, trSplit);
     let ajA = 0, ahA = 0;
     parts.forEach(p => { if (p.recipient === 'ahmed') ahA += Number(p.amount)||0; else ajA += Number(p.amount)||0; });
-    hint.textContent = `🇹🇷 عبد الجليل (4%): ${fmtCur(ajA*0.04,'TRY')} | أحمد (2.5%): ${fmtCur(ahA*0.025,'TRY')} + بهاء (1.25%): ${fmtCur(ahA*0.0125,'TRY')} | الصافي: ${fmtCur(m.netToClientInCur,'TRY')}`;
+    hint.textContent = `🇹🇷 عبد الجليل (4%): ${fmtCur(ajA*0.04,'TRY')} | أيمن (2.5%): ${fmtCur(ahA*0.025,'TRY')} + بهاء (1.25%): ${fmtCur(ahA*0.0125,'TRY')} | الصافي: ${fmtCur(m.netToClientInCur,'TRY')}`;
   } else if (inBox?.partnerRule === 'sham_me_2_5') {
     hint.textContent = `💰 عمولتك 2.5%: ${fmtCur(m.myComm, inBox.currency)} | صافي العميل المقترح (97.5%): ${fmtCur(m.netToClientInCur, inBox.currency)}`;
   } else if (inBox?.partnerRule === 'sham_ab_2_0_5') {
@@ -4480,7 +4480,7 @@ function renderTransfers() {
           <span class="pill ${t.status === 'delivered' ? 'pill-done' : 'pill-pending'}">${badgeText}</span>
         </div>
         <div class="tx-body">
-          <div>📥 الوارد: <b class="num">${fmtCur(t.inAmount, inBox?.currency||'USD')}</b> <span class="text-muted">(${escHtml(inBox?.name||'')})</span>${t.inBoxId === 'tr_bank' ? `<div style="font-size:11px;color:var(--primary);margin-top:2px;">🇹🇷 ${getEffectiveTrSplit(t.inBoxId, t.inAmount, t.trSplit).map(p => (p.recipient === 'ahmed' ? 'أحمد (2.5%) + بهاء (1.25%): ' : 'عبد الجليل (4%): ') + fmtCur(p.amount, 'TRY')).join(' • ')}</div>` : ''}</div>
+          <div>📥 الوارد: <b class="num">${fmtCur(t.inAmount, inBox?.currency||'USD')}</b> <span class="text-muted">(${escHtml(inBox?.name||'')})</span>${t.inBoxId === 'tr_bank' ? `<div style="font-size:11px;color:var(--primary);margin-top:2px;">🇹🇷 ${getEffectiveTrSplit(t.inBoxId, t.inAmount, t.trSplit).map(p => (p.recipient === 'ahmed' ? 'أيمن (2.5%) + بهاء (1.25%): ' : 'عبد الجليل (4%): ') + fmtCur(p.amount, 'TRY')).join(' • ')}</div>` : ''}</div>
           <div>📤 التسليم: ${outStr}</div>
           <div class="flex-between" style="margin-top:4px;">
             <span class="text-muted num" style="font-size:11.5px;">📅 ${t.date} ${t.time||''}</span>
@@ -4638,7 +4638,7 @@ function openPartnerOpeningModal(partner) {
   document.getElementById('poPartner').value = partner;
   const cont = document.getElementById('poFieldsContainer');
   if (partner === 'abduljalil' || partner === 'ahmed' || partner === 'bahaa') {
-    const pNames = { abduljalil: 'عبد الجليل', ahmed: 'أحمد', bahaa: 'بهاء' };
+    const pNames = { abduljalil: 'عبد الجليل', ahmed: 'أيمن', bahaa: 'بهاء' };
     document.getElementById('poTitle').textContent = '🏁 الرصيد الافتتاحي: ' + pNames[partner];
     cont.innerHTML = `
       <div class="form-group">
@@ -4685,7 +4685,7 @@ function openPartnerAdjModal(partner) {
   document.getElementById('paNote').value = '';
   const curSel = document.getElementById('paCurrency');
   if (partner === 'abduljalil' || partner === 'ahmed' || partner === 'bahaa') {
-    const pNames = { abduljalil: 'عبد الجليل', ahmed: 'أحمد', bahaa: 'بهاء' };
+    const pNames = { abduljalil: 'عبد الجليل', ahmed: 'أيمن', bahaa: 'بهاء' };
     document.getElementById('paTitle').textContent = '➕ تسوية / مستحقات: ' + pNames[partner];
     curSel.innerHTML = '<option value="TRY">ليرة تركية (TRY)</option>';
   } else {
@@ -4744,7 +4744,7 @@ function getPartnerDueByCur(partner, cur) {
 function openPartnerPayModal(partner, cur) {
   document.getElementById('ppPartner').value = partner;
   document.getElementById('ppCurrency').value = cur;
-  const ppNames = { abduljalil: 'عبد الجليل', abubassam: 'أبو بسام', ahmed: 'أحمد', bahaa: 'بهاء' };
+  const ppNames = { abduljalil: 'عبد الجليل', abubassam: 'أبو بسام', ahmed: 'أيمن', bahaa: 'بهاء' };
   document.getElementById('ppTitle').textContent = `💸 تسديد دفعة (${ppNames[partner] || partner} - ${cur})`;
   const curLbl = document.getElementById('ppCurLabel');
   if (curLbl) curLbl.textContent = cur;
@@ -4895,7 +4895,7 @@ function sharePartnerWA(partner) {
   if (partner === 'abduljalil') {
     openWA('', `كشف حساب الشريك: عبد الجليل\nالتاريخ: ${todayStr()}\nالرصيد المستحق لك: ${fmtCur(b.ajBalanceTRY, 'TRY')}`);
   } else if (partner === 'ahmed') {
-    openWA('', `كشف حساب الشريك: أحمد\nالتاريخ: ${todayStr()}\nالرصيد المستحق لك: ${fmtCur(b.ahmedBalanceTRY, 'TRY')}`);
+    openWA('', `كشف حساب الشريك: أيمن\nالتاريخ: ${todayStr()}\nالرصيد المستحق لك: ${fmtCur(b.ahmedBalanceTRY, 'TRY')}`);
   } else if (partner === 'bahaa') {
     openWA('', `كشف حساب الشريك: بهاء\nالتاريخ: ${todayStr()}\nالرصيد المستحق لك: ${fmtCur(b.bahaaBalanceTRY, 'TRY')}`);
   } else {
@@ -4908,7 +4908,7 @@ function openPartnerStatementImage(partner) {
   const pTitles = {
     abduljalil: 'كشف حساب الشريك: عبد الجليل (4%)',
     abubassam: 'كشف حساب الشريك: أبو بسام (2%)',
-    ahmed: 'كشف حساب الشريك: أحمد (2.5%)',
+    ahmed: 'كشف حساب الشريك: أيمن (2.5%)',
     bahaa: 'كشف حساب الشريك: بهاء (1.25%)'
   };
   const title = pTitles[partner] || 'كشف حساب شريك';
@@ -5131,7 +5131,7 @@ function exportPartnerPDF(partner) {
   const pTitles = {
     abduljalil: 'كشف حساب الشريك عبد الجليل',
     abubassam: 'كشف حساب الشريك أبو بسام',
-    ahmed: 'كشف حساب الشريك أحمد',
+    ahmed: 'كشف حساب الشريك أيمن',
     bahaa: 'كشف حساب الشريك بهاء'
   };
   const title = pTitles[partner] || 'كشف حساب شريك';
@@ -6029,7 +6029,7 @@ function renderReports() {
     ? `<div class="stat-box" style="margin-top:8px;text-align:right;font-size:12px;">
         <b>🤝 عمولات الشركاء اليوم:</b>
         ${dAj ? `<div>عبد الجليل (4%): <b class="num">${fmtCur(dAj, 'TRY')}</b></div>` : ''}
-        ${dAh ? `<div>أحمد (2.5%): <b class="num">${fmtCur(dAh, 'TRY')}</b></div>` : ''}
+        ${dAh ? `<div>أيمن (2.5%): <b class="num">${fmtCur(dAh, 'TRY')}</b></div>` : ''}
         ${dBh ? `<div>بهاء (1.25%): <b class="num">${fmtCur(dBh, 'TRY')}</b></div>` : ''}
         ${dAbUSD ? `<div>أبو بسام (USD): <b class="num">${fmtCur(dAbUSD, 'USD')}</b></div>` : ''}
         ${dAbSYP ? `<div>أبو بسام (SYP): <b class="num">${fmtCur(dAbSYP, 'SYP')}</b></div>` : ''}
@@ -6292,7 +6292,7 @@ function computeComprehensiveData() {
     partnersList.push({ name: 'أبو بسام (شام كاش - سوري)', amount: pBal.abBalanceSYP, currency: 'SYP', usd: toUSD(pBal.abBalanceSYP, 'SYP') });
   }
   if (Math.abs(pBal.ahmedBalanceTRY) > 0.01) {
-    partnersList.push({ name: 'أحمد (البنك التركي 2.5%)', amount: pBal.ahmedBalanceTRY, currency: 'TRY', usd: toUSD(pBal.ahmedBalanceTRY, 'TRY') });
+    partnersList.push({ name: 'أيمن (البنك التركي 2.5%)', amount: pBal.ahmedBalanceTRY, currency: 'TRY', usd: toUSD(pBal.ahmedBalanceTRY, 'TRY') });
   }
   if (Math.abs(pBal.bahaaBalanceTRY) > 0.01) {
     partnersList.push({ name: 'بهاء (البنك التركي 1.25%)', amount: pBal.bahaaBalanceTRY, currency: 'TRY', usd: toUSD(pBal.bahaaBalanceTRY, 'TRY') });
@@ -6560,7 +6560,7 @@ function exportDailyPDF() {
     let splitTxt = '';
     if (t.inBoxId === 'tr_bank') {
       const parts = getEffectiveTrSplit(t.inBoxId, t.inAmount, t.trSplit);
-      splitTxt = parts.map(p => (p.recipient === 'ahmed' ? 'أحمد/بهاء: ' : 'عبد الجليل: ') + fmtCur(p.amount, 'TRY')).join(' | ');
+      splitTxt = parts.map(p => (p.recipient === 'ahmed' ? 'أيمن/بهاء: ' : 'عبد الجليل: ') + fmtCur(p.amount, 'TRY')).join(' | ');
     }
     return `<tr><td class="num">#${t.id}</td><td>${escHtml(t.client)}${splitTxt ? `<div style="font-size:10px;color:#475569;">${splitTxt}</div>` : ''}</td><td class="num">${fmtCur(t.inAmount, ib?.currency||'USD')}</td><td class="num">$${fmt(t.profitUSD,2)}</td></tr>`;
   }).join('');
@@ -6829,7 +6829,7 @@ function renderAll() {
 // ================= PWA SERVICE WORKER REGISTRATION =================
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=53').then(reg => {
+    navigator.serviceWorker.register('./sw.js?v=54').then(reg => {
       reg.update().catch(() => {});
     }).catch(() => {});
   });
