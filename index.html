@@ -377,7 +377,7 @@
       <div class="brand">
         <span>💸</span>
         <span>إدارة الحوالات</span>
-        <span style="font-size:10px;background:var(--primary-soft);color:var(--primary);padding:1px 6px;border-radius:99px;font-weight:800;">v50</span>
+        <span style="font-size:10px;background:var(--primary-soft);color:var(--primary);padding:1px 6px;border-radius:99px;font-weight:800;">v51</span>
       </div>
       <div class="header-actions">
         <button class="icon-btn" id="privacyBtn" title="إخفاء/إظهار الأرصدة" onclick="togglePrivacyMode()">👁️</button>
@@ -387,7 +387,6 @@
         <button class="icon-btn" title="الذمم" onclick="openDebtsModal()">
           📒<span class="badge" id="debtsBadge" style="display:none">0</span>
         </button>
-        <button class="icon-btn" title="أمر صوتي" id="voiceBtn" onclick="openVoiceModal()">🎤</button>
         <button class="icon-btn" title="تبديل المظهر" id="themeBtn" onclick="toggleTheme()">🌙</button>
         <button class="icon-btn" title="الإعدادات والنسخ الاحتياطي" onclick="openSettingsModal()">⚙️</button>
       </div>
@@ -1061,9 +1060,31 @@
         </div>
         <div id="boxHistList"></div>
       </div>
-      <div class="modal-footer">
-        <button class="btn btn-sm" id="boxHistSettingsBtn" onclick="openBoxFromHistory()">⚙️ إعدادات الصندوق</button>
-        <button class="btn btn-primary btn-block" onclick="closeModal('boxHistoryModal')">إغلاق</button>
+      <div class="modal-footer" style="flex-wrap:wrap;">
+        <button class="btn btn-sm btn-primary" onclick="openBoxReportImage()">🖼️ تقرير صورة</button>
+        <button class="btn btn-sm" id="boxHistSettingsBtn" onclick="openBoxFromHistory()">⚙️ إعدادات</button>
+        <button class="btn btn-sm" style="flex:1;" onclick="closeModal('boxHistoryModal')">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Turkish Bank Recipient Breakdown -->
+  <div class="modal-backdrop" id="trRecipientModal">
+    <div class="modal" style="max-width:600px;">
+      <div class="modal-header">
+        <span id="trRecModalTitle">🇹🇷 تفصيل حساب المستلم</span>
+        <button class="banner-close" onclick="closeModal('trRecipientModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="trRecKeyInput" />
+        <div id="trRecSummaryGrid" class="grid-2" style="margin-bottom:10px;"></div>
+        <div style="font-weight:800;font-size:13px;margin:8px 0 6px;">📜 حركات هذا المستلم في البنك التركي:</div>
+        <div id="trRecMovementsList"></div>
+      </div>
+      <div class="modal-footer" style="flex-wrap:wrap;">
+        <button class="btn btn-primary" style="flex:1;" onclick="openTrRecipientReportImage(document.getElementById('trRecKeyInput').value)">🖼️ مشاركة كصورة</button>
+        <button class="btn btn-wa btn-sm" onclick="shareTrRecipientWA(document.getElementById('trRecKeyInput').value)">💬 واتساب</button>
+        <button class="btn btn-sm" onclick="closeModal('trRecipientModal')">إغلاق</button>
       </div>
     </div>
   </div>
@@ -1104,7 +1125,7 @@
     </div>
   </div>
 
-  <!-- MODAL: Partner Payment -->
+  <!-- MODAL: Partner Payment (Multi-Box + FX Rate) -->
   <div class="modal-backdrop" id="partnerPayModal">
     <div class="modal">
       <div class="modal-header">
@@ -1115,12 +1136,32 @@
         <input type="hidden" id="ppPartner" />
         <input type="hidden" id="ppCurrency" />
         <div class="form-group">
-          <label class="form-label">المبلغ المسدّد</label>
-          <input type="text" inputmode="decimal" class="form-control" id="ppAmount" placeholder="0" />
+          <div class="flex-between" style="margin-bottom:4px;">
+            <label class="form-label" style="margin:0;">المبلغ المسدّد (<span id="ppCurLabel">TRY</span>)</label>
+            <span class="text-muted num" id="ppDueHint" style="font-size:11px;"></span>
+          </div>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <input type="text" inputmode="decimal" class="form-control" id="ppAmount" placeholder="0" oninput="updatePartnerPayConverted(false)" />
+            <button type="button" class="btn btn-sm btn-primary" onclick="fillPartnerFullDue()" style="white-space:nowrap;">كامل المستحق</button>
+          </div>
         </div>
         <div class="form-group">
-          <label class="form-label">يُخصم من صندوق</label>
-          <select class="form-control" id="ppBox"></select>
+          <label class="form-label">يُخصم من صندوق (أي صندوق متاح)</label>
+          <select class="form-control" id="ppBox" onchange="syncPartnerPayFx(true)"></select>
+        </div>
+        <div id="ppFxSection" style="display:none;background:var(--card2);padding:10px;border-radius:12px;border:1px solid var(--border);margin-bottom:10px;">
+          <div style="font-size:12px;font-weight:800;color:var(--primary);margin-bottom:6px;">💱 تصريف التسديد حسب سعر الصرف</div>
+          <div class="form-row">
+            <div class="form-group" style="margin-bottom:6px;">
+              <label class="form-label" id="ppRateLabel">سعر التصريف</label>
+              <input type="text" inputmode="decimal" class="form-control" id="ppRate" oninput="updatePartnerPayConverted(true)" />
+            </div>
+            <div class="form-group" style="margin-bottom:6px;">
+              <label class="form-label" id="ppBoxAmtLabel">المخصوم من الصندوق</label>
+              <input type="text" inputmode="decimal" class="form-control" id="ppBoxAmount" oninput="updatePartnerPayRateFromBox()" />
+            </div>
+          </div>
+          <div id="ppFxPreview" style="font-size:11.5px;color:var(--muted);line-height:1.5;"></div>
         </div>
         <div class="form-group">
           <label class="form-label">ملاحظة</label>
@@ -1482,7 +1523,7 @@
   <div class="modal-backdrop" id="settingsModal">
     <div class="modal">
       <div class="modal-header">
-        <span>⚙️ الإعدادات والنسخ الاحتياطي <span style="font-size:11px;color:var(--muted);font-weight:700;">(v50)</span></span>
+        <span>⚙️ الإعدادات والنسخ الاحتياطي <span style="font-size:11px;color:var(--muted);font-weight:700;">(v51)</span></span>
         <button class="banner-close" onclick="closeModal('settingsModal')">✕</button>
       </div>
       <div class="modal-body">
@@ -1615,41 +1656,6 @@
 
   <!-- Dedicated Native Print Container -->
   <div id="printArea"></div>
-
-    <!-- MODAL: Voice Command (Safe Preview Before Commit) -->
-  <div class="modal-backdrop" id="voiceModal">
-    <div class="modal" style="max-width:540px;">
-      <div class="modal-header">
-        <span>🎤 الأوامر الصوتية (معاينة قبل الحفظ)</span>
-        <button class="banner-close" onclick="closeVoiceModal()">✕</button>
-      </div>
-      <div class="modal-body">
-        <div class="flex-between" style="margin-bottom:8px;">
-          <button type="button" class="btn btn-primary" id="voiceStartBtn" onclick="startVoiceRecognition()">🎙️ ابدأ التحدث</button>
-          <button type="button" class="btn btn-sm" id="voiceStopBtn" onclick="stopVoiceRecognition()" disabled>⏹️ إيقاف</button>
-        </div>
-        <div id="voiceStatusText" style="font-size:12px;color:var(--muted);margin-bottom:8px;">جاهز — اضغط «ابدأ التحدث» أو اكتب الأمر للتجربة.</div>
-        <div class="form-group">
-          <label class="form-label">النص المسموع / الأمر</label>
-          <textarea class="form-control" id="voiceTranscript" rows="2" placeholder="مثال: حوالة جديدة علي بدر 500 دولار من البنك التركي" oninput="parseVoiceCommand()"></textarea>
-        </div>
-        <div class="stat-box" id="voiceParsedPreview" style="text-align:right;font-size:12.5px;margin-bottom:10px;">
-          <span class="text-muted">سيظهر هنا تحليل الأمر قبل فتح نافذة التأكيد.</span>
-        </div>
-        <div style="font-size:11.5px;color:var(--muted);line-height:1.7;">
-          <b>أمثلة سريعة:</b><br/>
-          • «حوالة جديدة علي بدر 500 دولار من البنك التركي»<br/>
-          • «تحويل 1000 ليرة من البنك التركي حساب عبد الجليل إلى كاش دولار»<br/>
-          • «مصروف 20 دولار كاش دولار كهرباء»<br/>
-          • «افتح حركات البنك التركي» / «افتح الشركاء»
-        </div>
-      </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-success btn-block" id="voiceApplyBtn" onclick="applyVoiceCommand()">✅ فتح وتعبئة النموذج</button>
-        <button type="button" class="btn" onclick="closeVoiceModal()">إلغاء</button>
-      </div>
-    </div>
-  </div>
 
   <div class="toast" id="toast"></div>
 
@@ -1959,7 +1965,7 @@ function getTrBoxBreakdown() {
   ['abduljalil', 'abubassam', 'ahmed', 'bahaa'].forEach(pKey => {
     (state.partners[pKey]?.payments || []).forEach(p => {
       if (p.boxId === 'tr_bank') {
-        const amt = Number(p.amount) || 0;
+        const amt = Number(p.paidBoxAmount || p.amount) || 0;
         if (pKey === 'ahmed' || pKey === 'bahaa') ahExplicitOut += amt;
         else if (pKey === 'abduljalil') ajExplicitOut += amt;
         else unspecOut += amt;
@@ -2992,10 +2998,13 @@ function collectBoxMovements(boxId) {
     }
   });
 
-  ['abduljalil', 'abubassam'].forEach(pKey => {
-    const pName = pKey === 'abduljalil' ? 'عبد الجليل' : 'أبو بسام';
+  ['abduljalil', 'abubassam', 'ahmed', 'bahaa'].forEach(pKey => {
+    const pNames = { abduljalil: 'عبد الجليل', abubassam: 'أبو بسام', ahmed: 'أحمد', bahaa: 'بهاء' };
+    const pName = pNames[pKey] || pKey;
     (state.partners[pKey]?.payments || []).forEach(p => {
       if (p.boxId === boxId) {
+        const boxAmt = Number(p.paidBoxAmount || p.amount) || 0;
+        const boxCur = p.paidBoxCurrency || box.currency || p.currency;
         items.push({
           id: 'pp_' + p.id,
           sortKey: `${p.date || ''} 00:00`,
@@ -3004,7 +3013,7 @@ function collectBoxMovements(boxId) {
           dir: 'out',
           badge: '🤝 تسديد شريك',
           desc: `تسديد دفعة للشريك: <b>${pName}</b>`,
-          amountStr: '-' + fmtCur(p.amount, p.currency || box.currency),
+          amountStr: '-' + fmtCur(boxAmt, boxCur),
           cls: 'text-danger',
           note: p.note || ''
         });
@@ -3035,17 +3044,19 @@ function openBoxHistoryModal(boxId) {
       <div class="card" style="background:var(--card2);padding:10px;margin-bottom:10px;font-size:12px;">
         <div style="font-weight:800;margin-bottom:6px;">🇹🇷 تفصيل رصيد البنك التركي حسب المستلم:</div>
         <div class="grid-2" style="gap:8px;">
-          <div class="stat-box" style="background:var(--card);padding:8px;">
+          <div class="stat-box" style="background:var(--card);padding:8px;cursor:pointer;border-color:var(--primary);" onclick="openTrRecipientModal('abduljalil')">
             <div class="stat-label">صندوق عبد الجليل (4%)</div>
             <div class="stat-val text-primary num sensitive" style="font-size:13.5px;">متبقي: ${fmtCur(tb.ajNet, 'TRY')}</div>
             <div class="text-muted num" style="font-size:10.5px;">وارد: ${fmtCur(tb.ajIn, 'TRY')} • مسحوب محدّد: ${fmtCur(tb.ajOut, 'TRY')}</div>
             <div class="text-muted num" style="font-size:11px;">مستحق: ${fmtCur(pBal.ajBalanceTRY, 'TRY')}</div>
+            <div style="font-size:10.5px;color:var(--primary);margin-top:4px;font-weight:800;">📋 تفاصيل / 🖼️ مشاركة صورة</div>
           </div>
-          <div class="stat-box" style="background:var(--card);padding:8px;">
+          <div class="stat-box" style="background:var(--card);padding:8px;cursor:pointer;border-color:var(--primary);" onclick="openTrRecipientModal('ahmed_bahaa')">
             <div class="stat-label">صندوق أحمد (2.5%) + بهاء (1.25%)</div>
             <div class="stat-val text-primary num sensitive" style="font-size:13.5px;">متبقي: ${fmtCur(tb.ahNet, 'TRY')}</div>
             <div class="text-muted num" style="font-size:10.5px;">وارد: ${fmtCur(tb.ahIn, 'TRY')} • مسحوب محدّد: ${fmtCur(tb.ahOut, 'TRY')}</div>
             <div class="text-muted num" style="font-size:11px;">أحمد: ${fmtCur(pBal.ahmedBalanceTRY, 'TRY')} • بهاء: ${fmtCur(pBal.bahaaBalanceTRY, 'TRY')}</div>
+            <div style="font-size:10.5px;color:var(--primary);margin-top:4px;font-weight:800;">📋 تفاصيل / 🖼️ مشاركة صورة</div>
           </div>
         </div>
         ${(Math.abs(tb.unspecOut) > 0.01 || Math.abs(tb.unallocatedDiff) > 0.01) ? `
@@ -3096,6 +3107,437 @@ function renderBoxHistoryList() {
   `).join('');
 }
 
+function openBoxReportImage() {
+  const boxId = document.getElementById('boxHistId').value;
+  const b = getBox(boxId);
+  if (!b) return;
+
+  const allItems = collectBoxMovements(boxId);
+  const inCount = allItems.filter(x => x.dir === 'in').length;
+  const outCount = allItems.filter(x => x.dir === 'out').length;
+  const recentItems = allItems.slice(0, 7);
+
+  const canvas = document.createElement('canvas');
+  const W = 800;
+  const baseH = 540;
+  const rowH = 68;
+  const extraTrH = boxId === 'tr_bank' ? 140 : 0;
+  const H = baseH + extraTrH + Math.max(1, recentItems.length) * rowH;
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+
+  // Background
+  ctx.fillStyle = '#f8fafc';
+  ctx.fillRect(0, 0, W, H);
+
+  // Header
+  const grad = ctx.createLinearGradient(0, 0, W, 190);
+  grad.addColorStop(0, '#0d9488');
+  grad.addColorStop(1, '#0f766e');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, 195);
+
+  ctx.fillStyle = '#ffffff';
+  ctx.textAlign = 'center';
+  ctx.direction = 'rtl';
+  ctx.font = 'bold 36px Tahoma, Arial, sans-serif';
+  ctx.fillText(toEnDigits(state.officeName || 'مكتب إدارة الحوالات'), W / 2, 74);
+
+  ctx.fillStyle = 'rgba(255,255,255,0.92)';
+  ctx.font = 'bold 26px Tahoma, Arial, sans-serif';
+  ctx.fillText('تقرير صندوق: ' + toEnDigits(b.name), W / 2, 126);
+
+  ctx.fillStyle = 'rgba(255,255,255,0.82)';
+  ctx.font = '20px Tahoma, Arial, sans-serif';
+  ctx.fillText(toEnDigits('التاريخ: ' + todayStr() + '  ' + nowTimeStr()), W / 2, 166);
+
+  // Balance Summary Card
+  ctx.fillStyle = '#ffffff';
+  ctx.strokeStyle = '#e2e8f0';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(40, 222, W - 80, 150, 18);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#64748b';
+  ctx.font = 'bold 22px Tahoma, Arial, sans-serif';
+  ctx.fillText('الرصيد الحالي للصندوق', W - 68, 270);
+
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#0f766e';
+  ctx.font = 'bold 36px Tahoma, Arial, sans-serif';
+  ctx.fillText(toEnDigits(fmtCur(b.balance, b.currency)), 68, 276);
+
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#334155';
+  ctx.font = 'bold 20px Tahoma, Arial, sans-serif';
+  ctx.fillText(toEnDigits('حركات واردة (+): ' + inCount + '   |   حركات صادرة (-): ' + outCount), W - 68, 336);
+
+  let y = 404;
+
+  // Turkish Bank breakdown if tr_bank
+  if (boxId === 'tr_bank') {
+    const tb = getTrBoxBreakdown();
+    const pBal = getPartnerBalances();
+    ctx.fillStyle = '#ffffff';
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.beginPath();
+    ctx.roundRect(40, y, W - 80, 118, 16);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#0f172a';
+    ctx.font = 'bold 20px Tahoma, Arial, sans-serif';
+    ctx.fillText(toEnDigits('عبد الجليل (4%): متبقي ' + fmtCur(tb.ajNet, 'TRY') + '  |  مستحق ' + fmtCur(pBal.ajBalanceTRY, 'TRY')), W - 64, y + 42);
+    ctx.fillStyle = '#334155';
+    ctx.fillText(toEnDigits('أحمد (2.5%) + بهاء (1.25%): متبقي ' + fmtCur(tb.ahNet, 'TRY') + '  |  أحمد ' + fmtCur(pBal.ahmedBalanceTRY, 'TRY')), W - 64, y + 86);
+    y += 140;
+  }
+
+  // Recent Movements Title
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#0f172a';
+  ctx.font = 'bold 23px Tahoma, Arial, sans-serif';
+  ctx.fillText('آخر الحركات والتفاصيل', W - 44, y + 26);
+  y += 44;
+
+  // Movements List
+  ctx.fillStyle = '#ffffff';
+  ctx.strokeStyle = '#e2e8f0';
+  const listH = Math.max(1, recentItems.length) * rowH + 16;
+  ctx.beginPath();
+  ctx.roundRect(40, y, W - 80, listH, 16);
+  ctx.fill();
+  ctx.stroke();
+
+  let ry = y + 42;
+  if (!recentItems.length) {
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#64748b';
+    ctx.font = '21px Tahoma, Arial, sans-serif';
+    ctx.fillText('لا توجد حركات مسجّلة على هذا الصندوق', W / 2, ry + 8);
+  } else {
+    recentItems.forEach((it, idx) => {
+      if (idx > 0) {
+        ctx.strokeStyle = '#f1f5f9';
+        ctx.beginPath();
+        ctx.moveTo(64, ry - 26);
+        ctx.lineTo(W - 64, ry - 26);
+        ctx.stroke();
+      }
+      const plainDesc = toEnDigits(String(it.desc || '').replace(/<[^>]+>/g, ''));
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 19px Tahoma, Arial, sans-serif';
+      ctx.fillText(toEnDigits(it.badge + ' — ' + plainDesc).slice(0, 52), W - 64, ry);
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = it.dir === 'in' ? '#16a34a' : '#dc2626';
+      ctx.font = 'bold 21px Tahoma, Arial, sans-serif';
+      ctx.fillText(toEnDigits(it.amountStr), 64, ry);
+
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#64748b';
+      ctx.font = '15px Tahoma, Arial, sans-serif';
+      ctx.fillText(toEnDigits(it.date + (it.time ? ' ' + it.time : '')), W - 64, ry + 22);
+
+      ry += rowH;
+    });
+  }
+
+  _lastReceiptDataUrl = canvas.toDataURL('image/png');
+  _lastReceiptFileName = 'box_' + boxId + '_' + todayStr() + '.png';
+  document.getElementById('receiptImgWrap').innerHTML = '<img src="' + _lastReceiptDataUrl + '" alt="تقرير الصندوق" />';
+  openModal('receiptImgModal');
+}
+
+function collectTrRecipientMovements(recipientKey) {
+  const isAhmed = recipientKey === 'ahmed_bahaa';
+  const items = [];
+
+  state.transfers.forEach(t => {
+    if (t.inBoxId !== 'tr_bank') return;
+    const parts = getEffectiveTrSplit(t.inBoxId, t.inAmount, t.trSplit);
+    parts.forEach(p => {
+      const a = Number(p.amount) || 0;
+      if (a <= 0) return;
+      const matches = isAhmed ? (p.recipient === 'ahmed') : (p.recipient !== 'ahmed');
+      if (!matches) return;
+      items.push({
+        sortKey: `${t.date || ''} ${t.time || '00:00'}`,
+        date: t.date || '',
+        time: t.time || '',
+        dir: 'in',
+        badge: `📥 حوالة #${t.id}`,
+        desc: `وارد: ${t.client || '-'}`,
+        amountStr: '+' + fmtCur(a, 'TRY'),
+        cls: 'text-success',
+        note: t.note || ''
+      });
+    });
+  });
+
+  state.fundMoves.forEach(m => {
+    if (m.fromBoxId !== 'tr_bank') return;
+    const amt = Number(m.amount) || 0;
+    if (amt <= 0) return;
+    const matches = isAhmed ? (m.trSubAccount === 'ahmed') : (m.trSubAccount === 'abduljalil');
+    if (!matches) return;
+    const destName = m.type === 'transfer' ? (getBox(m.toBoxId)?.name || '') : '';
+    items.push({
+      sortKey: `${m.date || ''} ${m.time || '00:00'}`,
+      date: m.date || '',
+      time: m.time || '',
+      dir: 'out',
+      badge: m.type === 'transfer' ? '🔄 تحويل صادر' : '📤 سحب/مصروف',
+      desc: destName ? `تحويل إلى ${destName}` : (m.note || 'سحب من الحساب'),
+      amountStr: '-' + fmtCur(amt, 'TRY'),
+      cls: 'text-danger',
+      note: m.note || ''
+    });
+  });
+
+  const pKeys = isAhmed ? ['ahmed', 'bahaa'] : ['abduljalil'];
+  const pNames = { abduljalil: 'عبد الجليل', ahmed: 'أحمد', bahaa: 'بهاء' };
+  pKeys.forEach(pKey => {
+    (state.partners[pKey]?.payments || []).forEach(p => {
+      if (p.boxId !== 'tr_bank') return;
+      const amt = Number(p.paidBoxAmount || p.amount) || 0;
+      if (amt <= 0) return;
+      items.push({
+        sortKey: `${p.date || ''} 00:00`,
+        date: p.date || '',
+        time: '',
+        dir: 'out',
+        badge: '🤝 تسديد دفعة',
+        desc: `دفعة للشريك ${pNames[pKey] || pKey}`,
+        amountStr: '-' + fmtCur(amt, 'TRY'),
+        cls: 'text-danger',
+        note: p.note || ''
+      });
+    });
+  });
+
+  items.sort((a, b) => b.sortKey.localeCompare(a.sortKey));
+  return items;
+}
+
+function openTrRecipientModal(recipientKey) {
+  const tb = getTrBoxBreakdown();
+  const pBal = getPartnerBalances();
+  const isAhmed = recipientKey === 'ahmed_bahaa';
+  const title = isAhmed ? 'صندوق أحمد (2.5%) + بهاء (1.25%)' : 'صندوق عبد الجليل (4%)';
+
+  document.getElementById('trRecKeyInput').value = recipientKey;
+  document.getElementById('trRecModalTitle').textContent = '🇹🇷 ' + title;
+
+  const netVal = isAhmed ? tb.ahNet : tb.ajNet;
+  const inVal = isAhmed ? tb.ahIn : tb.ajIn;
+  const outVal = isAhmed ? tb.ahOut : tb.ajOut;
+
+  let summaryHtml = `
+    <div class="stat-box" style="border-color:var(--primary);background:var(--primary-soft);">
+      <div class="stat-label">المتبقي في البنك التركي</div>
+      <div class="stat-val text-primary num sensitive">${fmtCur(netVal, 'TRY')}</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">إجمالي الوارد</div>
+      <div class="stat-val text-success num sensitive">${fmtCur(inVal, 'TRY')}</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">المسحوب المحدّد</div>
+      <div class="stat-val text-danger num sensitive">${fmtCur(outVal, 'TRY')}</div>
+    </div>`;
+
+  if (isAhmed) {
+    summaryHtml += `
+    <div class="stat-box">
+      <div class="stat-label">المستحقات</div>
+      <div class="stat-val num sensitive" style="font-size:12.5px;">أحمد: ${fmtCur(pBal.ahmedBalanceTRY, 'TRY')}<br/>بهاء: ${fmtCur(pBal.bahaaBalanceTRY, 'TRY')}</div>
+    </div>`;
+  } else {
+    summaryHtml += `
+    <div class="stat-box">
+      <div class="stat-label">مستحق عبد الجليل (4%)</div>
+      <div class="stat-val num sensitive">${fmtCur(pBal.ajBalanceTRY, 'TRY')}</div>
+    </div>`;
+  }
+  document.getElementById('trRecSummaryGrid').innerHTML = summaryHtml;
+
+  const movs = collectTrRecipientMovements(recipientKey);
+  const listEl = document.getElementById('trRecMovementsList');
+  if (!movs.length) {
+    listEl.innerHTML = '<div class="empty-state" style="padding:14px;">لا توجد حركات مسجّلة لهذا المستلم بعد</div>';
+  } else {
+    listEl.innerHTML = movs.map(x => `
+      <div class="tx-item" style="margin-bottom:7px;">
+        <div class="flex-between">
+          <span class="cat-pill">${escHtml(x.badge)}</span>
+          <span class="text-muted num" style="font-size:11px;">${x.date} ${x.time || ''}</span>
+        </div>
+        <div class="flex-between" style="margin-top:4px;">
+          <div style="font-size:12.5px;">${escHtml(x.desc)}</div>
+          <b class="${x.cls} num sensitive" style="white-space:nowrap;">${x.amountStr}</b>
+        </div>
+        ${x.note ? `<div class="text-muted" style="font-size:11px;margin-top:2px;">📝 ${escHtml(x.note)}</div>` : ''}
+      </div>
+    `).join('');
+  }
+
+  openModal('trRecipientModal');
+}
+
+function shareTrRecipientWA(recipientKey) {
+  const tb = getTrBoxBreakdown();
+  const pBal = getPartnerBalances();
+  const isAhmed = recipientKey === 'ahmed_bahaa';
+  const title = isAhmed ? 'صندوق أحمد (2.5%) + بهاء (1.25%)' : 'صندوق عبد الجليل (4%)';
+  const netVal = isAhmed ? tb.ahNet : tb.ajNet;
+  const inVal = isAhmed ? tb.ahIn : tb.ajIn;
+  const outVal = isAhmed ? tb.ahOut : tb.ajOut;
+  const dues = isAhmed
+    ? `مستحق أحمد (2.5%): ${fmtCur(pBal.ahmedBalanceTRY, 'TRY')}
+مستحق بهاء (1.25%): ${fmtCur(pBal.bahaaBalanceTRY, 'TRY')}`
+    : `مستحق عبد الجليل (4%): ${fmtCur(pBal.ajBalanceTRY, 'TRY')}`;
+  const msg = `🇹🇷 تقرير ${title}
+التاريخ: ${todayStr()}
+المتبقي في البنك التركي: ${fmtCur(netVal, 'TRY')}
+إجمالي الوارد: ${fmtCur(inVal, 'TRY')}
+المسحوب المحدّد: ${fmtCur(outVal, 'TRY')}
+${dues}`;
+  openWA('', msg);
+}
+
+function openTrRecipientReportImage(recipientKey) {
+  const tb = getTrBoxBreakdown();
+  const pBal = getPartnerBalances();
+  const isAhmed = recipientKey === 'ahmed_bahaa';
+
+  const title = isAhmed ? 'صندوق أحمد (2.5%) + بهاء (1.25%)' : 'صندوق عبد الجليل (4%)';
+  const netVal = isAhmed ? tb.ahNet : tb.ajNet;
+  const inVal = isAhmed ? tb.ahIn : tb.ajIn;
+  const outVal = isAhmed ? tb.ahOut : tb.ajOut;
+
+  const summaryRows = [
+    ['المتبقي في البنك التركي', fmtCur(netVal, 'TRY')],
+    ['إجمالي الوارد', fmtCur(inVal, 'TRY')],
+    ['المسحوب المحدّد', fmtCur(outVal, 'TRY')]
+  ];
+  if (isAhmed) {
+    summaryRows.push(['مستحق أحمد (2.5%)', fmtCur(pBal.ahmedBalanceTRY, 'TRY')]);
+    summaryRows.push(['مستحق بهاء (1.25%)', fmtCur(pBal.bahaaBalanceTRY, 'TRY')]);
+  } else {
+    summaryRows.push(['مستحق عبد الجليل (4%)', fmtCur(pBal.ajBalanceTRY, 'TRY')]);
+  }
+
+  const recentMovs = collectTrRecipientMovements(recipientKey).slice(0, 8);
+  const movRowH = 62;
+  const canvas = document.createElement('canvas');
+  const W = 800;
+  const H = 250 + summaryRows.length * 70 + 80 + Math.max(1, recentMovs.length) * movRowH + 40;
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+
+  ctx.fillStyle = '#f8fafc';
+  ctx.fillRect(0, 0, W, H);
+
+  const grad = ctx.createLinearGradient(0, 0, W, 185);
+  grad.addColorStop(0, '#0d9488');
+  grad.addColorStop(1, '#0f766e');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, 185);
+
+  ctx.fillStyle = '#ffffff';
+  ctx.textAlign = 'center';
+  ctx.direction = 'rtl';
+  ctx.font = 'bold 34px Tahoma, Arial, sans-serif';
+  ctx.fillText(toEnDigits(state.officeName || 'مكتب إدارة الحوالات'), W / 2, 68);
+  ctx.font = 'bold 25px Tahoma, Arial, sans-serif';
+  ctx.fillText(toEnDigits(title), W / 2, 120);
+  ctx.font = '19px Tahoma, Arial, sans-serif';
+  ctx.fillText(toEnDigits('البنك التركي (TRY) • ' + todayStr() + ' ' + nowTimeStr()), W / 2, 158);
+
+  let y = 240;
+  summaryRows.forEach(([lbl, val], idx) => {
+    ctx.fillStyle = '#ffffff';
+    ctx.strokeStyle = idx === 0 ? '#0d9488' : '#e2e8f0';
+    ctx.lineWidth = idx === 0 ? 2.5 : 2;
+    ctx.beginPath();
+    ctx.roundRect(44, y - 34, W - 88, 56, 14);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#475569';
+    ctx.font = 'bold 20px Tahoma, Arial, sans-serif';
+    ctx.fillText(lbl, W - 70, y + 2);
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = idx === 0 ? '#0f766e' : '#0f172a';
+    ctx.font = 'bold 21px Tahoma, Arial, sans-serif';
+    ctx.fillText(toEnDigits(val), 70, y + 2);
+    y += 70;
+  });
+
+  // Recent movements section
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#0f172a';
+  ctx.font = 'bold 21px Tahoma, Arial, sans-serif';
+  ctx.fillText('آخر الحركات المسجّلة:', W - 48, y + 16);
+  y += 34;
+
+  const listH = Math.max(1, recentMovs.length) * movRowH + 16;
+  ctx.fillStyle = '#ffffff';
+  ctx.strokeStyle = '#e2e8f0';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(44, y, W - 88, listH, 14);
+  ctx.fill();
+  ctx.stroke();
+
+  let ry = y + 38;
+  if (!recentMovs.length) {
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#64748b';
+    ctx.font = '19px Tahoma, Arial, sans-serif';
+    ctx.fillText('لا توجد حركات مسجّلة بعد', W / 2, ry + 6);
+  } else {
+    recentMovs.forEach((it, idx) => {
+      if (idx > 0) {
+        ctx.strokeStyle = '#f1f5f9';
+        ctx.beginPath();
+        ctx.moveTo(68, ry - 24);
+        ctx.lineTo(W - 68, ry - 24);
+        ctx.stroke();
+      }
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 18px Tahoma, Arial, sans-serif';
+      ctx.fillText(toEnDigits(it.badge + ' — ' + it.desc).slice(0, 48), W - 68, ry);
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = it.dir === 'in' ? '#16a34a' : '#dc2626';
+      ctx.font = 'bold 19px Tahoma, Arial, sans-serif';
+      ctx.fillText(toEnDigits(it.amountStr), 68, ry);
+
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#64748b';
+      ctx.font = '14px Tahoma, Arial, sans-serif';
+      ctx.fillText(toEnDigits(it.date + (it.time ? ' ' + it.time : '')), W - 68, ry + 20);
+      ry += movRowH;
+    });
+  }
+
+  _lastReceiptDataUrl = canvas.toDataURL('image/png');
+  _lastReceiptFileName = 'tr_bank_' + recipientKey + '_' + todayStr() + '.png';
+  document.getElementById('receiptImgWrap').innerHTML = '<img src="' + _lastReceiptDataUrl + '" alt="' + escHtml(title) + '" />';
+  openModal('receiptImgModal');
+}
 function openBoxFromHistory() {
   const boxId = document.getElementById('boxHistId').value;
   closeModal('boxHistoryModal');
@@ -4288,17 +4730,109 @@ function deletePartnerAdj(partner, id) {
   showToast('تم حذف القيد');
 }
 
+function getPartnerDueByCur(partner, cur) {
+  const b = getPartnerBalances();
+  if (partner === 'abduljalil') return b.ajBalanceTRY;
+  if (partner === 'ahmed') return b.ahmedBalanceTRY;
+  if (partner === 'bahaa') return b.bahaaBalanceTRY;
+  if (partner === 'abubassam') return cur === 'SYP' ? b.abBalanceSYP : b.abBalanceUSD;
+  return 0;
+}
+
 function openPartnerPayModal(partner, cur) {
   document.getElementById('ppPartner').value = partner;
   document.getElementById('ppCurrency').value = cur;
   const ppNames = { abduljalil: 'عبد الجليل', abubassam: 'أبو بسام', ahmed: 'أحمد', bahaa: 'بهاء' };
   document.getElementById('ppTitle').textContent = `💸 تسديد دفعة (${ppNames[partner] || partner} - ${cur})`;
+  const curLbl = document.getElementById('ppCurLabel');
+  if (curLbl) curLbl.textContent = cur;
+  const due = getPartnerDueByCur(partner, cur);
+  const dueHint = document.getElementById('ppDueHint');
+  if (dueHint) dueHint.textContent = 'المستحق: ' + fmtCur(due, cur);
+
   document.getElementById('ppAmount').value = '';
   document.getElementById('ppNote').value = '';
+
   const sel = document.getElementById('ppBox');
+  sel.innerHTML = state.boxes.map(b =>
+    `<option value="${b.id}">${escHtml(b.name)} (${b.currency}) — متاح: ${fmtCur(b.balance, b.currency)}</option>`
+  ).join('');
+
   const matching = state.boxes.filter(b => b.currency === cur);
-  sel.innerHTML = (matching.length ? matching : state.boxes).map(b => `<option value="${b.id}">${escHtml(b.name)} (${b.currency})</option>`).join('');
+  if (matching.length) sel.value = matching[0].id;
+
+  syncPartnerPayFx(true);
   openModal('partnerPayModal');
+}
+
+function fillPartnerFullDue() {
+  const partner = document.getElementById('ppPartner').value;
+  const cur = document.getElementById('ppCurrency').value;
+  const due = getPartnerDueByCur(partner, cur);
+  if (due <= 0) return showToast('لا يوجد رصيد مستحق إيجابي للتسديد');
+  document.getElementById('ppAmount').value = cur === 'SYP' ? Math.round(due) : Number(due.toFixed(2));
+  updatePartnerPayConverted(false);
+}
+
+function syncPartnerPayFx(resetRate = false) {
+  const cur = document.getElementById('ppCurrency').value;
+  const box = getBox(document.getElementById('ppBox').value);
+  const fxSec = document.getElementById('ppFxSection');
+  const rateInp = document.getElementById('ppRate');
+  const boxAmtLbl = document.getElementById('ppBoxAmtLabel');
+  if (!box || !fxSec || !rateInp) return;
+
+  if (box.currency === cur) {
+    fxSec.style.display = 'none';
+    rateInp.value = '1';
+  } else {
+    fxSec.style.display = 'block';
+    if (boxAmtLbl) boxAmtLbl.textContent = `المخصوم (${box.currency})`;
+    if (resetRate || !parseNum(rateInp.value)) {
+      rateInp.value = getDefaultPairRate(cur, box.currency);
+    }
+  }
+  updatePartnerPayConverted(false);
+}
+
+function updatePartnerPayConverted(keepCustom) {
+  const cur = document.getElementById('ppCurrency').value;
+  const box = getBox(document.getElementById('ppBox').value);
+  const amt = parseNum(document.getElementById('ppAmount').value);
+  const rateInp = document.getElementById('ppRate');
+  const boxAmtInp = document.getElementById('ppBoxAmount');
+  const prevEl = document.getElementById('ppFxPreview');
+  if (!box || !rateInp || !boxAmtInp) return;
+
+  const rate = box.currency === cur ? 1 : (parseNum(rateInp.value) || getDefaultPairRate(cur, box.currency));
+  if (!keepCustom && box.currency !== cur) rateInp.value = rate;
+  const converted = convertByHumanRate(amt, cur, box.currency, rate);
+  const cleanBoxAmt = box.currency === 'SYP' ? Math.round(converted) : Number(converted.toFixed(2));
+  boxAmtInp.value = amt > 0 ? cleanBoxAmt : '';
+
+  if (prevEl && box.currency !== cur) {
+    prevEl.innerHTML = amt > 0
+      ? `سيُصفّى من حساب الشريك: <b class="num">${fmtCur(amt, cur)}</b> ⬅️ ويُخصم من «${escHtml(box.name)}»: <b class="text-primary num">${fmtCur(cleanBoxAmt, box.currency)}</b>`
+      : 'أدخل المبلغ المسدّد لحساب المخصوم من الصندوق تلقائياً';
+  }
+}
+
+function updatePartnerPayRateFromBox() {
+  const cur = document.getElementById('ppCurrency').value;
+  const box = getBox(document.getElementById('ppBox').value);
+  const amt = parseNum(document.getElementById('ppAmount').value);
+  const boxAmt = parseNum(document.getElementById('ppBoxAmount').value);
+  const rateInp = document.getElementById('ppRate');
+  const prevEl = document.getElementById('ppFxPreview');
+  if (!box || !rateInp || box.currency === cur || amt <= 0 || boxAmt <= 0) return;
+
+  const implied = (cur === 'USD' || (cur === 'TRY' && box.currency === 'SYP') || (cur === 'QAR' && box.currency === 'TRY') || (cur === 'QAR' && box.currency === 'SYP'))
+    ? boxAmt / amt
+    : amt / boxAmt;
+  if (implied > 0) rateInp.value = Number(implied.toFixed(4));
+  if (prevEl) {
+    prevEl.innerHTML = `سيُصفّى من حساب الشريك: <b class="num">${fmtCur(amt, cur)}</b> ⬅️ ويُخصم من «${escHtml(box.name)}»: <b class="text-primary num">${fmtCur(boxAmt, box.currency)}</b>`;
+  }
 }
 
 function savePartnerPay() {
@@ -4306,13 +4840,34 @@ function savePartnerPay() {
   const currency = document.getElementById('ppCurrency').value;
   const amount = parseNum(document.getElementById('ppAmount').value);
   const boxId = document.getElementById('ppBox').value;
-  const note = document.getElementById('ppNote').value.trim();
-  if (amount <= 0) return showToast('أدخل مبلغ التسديد');
-  if (!confirmSufficientBalance(boxId, amount, 'تسديد دفعة الشريك')) return;
-  const b = getBox(boxId);
-  if (b) b.balance -= amount;
+  const box = getBox(boxId);
+  const rawNote = document.getElementById('ppNote').value.trim();
+  if (amount <= 0 || !box) return showToast('أدخل مبلغ التسديد واختر الصندوق');
+
+  const rate = box.currency === currency ? 1 : (parseNum(document.getElementById('ppRate')?.value) || getDefaultPairRate(currency, box.currency));
+  const boxDeduction = box.currency === currency
+    ? amount
+    : (parseNum(document.getElementById('ppBoxAmount')?.value) || convertByHumanRate(amount, currency, box.currency, rate));
+
+  if (boxDeduction <= 0) return showToast('أدخل سعر تصريف صحيح');
+  if (!confirmSufficientBalance(boxId, boxDeduction, 'تسديد دفعة الشريك')) return;
+
+  box.balance -= boxDeduction;
+  const fxNote = box.currency !== currency
+    ? `من ${box.name}: ${fmtCur(boxDeduction, box.currency)} (سعر ${fmt(rate, 4)})`
+    : '';
+  const note = [rawNote, fxNote].filter(Boolean).join(' • ') || 'تسديد دفعة';
+
   state.partners[partner].payments.push({
-    id: 'pp_' + Date.now(), amount, currency, boxId, note, date: todayStr()
+    id: 'pp_' + Date.now(),
+    amount,
+    currency,
+    boxId,
+    paidBoxAmount: boxDeduction,
+    paidBoxCurrency: box.currency,
+    fxRate: rate,
+    note,
+    date: todayStr()
   });
   saveState();
   closeModal('partnerPayModal');
@@ -4327,13 +4882,12 @@ function deletePartnerPay(partner, id) {
   if (!confirm('حذف هذه الدفعة وإرجاع المبلغ للصندوق؟')) return;
   const p = arr[idx];
   const b = getBox(p.boxId);
-  if (b) b.balance += Number(p.amount) || 0;
+  if (b) b.balance += Number(p.paidBoxAmount || p.amount) || 0;
   arr.splice(idx, 1);
   saveState();
   renderAll();
   showToast('تم إلغاء الدفعة وإرجاع الرصيد');
 }
-
 function sharePartnerWA(partner) {
   const b = getPartnerBalances();
   if (partner === 'abduljalil') {
@@ -6050,7 +6604,9 @@ function renderAll() {
 // ================= PWA SERVICE WORKER REGISTRATION =================
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=51').then(reg => {
+      reg.update().catch(() => {});
+    }).catch(() => {});
   });
 }
 
@@ -6513,227 +7069,6 @@ window.addEventListener('popstate', () => {
   armBackGuard();
 });
 
-
-// ================= VOICE COMMANDS (SAFE PREVIEW + PARSER) =================
-let _voiceRec = null;
-let _voiceListening = false;
-let _lastVoiceParsed = null;
-
-function openVoiceModal() {
-  document.getElementById('voiceTranscript').value = '';
-  document.getElementById('voiceStatusText').textContent = 'جاهز — اضغط «ابدأ التحدث» أو اكتب الأمر للتجربة.';
-  document.getElementById('voiceParsedPreview').innerHTML = '<span class="text-muted">سيظهر هنا تحليل الأمر قبل فتح نافذة التأكيد.</span>';
-  _lastVoiceParsed = null;
-  openModal('voiceModal');
-}
-
-function closeVoiceModal() {
-  stopVoiceRecognition();
-  closeModal('voiceModal');
-}
-
-function stopVoiceRecognition() {
-  _voiceListening = false;
-  if (_voiceRec) {
-    try { _voiceRec.stop(); } catch (_) {}
-  }
-  const sBtn = document.getElementById('voiceStartBtn');
-  const pBtn = document.getElementById('voiceStopBtn');
-  if (sBtn) sBtn.disabled = false;
-  if (pBtn) pBtn.disabled = true;
-}
-
-function startVoiceRecognition() {
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SR) {
-    document.getElementById('voiceStatusText').textContent = 'المتصفح لا يدعم الإملاء الصوتي المباشر؛ يمكنك كتابة الأمر يدوياً بالأسفل.';
-    showToast('الإملاء الصوتي غير مدعوم على هذا المتصفح');
-    return;
-  }
-  try {
-    stopVoiceRecognition();
-    const rec = new SR();
-    rec.lang = 'ar-SA';
-    rec.interimResults = true;
-    rec.maxAlternatives = 1;
-    _voiceRec = rec;
-    _voiceListening = true;
-
-    const sBtn = document.getElementById('voiceStartBtn');
-    const pBtn = document.getElementById('voiceStopBtn');
-    if (sBtn) sBtn.disabled = true;
-    if (pBtn) pBtn.disabled = false;
-    document.getElementById('voiceStatusText').textContent = '🎙️ جاري الاستماع... تحدّث الآن';
-
-    rec.onresult = (ev) => {
-      let txt = '';
-      for (let i = 0; i < ev.results.length; i++) {
-        txt += ev.results[i][0].transcript + ' ';
-      }
-      txt = toEnDigits(txt.trim());
-      document.getElementById('voiceTranscript').value = txt;
-      parseVoiceCommand();
-    };
-    rec.onerror = (ev) => {
-      document.getElementById('voiceStatusText').textContent = 'تعذر التقاط الصوت (' + (ev.error || 'خطأ') + ') — يمكنك التعديل يدوياً.';
-      stopVoiceRecognition();
-    };
-    rec.onend = () => {
-      stopVoiceRecognition();
-      if (document.getElementById('voiceTranscript').value.trim()) {
-        document.getElementById('voiceStatusText').textContent = '✅ تم التقاط النص — راجع المعاينة ثم اضغط فتح وتعبئة النموذج.';
-      }
-    };
-    rec.start();
-  } catch (_) {
-    stopVoiceRecognition();
-    showToast('تعذر تشغيل الميكروفون');
-  }
-}
-
-function detectBoxFromText(txt, preferredCur = '') {
-  const t = txt.toLowerCase();
-  if (t.includes('تركي') || t.includes('البنك التركي')) return 'tr_bank';
-  if (t.includes('بينانس') || t.includes('usdt')) return 'binance';
-  if (t.includes('شام كاش') && t.includes('أبو بسام')) {
-    return preferredCur === 'SYP' ? 'sham_ab_syp' : 'sham_ab_usd';
-  }
-  if (t.includes('شام كاش')) {
-    return preferredCur === 'SYP' ? 'sham_me_syp' : 'sham_me_usd';
-  }
-  if (t.includes('سوري') || preferredCur === 'SYP') {
-    return t.includes('شام') ? 'sham_me_syp' : 'cash_syp';
-  }
-  if (t.includes('دولار') || preferredCur === 'USD') {
-    return t.includes('شام') ? 'sham_me_usd' : 'cash_usd';
-  }
-  return '';
-}
-
-function parseVoiceCommand() {
-  const raw = toEnDigits(document.getElementById('voiceTranscript').value || '').trim();
-  const prev = document.getElementById('voiceParsedPreview');
-  if (!raw) {
-    _lastVoiceParsed = null;
-    prev.innerHTML = '<span class="text-muted">سيظهر هنا تحليل الأمر قبل فتح نافذة التأكيد.</span>';
-    return;
-  }
-
-  // Navigation commands
-  if (raw.includes('افتح') || raw.includes('اذهب')) {
-    if (raw.includes('شركاء')) {
-      _lastVoiceParsed = { action: 'tab', tab: 'partners', label: 'الانتقال إلى تبويب الشركاء' };
-    } else if (raw.includes('صناديق')) {
-      _lastVoiceParsed = { action: 'tab', tab: 'boxes', label: 'الانتقال إلى تبويب الصناديق' };
-    } else if (raw.includes('تقارير')) {
-      _lastVoiceParsed = { action: 'tab', tab: 'reports', label: 'الانتقال إلى تبويب التقارير' };
-    } else if (raw.includes('حوالات')) {
-      _lastVoiceParsed = { action: 'tab', tab: 'transfers', label: 'الانتقال إلى تبويب الحوالات' };
-    } else if (raw.includes('البنك التركي') || raw.includes('حركات')) {
-      _lastVoiceParsed = { action: 'box_history', boxId: 'tr_bank', label: 'فتح حركات البنك التركي (TRY)' };
-    }
-    if (_lastVoiceParsed) {
-      prev.innerHTML = `<div><b>الإجراء:</b> ${_lastVoiceParsed.label}</div>`;
-      return;
-    }
-  }
-
-  const numMatch = raw.match(/([0-9]+(?:\.[0-9]+)?)/);
-  const amount = numMatch ? parseFloat(numMatch[1]) : 0;
-  let cur = '';
-  if (raw.includes('ليرة') || raw.includes('تركي') || raw.includes('try')) cur = 'TRY';
-  else if (raw.includes('سوري') || raw.includes('syp')) cur = 'SYP';
-  else if (raw.includes('دولار') || raw.includes('usd')) cur = 'USD';
-
-  let trSubAccount = '';
-  if (raw.includes('عبد الجليل') || raw.includes('عبدالجليل')) trSubAccount = 'abduljalil';
-  else if (raw.includes('أحمد') || raw.includes('احمد')) trSubAccount = 'ahmed';
-
-  if (raw.includes('مصروف') || raw.includes('سحب')) {
-    const fromBoxId = detectBoxFromText(raw, cur) || 'cash_usd';
-    const note = raw.replace(/مصروف|سحب|[0-9]+(?:\.[0-9]+)?|دولار|ليرة|تركية|تركي|سوري|من|صندوق|كاش/g, '').trim();
-    _lastVoiceParsed = { action: 'expense', fromBoxId, amount, trSubAccount, note };
-    prev.innerHTML = `
-      <div><b>النوع:</b> مصروف / سحب</div>
-      <div><b>الصندوق:</b> ${escHtml(getBox(fromBoxId)?.name || fromBoxId)}</div>
-      <div><b>المبلغ:</b> <span class="num">${amount || 0}</span></div>
-      ${trSubAccount ? `<div><b>الحساب الفرعي:</b> ${trSubAccount === 'ahmed' ? 'أحمد' : 'عبد الجليل'}</div>` : ''}
-      ${note ? `<div><b>البيان:</b> ${escHtml(note)}</div>` : ''}
-    `;
-    return;
-  }
-
-  if (raw.includes('تحويل')) {
-    const parts = raw.split(/إلى|الى/);
-    const fromBoxId = detectBoxFromText(parts[0] || raw, cur) || 'tr_bank';
-    const toBoxId = detectBoxFromText(parts[1] || '', cur === 'TRY' ? 'USD' : 'USD') || 'cash_usd';
-    _lastVoiceParsed = { action: 'transfer', fromBoxId, toBoxId, amount, trSubAccount, note: raw };
-    prev.innerHTML = `
-      <div><b>النوع:</b> تحويل بين الصناديق</div>
-      <div><b>من:</b> ${escHtml(getBox(fromBoxId)?.name || fromBoxId)} ⬅️ <b>إلى:</b> ${escHtml(getBox(toBoxId)?.name || toBoxId)}</div>
-      <div><b>المبلغ:</b> <span class="num">${amount || 0}</span></div>
-      ${trSubAccount ? `<div><b>الحساب الفرعي:</b> ${trSubAccount === 'ahmed' ? 'أحمد' : 'عبد الجليل'}</div>` : ''}
-    `;
-    return;
-  }
-
-  // Default: new transfer
-  const inBoxId = detectBoxFromText(raw, cur) || 'tr_bank';
-  let client = '';
-  const clientMatch = raw.match(/حوالة(?:\s+جديدة)?\s+([^\d]+?)(?:\s+[0-9]|$)/);
-  if (clientMatch) client = clientMatch[1].trim();
-  _lastVoiceParsed = { action: 'new_transfer', client, inBoxId, inAmount: amount };
-  prev.innerHTML = `
-    <div><b>النوع:</b> حوالة جديدة</div>
-    <div><b>العميل:</b> ${escHtml(client || 'غير محدد')}</div>
-    <div><b>صندوق الوارد:</b> ${escHtml(getBox(inBoxId)?.name || inBoxId)}</div>
-    <div><b>المبلغ الوارد:</b> <span class="num">${amount || 0}</span></div>
-  `;
-}
-
-function applyVoiceCommand() {
-  if (!_lastVoiceParsed) {
-    parseVoiceCommand();
-    if (!_lastVoiceParsed) return showToast('اكتب أو انطق أمراً أولاً');
-  }
-  const p = _lastVoiceParsed;
-  closeVoiceModal();
-
-  if (p.action === 'tab') {
-    switchTab(p.tab);
-    return;
-  }
-  if (p.action === 'box_history') {
-    openBoxHistoryModal(p.boxId);
-    return;
-  }
-  if (p.action === 'expense') {
-    openFundMoveModal('expense');
-    document.getElementById('fmFromBox').value = p.fromBoxId;
-    updateFundMoveBoxHint();
-    if (p.amount > 0) document.getElementById('fmAmount').value = p.amount;
-    if (p.trSubAccount && document.getElementById('fmTrSubAccount')) {
-      document.getElementById('fmTrSubAccount').value = p.trSubAccount;
-    }
-    if (p.note) document.getElementById('fmNote').value = p.note;
-    return;
-  }
-  if (p.action === 'transfer') {
-    openFundMoveModal('transfer');
-    document.getElementById('fmFromBox').value = p.fromBoxId;
-    document.getElementById('fmToBox').value = p.toBoxId;
-    updateFundMoveCalc();
-    if (p.amount > 0) document.getElementById('fmAmount').value = p.amount;
-    if (p.trSubAccount && document.getElementById('fmTrSubAccount')) {
-      document.getElementById('fmTrSubAccount').value = p.trSubAccount;
-    }
-    updateFundMoveCalc();
-    return;
-  }
-  openTransferModal('', { inBoxId: p.inBoxId, inAmount: p.inAmount || '' });
-  if (p.client) document.getElementById('txClient').value = p.client;
-  if (p.inAmount > 0) suggestOut1Amount();
-}
 
 // Boot
 initBackNavigation();
