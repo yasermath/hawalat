@@ -377,7 +377,7 @@
       <div class="brand">
         <span>💸</span>
         <span>إدارة الحوالات</span>
-        <span style="font-size:10px;background:var(--primary-soft);color:var(--primary);padding:1px 6px;border-radius:99px;font-weight:800;">v52</span>
+        <span style="font-size:10px;background:var(--primary-soft);color:var(--primary);padding:1px 6px;border-radius:99px;font-weight:800;">v53</span>
       </div>
       <div class="header-actions">
         <button class="icon-btn" id="privacyBtn" title="إخفاء/إظهار الأرصدة" onclick="togglePrivacyMode()">👁️</button>
@@ -1527,7 +1527,7 @@
   <div class="modal-backdrop" id="settingsModal">
     <div class="modal">
       <div class="modal-header">
-        <span>⚙️ الإعدادات والنسخ الاحتياطي <span style="font-size:11px;color:var(--muted);font-weight:700;">(v52)</span></span>
+        <span>⚙️ الإعدادات والنسخ الاحتياطي <span style="font-size:11px;color:var(--muted);font-weight:700;">(v53)</span></span>
         <button class="banner-close" onclick="closeModal('settingsModal')">✕</button>
       </div>
       <div class="modal-body">
@@ -3399,13 +3399,12 @@ function shareTrRecipientWA(recipientKey) {
   const tb = getTrBoxBreakdown();
   const pBal = getPartnerBalances();
   const isAhmed = recipientKey === 'ahmed_bahaa';
-  const title = isAhmed ? 'صندوق أحمد (2.5%) + بهاء (1.25%)' : 'صندوق عبد الجليل (4%)';
+  const title = isAhmed ? 'صندوق أحمد (2.5%)' : 'صندوق عبد الجليل (4%)';
   const netVal = isAhmed ? tb.ahNet : tb.ajNet;
   const inVal = isAhmed ? tb.ahIn : tb.ajIn;
   const outVal = isAhmed ? tb.ahOut : tb.ajOut;
   const dues = isAhmed
-    ? `مستحق أحمد (2.5%): ${fmtCur(pBal.ahmedBalanceTRY, 'TRY')}
-مستحق بهاء (1.25%): ${fmtCur(pBal.bahaaBalanceTRY, 'TRY')}`
+    ? `مستحق أحمد (2.5%): ${fmtCur(pBal.ahmedBalanceTRY, 'TRY')}`
     : `مستحق عبد الجليل (4%): ${fmtCur(pBal.ajBalanceTRY, 'TRY')}`;
   const msg = `🇹🇷 تقرير ${title}
 التاريخ: ${todayStr()}
@@ -3421,7 +3420,7 @@ function openTrRecipientReportImage(recipientKey) {
   const pBal = getPartnerBalances();
   const isAhmed = recipientKey === 'ahmed_bahaa';
 
-  const title = isAhmed ? 'صندوق أحمد (2.5%) + بهاء (1.25%)' : 'صندوق عبد الجليل (4%)';
+  const title = isAhmed ? 'صندوق أحمد (2.5%)' : 'صندوق عبد الجليل (4%)';
   const netVal = isAhmed ? tb.ahNet : tb.ajNet;
   const inVal = isAhmed ? tb.ahIn : tb.ajIn;
   const outVal = isAhmed ? tb.ahOut : tb.ajOut;
@@ -3433,7 +3432,6 @@ function openTrRecipientReportImage(recipientKey) {
   ];
   if (isAhmed) {
     summaryRows.push(['مستحق أحمد (2.5%)', fmtCur(pBal.ahmedBalanceTRY, 'TRY')]);
-    summaryRows.push(['مستحق بهاء (1.25%)', fmtCur(pBal.bahaaBalanceTRY, 'TRY')]);
   } else {
     summaryRows.push(['مستحق عبد الجليل (4%)', fmtCur(pBal.ajBalanceTRY, 'TRY')]);
   }
@@ -6831,7 +6829,7 @@ function renderAll() {
 // ================= PWA SERVICE WORKER REGISTRATION =================
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=52').then(reg => {
+    navigator.serviceWorker.register('./sw.js?v=53').then(reg => {
       reg.update().catch(() => {});
     }).catch(() => {});
   });

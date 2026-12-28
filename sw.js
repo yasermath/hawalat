@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hawalat-pro-v52';
+const CACHE_NAME = 'hawalat-pro-v53';
 const ASSETS = ['./', './index.html', './manifest.json'];
 
 self.addEventListener('install', (event) => {
