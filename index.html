@@ -377,7 +377,7 @@
       <div class="brand">
         <span>💸</span>
         <span>إدارة الحوالات</span>
-        <span style="font-size:10px;background:var(--primary-soft);color:var(--primary);padding:1px 6px;border-radius:99px;font-weight:800;">v51</span>
+        <span style="font-size:10px;background:var(--primary-soft);color:var(--primary);padding:1px 6px;border-radius:99px;font-weight:800;">v52</span>
       </div>
       <div class="header-actions">
         <button class="icon-btn" id="privacyBtn" title="إخفاء/إظهار الأرصدة" onclick="togglePrivacyMode()">👁️</button>
@@ -521,6 +521,7 @@
           <button class="btn btn-sm" onclick="openPartnerAdjModal('abduljalil')">➕ تسوية / مستحقات</button>
           <button class="btn btn-sm" onclick="openPartnerOpeningModal('abduljalil')">🏁 الرصيد الافتتاحي</button>
           <button class="btn btn-wa btn-sm" onclick="sharePartnerWA('abduljalil')">💬 واتساب</button>
+          <button class="btn btn-sm btn-primary" onclick="openPartnerStatementImage('abduljalil')">🖼️ كشف صورة</button>
           <button class="btn btn-sm" onclick="exportPartnerPDF('abduljalil')">📄 تحميل PDF</button>
         </div>
         <div id="ajLedger"></div>
@@ -547,6 +548,7 @@
           <button class="btn btn-sm" onclick="openPartnerAdjModal('abubassam')">➕ تسوية / مستحقات</button>
           <button class="btn btn-sm" onclick="openPartnerOpeningModal('abubassam')">🏁 الرصيد الافتتاحي</button>
           <button class="btn btn-wa btn-sm" onclick="sharePartnerWA('abubassam')">💬 واتساب</button>
+          <button class="btn btn-sm btn-primary" onclick="openPartnerStatementImage('abubassam')">🖼️ كشف صورة</button>
           <button class="btn btn-sm" onclick="exportPartnerPDF('abubassam')">📄 تحميل PDF</button>
         </div>
         <div id="abLedger"></div>
@@ -563,6 +565,7 @@
           <button class="btn btn-sm" onclick="openPartnerAdjModal('ahmed')">➕ تسوية / مستحقات</button>
           <button class="btn btn-sm" onclick="openPartnerOpeningModal('ahmed')">🏁 الرصيد الافتتاحي</button>
           <button class="btn btn-wa btn-sm" onclick="sharePartnerWA('ahmed')">💬 واتساب</button>
+          <button class="btn btn-sm btn-primary" onclick="openPartnerStatementImage('ahmed')">🖼️ كشف صورة</button>
           <button class="btn btn-sm" onclick="exportPartnerPDF('ahmed')">📄 تحميل PDF</button>
         </div>
         <div id="ahLedger"></div>
@@ -579,6 +582,7 @@
           <button class="btn btn-sm" onclick="openPartnerAdjModal('bahaa')">➕ تسوية / مستحقات</button>
           <button class="btn btn-sm" onclick="openPartnerOpeningModal('bahaa')">🏁 الرصيد الافتتاحي</button>
           <button class="btn btn-wa btn-sm" onclick="sharePartnerWA('bahaa')">💬 واتساب</button>
+          <button class="btn btn-sm btn-primary" onclick="openPartnerStatementImage('bahaa')">🖼️ كشف صورة</button>
           <button class="btn btn-sm" onclick="exportPartnerPDF('bahaa')">📄 تحميل PDF</button>
         </div>
         <div id="bhLedger"></div>
@@ -1523,7 +1527,7 @@
   <div class="modal-backdrop" id="settingsModal">
     <div class="modal">
       <div class="modal-header">
-        <span>⚙️ الإعدادات والنسخ الاحتياطي <span style="font-size:11px;color:var(--muted);font-weight:700;">(v51)</span></span>
+        <span>⚙️ الإعدادات والنسخ الاحتياطي <span style="font-size:11px;color:var(--muted);font-weight:700;">(v52)</span></span>
         <button class="banner-close" onclick="closeModal('settingsModal')">✕</button>
       </div>
       <div class="modal-body">
@@ -4901,6 +4905,229 @@ function sharePartnerWA(partner) {
   }
 }
 
+function openPartnerStatementImage(partner) {
+  const b = getPartnerBalances();
+  const pTitles = {
+    abduljalil: 'كشف حساب الشريك: عبد الجليل (4%)',
+    abubassam: 'كشف حساب الشريك: أبو بسام (2%)',
+    ahmed: 'كشف حساب الشريك: أحمد (2.5%)',
+    bahaa: 'كشف حساب الشريك: بهاء (1.25%)'
+  };
+  const title = pTitles[partner] || 'كشف حساب شريك';
+  const pData = state.partners[partner] || { openingTRY: 0, openingUSD: 0, openingSYP: 0, adjustments: [], payments: [] };
+
+  const items = [];
+  if ((partner === 'abduljalil' || partner === 'ahmed' || partner === 'bahaa') && pData.openingTRY) {
+    items.push({ date: '-', desc: 'رصيد افتتاحي منقول', sub: '', amt: '+' + fmtCur(pData.openingTRY, 'TRY'), dir: 'in' });
+  }
+  if (partner === 'abubassam') {
+    if (pData.openingUSD) items.push({ date: '-', desc: 'رصيد افتتاحي (USD)', sub: '', amt: '+' + fmtCur(pData.openingUSD, 'USD'), dir: 'in' });
+    if (pData.openingSYP) items.push({ date: '-', desc: 'رصيد افتتاحي (SYP)', sub: '', amt: '+' + fmtCur(pData.openingSYP, 'SYP'), dir: 'in' });
+  }
+
+  state.transfers.forEach(t => {
+    const ib = getBox(t.inBoxId);
+    const inCur = ib?.currency || t.partnerCur || 'TRY';
+    if (partner === 'abduljalil') {
+      if (t.partner === 'abduljalil') {
+        const comm = Number(t.partnerComm) || 0;
+        items.push({ date: t.date, desc: `حوالة #${t.id} (${t.client || '-'})`, sub: `وارد: ${fmtCur(t.inAmount, inCur)} • 4%`, amt: '+' + fmtCur(comm, 'TRY'), dir: 'in' });
+      } else if (t.partner === 'tr_both' && t.inBoxId === 'tr_bank') {
+        const parts = getEffectiveTrSplit(t.inBoxId, t.inAmount, t.trSplit);
+        const ajAmt = parts.reduce((s, p) => s + (p.recipient === 'abduljalil' ? (Number(p.amount) || 0) : 0), 0);
+        const comm = ajAmt * 0.04;
+        if (comm > 0) items.push({ date: t.date, desc: `حوالة #${t.id} (${t.client || '-'})`, sub: `وارد: ${fmtCur(ajAmt, 'TRY')} • 4%`, amt: '+' + fmtCur(comm, 'TRY'), dir: 'in' });
+      }
+    } else if (partner === 'ahmed') {
+      if (t.partner === 'ahmed_bahaa') {
+        const inAmt = Number(t.inAmount) || 0;
+        items.push({ date: t.date, desc: `حوالة #${t.id} (${t.client || '-'})`, sub: `وارد: ${fmtCur(inAmt, 'TRY')} • 2.5%`, amt: '+' + fmtCur(inAmt * 0.025, 'TRY'), dir: 'in' });
+      } else if (t.partner === 'tr_both' && t.inBoxId === 'tr_bank') {
+        const parts = getEffectiveTrSplit(t.inBoxId, t.inAmount, t.trSplit);
+        const ahAmt = parts.reduce((s, p) => s + (p.recipient === 'ahmed' ? (Number(p.amount) || 0) : 0), 0);
+        const comm = ahAmt * 0.025;
+        if (comm > 0) items.push({ date: t.date, desc: `حوالة #${t.id} (${t.client || '-'})`, sub: `وارد: ${fmtCur(ahAmt, 'TRY')} • 2.5%`, amt: '+' + fmtCur(comm, 'TRY'), dir: 'in' });
+      }
+    } else if (partner === 'bahaa') {
+      if (t.partner === 'ahmed_bahaa') {
+        const inAmt = Number(t.inAmount) || 0;
+        items.push({ date: t.date, desc: `حوالة #${t.id} (${t.client || '-'})`, sub: `وارد: ${fmtCur(inAmt, 'TRY')} • 1.25%`, amt: '+' + fmtCur(inAmt * 0.0125, 'TRY'), dir: 'in' });
+      } else if (t.partner === 'tr_both' && t.inBoxId === 'tr_bank') {
+        const parts = getEffectiveTrSplit(t.inBoxId, t.inAmount, t.trSplit);
+        const ahAmt = parts.reduce((s, p) => s + (p.recipient === 'ahmed' ? (Number(p.amount) || 0) : 0), 0);
+        const comm = ahAmt * 0.0125;
+        if (comm > 0) items.push({ date: t.date, desc: `حوالة #${t.id} (${t.client || '-'})`, sub: `وارد: ${fmtCur(ahAmt, 'TRY')} • 1.25%`, amt: '+' + fmtCur(comm, 'TRY'), dir: 'in' });
+      }
+    } else if (partner === 'abubassam' && t.partner === 'abubassam') {
+      const comm = Number(t.partnerComm) || 0;
+      items.push({ date: t.date, desc: `حوالة #${t.id} (${t.client || '-'})`, sub: `وارد: ${fmtCur(t.inAmount, inCur)} • 2%`, amt: '+' + fmtCur(comm, t.partnerCur), dir: 'in' });
+    }
+  });
+
+  (pData.adjustments || []).forEach(a => {
+    const isDed = a.type === 'deduct';
+    const cur = (partner === 'abduljalil' || partner === 'ahmed' || partner === 'bahaa') ? 'TRY' : a.currency;
+    items.push({
+      date: a.date || '-',
+      desc: isDed ? 'تسوية خصم' : 'إضافة مستحقات',
+      sub: a.note || '',
+      amt: (isDed ? '-' : '+') + fmtCur(a.amount, cur),
+      dir: isDed ? 'out' : 'in'
+    });
+  });
+
+  (pData.payments || []).forEach(p => {
+    items.push({
+      date: p.date || '-',
+      desc: 'تسديد دفعة',
+      sub: p.note || '',
+      amt: '-' + fmtCur(p.amount, p.currency),
+      dir: 'out'
+    });
+  });
+
+  const displayItems = [...items].reverse().slice(0, 14);
+  const rowH = 68;
+  const dueBoxH = partner === 'abubassam' ? 148 : 132;
+  const W = 820;
+  const H = 205 + dueBoxH + 74 + Math.max(1, displayItems.length) * rowH + 64;
+
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+
+  // Background
+  ctx.fillStyle = '#f8fafc';
+  ctx.fillRect(0, 0, W, H);
+
+  // Header
+  const grad = ctx.createLinearGradient(0, 0, W, 185);
+  grad.addColorStop(0, '#0d9488');
+  grad.addColorStop(1, '#0f766e');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, 185);
+
+  ctx.fillStyle = '#ffffff';
+  ctx.textAlign = 'center';
+  ctx.direction = 'rtl';
+  ctx.font = 'bold 34px Tahoma, Arial, sans-serif';
+  ctx.fillText(toEnDigits(state.officeName || 'مكتب إدارة الحوالات'), W / 2, 66);
+
+  ctx.font = 'bold 26px Tahoma, Arial, sans-serif';
+  ctx.fillText(toEnDigits(title), W / 2, 118);
+
+  ctx.fillStyle = 'rgba(255,255,255,0.88)';
+  ctx.font = '19px Tahoma, Arial, sans-serif';
+  ctx.fillText(toEnDigits('تاريخ الكشف: ' + todayStr() + '  ' + nowTimeStr()), W / 2, 156);
+
+  // Highlighted Due Balance Card (المستحق)
+  let y = 208;
+  ctx.fillStyle = '#f0fdfa';
+  ctx.strokeStyle = '#0d9488';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.roundRect(38, y, W - 76, dueBoxH, 18);
+  ctx.fill();
+  ctx.stroke();
+
+  if (partner === 'abubassam') {
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#0f766e';
+    ctx.font = 'bold 22px Tahoma, Arial, sans-serif';
+    ctx.fillText('إجمالي الرصيد المستحق للشريك', W / 2, y + 38);
+
+    ctx.font = 'bold 34px Tahoma, Arial, sans-serif';
+    ctx.fillStyle = '#0f172a';
+    ctx.fillText(toEnDigits(fmtCur(b.abBalanceUSD, 'USD') + '   |   ' + fmtCur(b.abBalanceSYP, 'SYP')), W / 2, y + 92);
+
+    ctx.fillStyle = '#475569';
+    ctx.font = '17px Tahoma, Arial, sans-serif';
+    ctx.fillText(toEnDigits('إجمالي الحركات المسجّلة: ' + items.length), W / 2, y + 128);
+  } else {
+    const dueTRY = partner === 'abduljalil' ? b.ajBalanceTRY : (partner === 'ahmed' ? b.ahmedBalanceTRY : b.bahaaBalanceTRY);
+    const dueUSD = toUSD(dueTRY, 'TRY');
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#0f766e';
+    ctx.font = 'bold 22px Tahoma, Arial, sans-serif';
+    ctx.fillText('الرصيد المستحق للشريك حالياً', W / 2, y + 36);
+
+    ctx.font = 'bold 40px Tahoma, Arial, sans-serif';
+    ctx.fillStyle = '#0f172a';
+    ctx.fillText(toEnDigits(fmtCur(dueTRY, 'TRY')), W / 2, y + 86);
+
+    ctx.fillStyle = '#475569';
+    ctx.font = 'bold 17px Tahoma, Arial, sans-serif';
+    ctx.fillText(toEnDigits('المعادل التقريبي: $' + fmt(dueUSD, 2) + '   •   عدد الحركات: ' + items.length), W / 2, y + 116);
+  }
+
+  y += dueBoxH + 26;
+
+  // Movements Header
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#0f172a';
+  ctx.font = 'bold 22px Tahoma, Arial, sans-serif';
+  ctx.fillText('تفصيل الحركات والعمولات والدفعات:', W - 44, y + 14);
+  y += 32;
+
+  // Movements Box
+  const listH = Math.max(1, displayItems.length) * rowH + 16;
+  ctx.fillStyle = '#ffffff';
+  ctx.strokeStyle = '#cbd5e1';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(38, y, W - 76, listH, 16);
+  ctx.fill();
+  ctx.stroke();
+
+  let ry = y + 40;
+  if (!displayItems.length) {
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#64748b';
+    ctx.font = '20px Tahoma, Arial, sans-serif';
+    ctx.fillText('لا توجد حركات مسجّلة لهذا الشريك بعد', W / 2, ry + 8);
+  } else {
+    displayItems.forEach((it, idx) => {
+      if (idx > 0) {
+        ctx.strokeStyle = '#f1f5f9';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(62, ry - 26);
+        ctx.lineTo(W - 62, ry - 26);
+        ctx.stroke();
+      }
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 19px Tahoma, Arial, sans-serif';
+      ctx.fillText(toEnDigits(it.desc).slice(0, 46), W - 62, ry);
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = it.dir === 'in' ? '#16a34a' : '#dc2626';
+      ctx.font = 'bold 21px Tahoma, Arial, sans-serif';
+      ctx.fillText(toEnDigits(it.amt), 62, ry);
+
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#64748b';
+      ctx.font = '15px Tahoma, Arial, sans-serif';
+      const subLine = [it.date, it.sub].filter(Boolean).join(' • ');
+      ctx.fillText(toEnDigits(subLine).slice(0, 62), W - 62, ry + 23);
+
+      ry += rowH;
+    });
+  }
+
+  // Footer
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = '16px Tahoma, Arial, sans-serif';
+  ctx.fillText(toEnDigits('نظام إدارة الحوالات والأرباح الشامل • ' + todayStr()), W / 2, H - 18);
+
+  _lastReceiptDataUrl = canvas.toDataURL('image/png');
+  _lastReceiptFileName = 'partner_' + partner + '_' + todayStr() + '.png';
+  document.getElementById('receiptImgWrap').innerHTML = '<img src="' + _lastReceiptDataUrl + '" alt="' + escHtml(title) + '" />';
+  openModal('receiptImgModal');
+}
+
 function exportPartnerPDF(partner) {
   const b = getPartnerBalances();
   const pTitles = {
@@ -6604,7 +6831,7 @@ function renderAll() {
 // ================= PWA SERVICE WORKER REGISTRATION =================
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=51').then(reg => {
+    navigator.serviceWorker.register('./sw.js?v=52').then(reg => {
       reg.update().catch(() => {});
     }).catch(() => {});
   });
