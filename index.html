@@ -377,7 +377,7 @@
       <div class="brand">
         <span>💸</span>
         <span>إدارة الحوالات</span>
-        <span style="font-size:10px;background:var(--primary-soft);color:var(--primary);padding:1px 6px;border-radius:99px;font-weight:800;">v54</span>
+        <span style="font-size:10px;background:var(--primary-soft);color:var(--primary);padding:1px 6px;border-radius:99px;font-weight:800;">v55</span>
       </div>
       <div class="header-actions">
         <button class="icon-btn" id="privacyBtn" title="إخفاء/إظهار الأرصدة" onclick="togglePrivacyMode()">👁️</button>
@@ -1286,7 +1286,15 @@
           </div>
           <div class="form-group">
             <label class="form-label">الصندوق المرتبط (اختياري - لخصم/إيداع المبلغ من الصندوق)</label>
-            <select class="form-control" id="debtBox"></select>
+            <select class="form-control" id="debtBox" onchange="toggleDebtTrSubAccount()"></select>
+          </div>
+          <div class="form-group" id="debtTrSubAccountGroup" style="display:none;">
+            <label class="form-label">🇹🇷 من حساب (في البنك التركي)</label>
+            <select class="form-control" id="debtTrSubAccount">
+              <option value="">— غير محدد / الكل —</option>
+              <option value="abduljalil">حساب عبد الجليل (4%)</option>
+              <option value="ahmed">حساب أيمن (2.5%) + بهاء (1.25%)</option>
+            </select>
           </div>
           <div class="form-row">
             <div class="form-group">
@@ -1345,6 +1353,14 @@
               </select>
             </div>
           </div>
+        </div>
+        <div class="form-group" id="editDebtTrSubAccountGroup" style="display:none;">
+          <label class="form-label">🇹🇷 الحساب الفرعي (في البنك التركي)</label>
+          <select class="form-control" id="editDebtTrSubAccount">
+            <option value="">— غير محدد / الكل —</option>
+            <option value="abduljalil">حساب عبد الجليل (4%)</option>
+            <option value="ahmed">حساب أيمن (2.5%) + بهاء (1.25%)</option>
+          </select>
         </div>
         <div class="form-row">
           <div class="form-group">
@@ -1527,7 +1543,7 @@
   <div class="modal-backdrop" id="settingsModal">
     <div class="modal">
       <div class="modal-header">
-        <span>⚙️ الإعدادات والنسخ الاحتياطي <span style="font-size:11px;color:var(--muted);font-weight:700;">(v54)</span></span>
+        <span>⚙️ الإعدادات والنسخ الاحتياطي <span style="font-size:11px;color:var(--muted);font-weight:700;">(v55)</span></span>
         <button class="banner-close" onclick="closeModal('settingsModal')">✕</button>
       </div>
       <div class="modal-body">
@@ -1962,7 +1978,11 @@ function getTrBoxBreakdown() {
 
   state.debts.forEach(d => {
     if (d.boxId === 'tr_bank' && d.type === 'for_me') {
-      unspecOut += Number(d.amount) || 0;
+      const amt = Number(d.amount) || 0;
+      if (amt <= 0) return;
+      if (d.trSubAccount === 'ahmed') ahExplicitOut += amt;
+      else if (d.trSubAccount === 'abduljalil') ajExplicitOut += amt;
+      else unspecOut += amt;
     }
   });
 
@@ -3323,6 +3343,25 @@ function collectTrRecipientMovements(recipientKey) {
         cls: 'text-danger',
         note: p.note || ''
       });
+    });
+  });
+
+  state.debts.forEach(d => {
+    if (d.boxId !== 'tr_bank' || d.type !== 'for_me') return;
+    const amt = Number(d.amount) || 0;
+    if (amt <= 0) return;
+    const matches = isAhmed ? (d.trSubAccount === 'ahmed') : (d.trSubAccount === 'abduljalil');
+    if (!matches) return;
+    items.push({
+      sortKey: `${d.date || ''} 00:00`,
+      date: d.date || '',
+      time: '',
+      dir: 'out',
+      badge: '📒 ذمة / دين لنا',
+      desc: `دين لـ: ${d.name || '-'}`,
+      amountStr: '-' + fmtCur(amt, 'TRY'),
+      cls: 'text-danger',
+      note: d.note || ''
     });
   });
 
@@ -5294,6 +5333,13 @@ function populateDebtBoxSelect(preferredCur) {
   if (cur === 'SYP' && state.boxes.some(b => b.id === 'sham_me_syp')) {
     sel.value = 'sham_me_syp';
   }
+  toggleDebtTrSubAccount();
+}
+
+function toggleDebtTrSubAccount() {
+  const grp = document.getElementById('debtTrSubAccountGroup');
+  const boxId = document.getElementById('debtBox')?.value || '';
+  if (grp) grp.style.display = boxId === 'tr_bank' ? 'block' : 'none';
 }
 
 function openDebtsModal() {
@@ -5343,7 +5389,10 @@ function addDebt() {
     });
   }
   if (phone) state.clients[name] = phone;
-  state.debts.push({ id: 'd_' + Date.now(), name, phone, type, amount, currency, boxId, dueDate, note, date: todayStr(), settled: false, ledger });
+  const trSubAccount = boxId === 'tr_bank' ? (document.getElementById('debtTrSubAccount')?.value || '') : '';
+  state.debts.push({ id: 'd_' + Date.now(), name, phone, type, amount, currency, boxId, trSubAccount, dueDate, note, date: todayStr(), settled: false, ledger });
+  const trSubReset = document.getElementById('debtTrSubAccount');
+  if (trSubReset) trSubReset.value = '';
   document.getElementById('debtName').value = '';
   document.getElementById('debtPhone').value = '';
   document.getElementById('debtAmount').value = '';
@@ -5452,6 +5501,12 @@ function openEditDebtModal(id) {
   document.getElementById('editDebtCur').value = d.currency || 'USD';
   document.getElementById('editDebtDueDate').value = d.dueDate || '';
   document.getElementById('editDebtNote').value = d.note || '';
+  const editTrGrp = document.getElementById('editDebtTrSubAccountGroup');
+  const editTrSel = document.getElementById('editDebtTrSubAccount');
+  if (editTrGrp && editTrSel) {
+    editTrGrp.style.display = d.boxId === 'tr_bank' ? 'block' : 'none';
+    editTrSel.value = d.trSubAccount || '';
+  }
   openModal('editDebtModal');
 }
 
@@ -5493,6 +5548,9 @@ function saveEditDebt() {
   d.currency = currency;
   d.dueDate = dueDate;
   d.note = note;
+  if (d.boxId === 'tr_bank') {
+    d.trSubAccount = document.getElementById('editDebtTrSubAccount')?.value || '';
+  }
   if (amount > 0) d.settled = false;
   if (phone) state.clients[name] = phone;
 
@@ -5761,7 +5819,7 @@ function renderDebtsList() {
         <b class="num">${fmtCur(d.amount, d.currency)}</b>
         <span class="text-muted num" style="font-size:11px;">${d.date}</span>
       </div>
-      ${lb ? `<div class="text-muted" style="font-size:11px;margin-top:2px;">💼 الصندوق: ${escHtml(lb.name)}</div>` : ''}
+      ${lb ? `<div class="text-muted" style="font-size:11px;margin-top:2px;">💼 الصندوق: ${escHtml(lb.name)}${d.boxId === 'tr_bank' ? (d.trSubAccount === 'ahmed' ? ' <b class="text-primary">[حساب أيمن]</b>' : (d.trSubAccount === 'abduljalil' ? ' <b class="text-primary">[حساب عبد الجليل]</b>' : ' <span class="text-warn">[غير محدد]</span>')) : ''}</div>` : ''}
       ${dueHtml}
       ${d.note ? `<div class="text-muted" style="font-size:11.5px;">${escHtml(d.note)}</div>` : ''}
       <div class="tx-actions">
@@ -6829,7 +6887,7 @@ function renderAll() {
 // ================= PWA SERVICE WORKER REGISTRATION =================
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=54').then(reg => {
+    navigator.serviceWorker.register('./sw.js?v=55').then(reg => {
       reg.update().catch(() => {});
     }).catch(() => {});
   });
